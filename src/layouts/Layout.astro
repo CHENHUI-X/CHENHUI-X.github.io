@@ -464,6 +464,7 @@ const canonicalUrl = Astro.site
 
 			readingProgressBar = document.getElementById('reading-progress-bar');
 			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
+			lastScrollRatio = -1;
 			updateReadingProgress();
 		});
 		window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
@@ -499,6 +500,10 @@ const canonicalUrl = Astro.site
 	let fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
 	const FAB_RING_CIRCUMFERENCE = 2 * Math.PI * 19;
 
+	let lastFloatingHidden = true;
+	let lastNavbarHidden = false;
+	let lastScrollRatio = -1;
+
 	function updateReadingProgress() {
 		if (!readingProgressBar) {
 			readingProgressBar = document.getElementById('reading-progress-bar');
@@ -510,21 +515,21 @@ const canonicalUrl = Astro.site
 		if (scrollElement) {
 			const scrollTotal = scrollElement.scrollHeight - window.innerHeight;
 			const ratio = scrollTotal > 0 ? Math.min(1, Math.max(0, scrollElement.scrollTop / scrollTotal)) : 0;
+			if (Math.abs(ratio - lastScrollRatio) < 0.0004) return;
+			lastScrollRatio = ratio;
 			if (readingProgressBar) {
 				readingProgressBar.style.transform = `scaleX(${ratio})`;
 			}
-			if (fabProgressRing) {
+			if (fabProgressRing && !lastFloatingHidden) {
 				fabProgressRing.style.strokeDashoffset = `${FAB_RING_CIRCUMFERENCE * (1 - ratio)}`;
 			}
 		}
 	}
 
-	let lastFloatingHidden = true;
 	function scrollFunction() {
-		updateReadingProgress();
-		let bannerHeight = window.innerHeight * (BANNER_HEIGHT / 100);
+		const bannerHeightPx = window.innerHeight * (BANNER_HEIGHT / 100);
 		const scrollTop = document.body.scrollTop || document.documentElement.scrollTop;
-		const shouldHideFloating = scrollTop <= bannerHeight;
+		const shouldHideFloating = scrollTop <= bannerHeightPx;
 
 		if (shouldHideFloating !== lastFloatingHidden) {
 			lastFloatingHidden = shouldHideFloating;
@@ -533,19 +538,26 @@ const canonicalUrl = Astro.site
 			if (bannerEnabled && toc) {
 				toc.classList.toggle('toc-hide', shouldHideFloating);
 			}
+			if (!shouldHideFloating) lastScrollRatio = -1;
 		}
 
-		if (!bannerEnabled) return
-		if (navbar) {
-			const NAVBAR_HEIGHT = 72
-			const MAIN_PANEL_EXCESS_HEIGHT = MAIN_PANEL_OVERLAPS_BANNER_HEIGHT * 16			// The height the main panel overlaps the banner
+		updateReadingProgress();
 
-			let bannerHeight = BANNER_HEIGHT
+		if (!bannerEnabled) return;
+		if (navbar) {
+			const NAVBAR_HEIGHT = 72;
+			const MAIN_PANEL_EXCESS_HEIGHT = MAIN_PANEL_OVERLAPS_BANNER_HEIGHT * 16;
+
+			let bannerHeight = BANNER_HEIGHT;
 			if (document.body.classList.contains('lg:is-home') && window.innerWidth >= 1024) {
-				bannerHeight = BANNER_HEIGHT_HOME
+				bannerHeight = BANNER_HEIGHT_HOME;
 			}
-			let threshold = window.innerHeight * (bannerHeight / 100) - NAVBAR_HEIGHT - MAIN_PANEL_EXCESS_HEIGHT - 16
-			navbar.classList.toggle('navbar-hidden', scrollTop >= threshold);
+			const threshold = window.innerHeight * (bannerHeight / 100) - NAVBAR_HEIGHT - MAIN_PANEL_EXCESS_HEIGHT - 16;
+			const shouldHideNavbar = scrollTop >= threshold;
+			if (shouldHideNavbar !== lastNavbarHidden) {
+				lastNavbarHidden = shouldHideNavbar;
+				navbar.classList.toggle('navbar-hidden', shouldHideNavbar);
+			}
 		}
 	}
 	// 性能优化：使用 rAF 节流 + passive 监听，避免滚动阻塞主线程

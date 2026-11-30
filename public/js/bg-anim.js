@@ -91,28 +91,36 @@
     var currentLayer = imgA;
     var nextLayer    = imgB;
 
-    // ── 应用壁纸到目标图层（无强制同步回流） ──────────────────
+    // ── 应用壁纸到目标图层（离线程解码 + 无强制同步回流） ────
     function applyWallpaper(url, instant) {
       if (!url) return;
       var img = new Image();
+      img.decoding = 'async';
       img.onload = function () {
-        nextLayer.style.backgroundImage = 'url(' + url + ')';
-        nextLayer.style.backgroundSize = 'cover';
-        nextLayer.style.opacity = '0';
-        if (instant) {
-          requestAnimationFrame(function () {
-            nextLayer.style.opacity = String(IMG_OPACITY);
-            currentLayer.style.opacity = '0';
-            var tmp = currentLayer; currentLayer = nextLayer; nextLayer = tmp;
-          });
-        } else {
-          requestAnimationFrame(function () {
+        var reveal = function () {
+          nextLayer.style.backgroundImage = 'url(' + url + ')';
+          nextLayer.style.backgroundSize = 'cover';
+          nextLayer.style.opacity = '0';
+          if (instant) {
             requestAnimationFrame(function () {
               nextLayer.style.opacity = String(IMG_OPACITY);
               currentLayer.style.opacity = '0';
               var tmp = currentLayer; currentLayer = nextLayer; nextLayer = tmp;
             });
-          });
+          } else {
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                nextLayer.style.opacity = String(IMG_OPACITY);
+                currentLayer.style.opacity = '0';
+                var tmp = currentLayer; currentLayer = nextLayer; nextLayer = tmp;
+              });
+            });
+          }
+        };
+        if (typeof img.decode === 'function') {
+          img.decode().then(reveal, reveal);
+        } else {
+          reveal();
         }
       };
       img.src = url;
@@ -177,7 +185,7 @@
       });
     }
 
-    preloadNext(function () {});
+    // 首次展示不再额外并发预拉第二张高清壁纸，等到换图前 5 秒再由 schedulePreload 静默预拉
     schedulePreload();
     scheduleNext();
   }

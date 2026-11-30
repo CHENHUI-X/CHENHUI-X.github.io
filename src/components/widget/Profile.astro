@@ -16,7 +16,14 @@ const config = profileConfig;
                   class="transition opacity-0 scale-90 group-hover:scale-100 group-hover:opacity-100 text-white text-5xl">
             </Icon>
         </div>
-        <ImageWrapper src={config.avatar || ""} alt="Profile Image of the Author" class="mx-auto lg:w-full h-full lg:mt-0 "></ImageWrapper>
+        <div class="relative mx-auto lg:w-full h-full lg:mt-0 aspect-square overflow-hidden">
+            <ImageWrapper src={config.avatar || ""} alt="Profile Image of the Author" class="mx-auto lg:w-full h-full lg:mt-0"></ImageWrapper>
+            <canvas
+                class="gaze-avatar-canvas pointer-events-none absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300"
+                data-gaze-mask={url("/images/avatar-rig-mask.webp")}
+                aria-hidden="true"
+            ></canvas>
+        </div>
     </a>
     <div class="px-2">
         <div class="font-bold text-xl text-center mb-1 dark:text-neutral-50 transition">{config.name}</div>
@@ -37,4 +44,26 @@ const config = profileConfig;
         </div>
     </div>
 </div>
+
+<style>
+    .gaze-avatar-canvas {
+        will-change: transform;
+        transform-origin: center center;
+    }
+    .gaze-avatar-canvas[data-gaze-ready="true"] {
+        opacity: 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .gaze-avatar-canvas {
+            display: none;
+        }
+    }
+</style>
+
+<script>
+    import { initGazeAvatars } from "../../scripts/gaze-avatar";
+
+    initGazeAvatars();
+    document.addEventListener("swup:page:view", initGazeAvatars);
+</script>
 
