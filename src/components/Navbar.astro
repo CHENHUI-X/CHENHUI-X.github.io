@@ -1,5 +1,4 @@
 ---
-import { icons } from "@iconify-json/material-symbols";
 import { Icon } from "astro-icon/components";
 import { navBarConfig, siteConfig } from "../config";
 import { LinkPresets } from "../constants/link-presets";
@@ -11,11 +10,6 @@ import DisplaySettings from "./widget/DisplaySettings.svelte";
 import NavMenuPanel from "./widget/NavMenuPanel.astro";
 
 const className = Astro.props.class;
-const navIcon = (name: string) => ({
-	width: icons.width,
-	height: icons.height,
-	...icons.icons[name],
-});
 
 const links = navBarConfig.links.map((item): NavBarLink => {
 	const link = typeof item === "number" ? LinkPresets[item] : item;
@@ -49,17 +43,13 @@ const links = navBarConfig.links.map((item): NavBarLink => {
             })}
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
-            <Search client:load searchIcon={navIcon("search")}></Search>
+            <Search client:idle></Search>
             {!siteConfig.themeColor.fixed && (
                     <button aria-label="Display Settings" class="btn-plain scale-animation rounded-[var(--radius-btn)] h-10 w-10 active:scale-90" id="display-settings-switch">
                         <Icon name="material-symbols:palette-outline" class="text-[1.25rem]"></Icon>
                     </button>
             )}
-            <LightDarkSwitch client:load icons={{
-                light: navIcon("wb-sunny-outline-rounded"),
-                dark: navIcon("dark-mode-outline-rounded"),
-                auto: navIcon("radio-button-partial-outline"),
-            }}></LightDarkSwitch>
+            <LightDarkSwitch client:idle></LightDarkSwitch>
             <button aria-label="Menu" name="Nav Menu" class="btn-plain scale-animation rounded-[var(--radius-btn)] w-10 h-10 active:scale-90 lg:!hidden" id="nav-menu-switch">
                 <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
             </button>
@@ -154,35 +144,30 @@ if (window?.swup?.hooks) {
 </script>
 
 {import.meta.env.PROD && <script is:inline define:vars={{scriptUrl: url('/pagefind/pagefind.js')}}>
-async function loadPagefind() {
-    try {
-        const response = await fetch(scriptUrl, { method: 'HEAD' });
-        if (!response.ok) {
-            throw new Error(`Pagefind script not found: ${response.status}`);
-        }
-
-        const pagefind = await import(scriptUrl);
-
-        await pagefind.options({
-            excerptLength: 20
-        });
-
-        window.pagefind = pagefind;
-
-        document.dispatchEvent(new CustomEvent('pagefindready'));
-    } catch (error) {
-        console.error('Failed to load Pagefind:', error);
-        window.pagefind = {
-            search: () => Promise.resolve({ results: [] }),
-            options: () => Promise.resolve(),
-        };
-        document.dispatchEvent(new CustomEvent('pagefindloaderror'));
+let pagefindPromise = null;
+window.__ensurePagefind = function ensurePagefind() {
+    if (window.pagefind && typeof window.pagefind.search === 'function') {
+        return Promise.resolve(window.pagefind);
     }
-}
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadPagefind);
-} else {
-    loadPagefind();
-}
+    if (pagefindPromise) return pagefindPromise;
+    pagefindPromise = import(scriptUrl)
+        .then(async (pagefind) => {
+            await pagefind.options({
+                excerptLength: 20
+            });
+            window.pagefind = pagefind;
+            document.dispatchEvent(new CustomEvent('pagefindready'));
+            return pagefind;
+        })
+        .catch((error) => {
+            console.error('Failed to load Pagefind:', error);
+            window.pagefind = {
+                search: () => Promise.resolve({ results: [] }),
+                options: () => Promise.resolve(),
+            };
+            document.dispatchEvent(new CustomEvent('pagefindloaderror'));
+            return window.pagefind;
+        });
+    return pagefindPromise;
+};
 </script>}

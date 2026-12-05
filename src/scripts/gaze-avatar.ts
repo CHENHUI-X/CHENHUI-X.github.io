@@ -134,6 +134,7 @@ interface RigInstance {
 	doubleBlinkPending: boolean;
 	blinkTimer: number;
 	idleTimer: number;
+	lastMoveAt: number;
 	rafId: number;
 	lastTime: number;
 	tiltDegX: number;
@@ -264,7 +265,11 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	gl.uniform1i(gl.getUniformLocation(program, "uMask"), 1);
 
 	const dpr = Math.min(window.devicePixelRatio || 1, 2);
-	const size = Math.min(512, Math.max(256, Math.round(240 * dpr)));
+	const cssExtent = Math.max(
+		canvas.clientWidth || 180,
+		canvas.clientHeight || 180,
+	);
+	const size = Math.min(512, Math.max(128, Math.round(cssExtent * dpr)));
 	canvas.width = size;
 	canvas.height = size;
 	gl.viewport(0, 0, size, size);
@@ -294,6 +299,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		doubleBlinkPending: false,
 		blinkTimer: 0,
 		idleTimer: 0,
+		lastMoveAt: 0,
 		rafId: 0,
 		lastTime: 0,
 		tiltDegX: Number(canvas.dataset.gazeTiltX ?? "4.8"),
@@ -409,6 +415,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 			inst.hover = inst.targetHover;
 			inst.blinkVal = 0;
 			drawFrame();
+			scheduleIdleReturn(now);
 			return;
 		}
 
@@ -422,13 +429,28 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		inst.rafId = window.requestAnimationFrame(tick);
 	};
 
-	const resetIdleTimer = () => {
-		if (inst.idleTimer) window.clearTimeout(inst.idleTimer);
+	const scheduleIdleReturn = (now: number) => {
+		if (inst.idleTimer) {
+			window.clearTimeout(inst.idleTimer);
+			inst.idleTimer = 0;
+		}
+		if (inst.tx === 0 && inst.ty === 0) return;
+		const delay = Math.max(50, IDLE_RETURN_MS - (now - inst.lastMoveAt));
 		inst.idleTimer = window.setTimeout(() => {
+			inst.idleTimer = 0;
+			if (!canvas.isConnected) {
+				inst.destroy();
+				return;
+			}
+			const elapsed = performance.now() - inst.lastMoveAt;
+			if (elapsed < IDLE_RETURN_MS - 32) {
+				scheduleIdleReturn(performance.now());
+				return;
+			}
 			inst.tx = 0;
 			inst.ty = 0;
 			scheduleTick();
-		}, IDLE_RETURN_MS);
+		}, delay);
 	};
 
 	const onPointerMove = (e: PointerEvent) => {
@@ -437,7 +459,8 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 			return;
 		}
 		if (!inst.ready || !inst.visible) return;
-		updateRect(performance.now());
+		const now = performance.now();
+		updateRect(now);
 		inst.tx = Math.max(
 			-1,
 			Math.min(1, Math.tanh((e.clientX - inst.cx) / RADIUS_X)),
@@ -446,8 +469,15 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 			-1,
 			Math.min(1, Math.tanh((e.clientY - inst.cy) / RADIUS_Y)),
 		);
-		resetIdleTimer();
+		inst.lastMoveAt = now;
+		if (inst.idleTimer) {
+			window.clearTimeout(inst.idleTimer);
+			inst.idleTimer = 0;
+		}
 		scheduleTick();
+		if (inst.rafId === 0) {
+			scheduleIdleReturn(now);
+		}
 	};
 
 	const onPointerLeave = () => {

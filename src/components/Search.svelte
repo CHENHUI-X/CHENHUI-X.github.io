@@ -1,12 +1,9 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import Icon, { type IconifyIcon } from "@iconify/svelte";
 import { url } from "@utils/url-utils.ts";
 import { onMount } from "svelte";
 import type { SearchResult } from "@/global";
-
-export let searchIcon: IconifyIcon;
 
 let keywordDesktop = "";
 let keywordMobile = "";
@@ -17,6 +14,39 @@ let initialized = false;
 
 let desktopInputEl: HTMLInputElement | null = null;
 let mobileInputEl: HTMLInputElement | null = null;
+let pagefindPromise: Promise<void> | null = null;
+
+const syncPagefindFlags = () => {
+	initialized = true;
+	pagefindLoaded =
+		typeof window !== "undefined" &&
+		!!window.pagefind &&
+		typeof window.pagefind.search === "function";
+};
+
+const ensurePagefindLoaded = async (): Promise<void> => {
+	if (import.meta.env.DEV) {
+		initialized = true;
+		return;
+	}
+	if (window.pagefind?.search) {
+		syncPagefindFlags();
+		return;
+	}
+	if (!pagefindPromise) {
+		const loader = (window as { __ensurePagefind?: () => Promise<unknown> })
+			.__ensurePagefind;
+		pagefindPromise = Promise.resolve(loader ? loader() : undefined).then(
+			() => {
+				syncPagefindFlags();
+			},
+			() => {
+				syncPagefindFlags();
+			},
+		);
+	}
+	await pagefindPromise;
+};
 
 const fakeResult: SearchResult[] = [
 	{
@@ -56,6 +86,10 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 		setPanelVisibility(false, isDesktop);
 		result = [];
 		return;
+	}
+
+	if (!initialized || (import.meta.env.PROD && !pagefindLoaded)) {
+		await ensurePagefindLoaded();
 	}
 
 	if (!initialized) {
@@ -115,6 +149,7 @@ onMount(() => {
 		) {
 			if (desktopInputEl && window.innerWidth >= 1024) {
 				e.preventDefault();
+				void ensurePagefindLoaded();
 				desktopInputEl.focus();
 				desktopInputEl.select();
 			}
@@ -135,23 +170,14 @@ onMount(() => {
 	if (import.meta.env.DEV || window.pagefind?.search) {
 		initializeSearch();
 	} else {
-		document.addEventListener("pagefindready", () => {
-			initializeSearch();
-		});
-		document.addEventListener("pagefindloaderror", () => {
-			initializeSearch(); // Initialize with pagefindLoaded as false
-		});
-
-		// Fallback in case events are not caught or pagefind is already loaded by the time this script runs
-		setTimeout(() => {
-			if (!initialized) {
-				initializeSearch();
-			}
-		}, 2000);
+		document.addEventListener("pagefindready", initializeSearch);
+		document.addEventListener("pagefindloaderror", initializeSearch);
 	}
 
 	return () => {
 		window.removeEventListener("keydown", onKeydown);
+		document.removeEventListener("pagefindready", initializeSearch);
+		document.removeEventListener("pagefindloaderror", initializeSearch);
 	};
 });
 
@@ -169,12 +195,12 @@ $: if (initialized && keywordMobile) {
 </script>
 
 <!-- search bar for desktop view -->
-<div id="search-bar" class="group hidden lg:flex relative transition-[background-color,box-shadow,border-color] duration-200 items-center h-10 mr-1.5 rounded-[var(--radius-btn)] border border-[var(--border-subtle)]
+<div id="search-bar" on:pointerenter={() => void ensurePagefindLoaded()} class="group hidden lg:flex relative transition-[background-color,box-shadow,border-color] duration-200 items-center h-10 mr-1.5 rounded-[var(--radius-btn)] border border-[var(--border-subtle)]
       bg-black/[0.035] hover:bg-black/[0.055] focus-within:bg-black/[0.045] focus-within:border-[var(--primary)]/40 focus-within:ring-2 focus-within:ring-[var(--primary)]/15
       dark:bg-white/[0.045] dark:hover:bg-white/[0.08] dark:focus-within:bg-white/[0.07]
 ">
-    <Icon icon={searchIcon} class="absolute text-[1.15rem] pointer-events-none ml-3 transition-colors my-auto text-black/40 dark:text-white/40"></Icon>
-    <input bind:this={desktopInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:focus={() => search(keywordDesktop, true)}
+    <svg viewBox="0 0 24 24" class="absolute w-[1.15rem] h-[1.15rem] pointer-events-none ml-3 transition-colors my-auto text-black/40 dark:text-white/40" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
+    <input bind:this={desktopInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:focus={() => { void ensurePagefindLoaded(); search(keywordDesktop, true); }}
            class="transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] pl-9 pr-8 text-sm bg-transparent outline-0
          h-full w-28 active:w-32 focus:w-32 xl:w-32 xl:active:w-44 xl:focus:w-44 text-black/75 dark:text-white/80"
     >
@@ -182,9 +208,9 @@ $: if (initialized && keywordMobile) {
 </div>
 
 <!-- toggle btn for phone/tablet view -->
-<button on:click={togglePanel} aria-label="Search Panel" id="search-switch"
+<button on:pointerenter={() => void ensurePagefindLoaded()} on:click={() => { void ensurePagefindLoaded(); togglePanel(); }} aria-label="Search Panel" id="search-switch"
         class="btn-plain scale-animation lg:!hidden rounded-[var(--radius-btn)] w-10 h-10 active:scale-90">
-    <Icon icon={searchIcon} class="text-[1.25rem]"></Icon>
+    <svg viewBox="0 0 24 24" class="w-[1.25rem] h-[1.25rem] block" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
 </button>
 
 <!-- search panel -->
@@ -197,8 +223,8 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
       bg-black/[0.04] hover:bg-black/[0.06] focus-within:bg-black/[0.06]
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
-        <Icon icon={searchIcon} class="absolute text-[1.25rem] pointer-events-none ml-3 transition-colors my-auto text-black/35 dark:text-white/35"></Icon>
-        <input bind:this={mobileInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile}
+        <svg viewBox="0 0 24 24" class="absolute w-[1.25rem] h-[1.25rem] pointer-events-none ml-3 transition-colors my-auto text-black/35 dark:text-white/35" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
+        <input bind:this={mobileInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:focus={() => void ensurePagefindLoaded()}
                class="pl-10 pr-3 w-full h-full text-sm bg-transparent outline-0 text-black/75 dark:text-white/80"
         >
     </div>
@@ -209,7 +235,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
            class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
        rounded-xl text-lg px-3 py-2 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
             <div class="transition text-90 inline-flex font-bold group-hover:text-[var(--primary)]">
-                {item.meta.title}<Icon icon="fa6-solid:chevron-right" class="transition text-[0.75rem] translate-x-1 my-auto text-[var(--primary)]"></Icon>
+                {item.meta.title}<svg viewBox="0 0 320 512" class="transition w-[0.75rem] h-[0.75rem] translate-x-1 my-auto text-[var(--primary)] shrink-0" aria-hidden="true"><path fill="currentColor" d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256L73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg>
             </div>
             <div class="transition text-sm text-50">
                 {@html item.excerpt}

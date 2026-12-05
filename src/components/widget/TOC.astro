@@ -123,10 +123,10 @@ class TableOfContents extends HTMLElement {
         const end = this.active.lastIndexOf(true);
         let start = end;
         while (start > 0 && this.active[start - 1]) start--;
-        this.tocEntries.forEach((entry, i) => {
-            entry.classList.toggle(this.visibleClass, i >= start && i <= end);
-        });
         if (end < 0) {
+            this.tocEntries.forEach((entry) => {
+                entry.classList.remove(this.visibleClass);
+            });
             this.activeIndicator?.setAttribute("style", "opacity: 0");
             return;
         }
@@ -136,15 +136,19 @@ class TableOfContents extends HTMLElement {
         const tocTop = this.getBoundingClientRect().top;
         const firstRect = first.getBoundingClientRect();
         const lastRect = first === last ? firstRect : last.getBoundingClientRect();
+        const tocHeight = this.tocEl ? this.tocEl.clientHeight : 0;
+        const scrollTop = lastRect.bottom - firstRect.top < 0.9 * tocHeight
+            ? this.offsetTop + first.offsetTop - 32
+            : this.offsetTop + last.offsetTop - tocHeight * 0.8;
+
+        this.tocEntries.forEach((entry, i) => {
+            entry.classList.toggle(this.visibleClass, i >= start && i <= end);
+        });
         const top = firstRect.top - tocTop;
         const bottom = lastRect.bottom - tocTop;
         this.activeIndicator?.setAttribute("style", `transform: translateY(${top}px); height: ${bottom - top}px; opacity: 1`);
 
         if (this.anchorNavTarget || !this.tocEl) return;
-        const tocHeight = this.tocEl.clientHeight;
-        const scrollTop = lastRect.bottom - firstRect.top < 0.9 * tocHeight
-            ? this.offsetTop + first.offsetTop - 32
-            : this.offsetTop + last.offsetTop - tocHeight * 0.8;
         this.tocEl.scrollTo({ top: scrollTop, left: 0, behavior: "smooth" });
     };
 
