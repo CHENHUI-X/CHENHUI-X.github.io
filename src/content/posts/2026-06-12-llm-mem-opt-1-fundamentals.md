@@ -266,7 +266,7 @@ $$
 
 可以沿着混合精度训练论文的原图，追踪“计算用权重”和“更新用权重”为什么同时存在。图中的 F16、F32 分别表示 FP16、FP32；FWD 是前向，BWD 是反向，Grad 是梯度，Master-Weights 是高精度主权重。
 
-![Micikevicius 等人的混合精度训练原图：FP32 主权重转为 FP16 做前后向，权重梯度送入更新，输出新的 FP32 主权重](/images/llm-series/annotated/foundation-mixed-precision-zh.png)
+![Micikevicius 等人的混合精度训练原图：FP32 主权重转为 FP16 做前后向，权重梯度送入更新，输出新的 FP32 主权重](/images/llm-series/annotated/foundation-mixed-precision-zh.webp)
 
 *原图：Paulius Micikevicius 等，[Mixed Precision Training，Figure 1](https://arxiv.org/html/1710.03740v3#S3.F1)；中文编号与引线为辅助标注；图片版权归原作者。[查看未加中文标注的原图](/images/llm-series/sourced/micikevicius-mixed-precision-iteration.png)。*
 

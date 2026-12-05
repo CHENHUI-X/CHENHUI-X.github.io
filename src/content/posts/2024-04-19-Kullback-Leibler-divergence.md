@@ -182,7 +182,7 @@ I(X;Y)
 \end{aligned}
 $$
 
-![离散熵、条件熵和互信息的关系](/images/llm-series/annotated/statistics-mutual-information-annotated.png)
+![离散熵、条件熵和互信息的关系](/images/llm-series/annotated/statistics-mutual-information-annotated.webp)
 
 两个圆分别表示 $H(X)$ 和 $H(Y)$，按图中编号读：
 

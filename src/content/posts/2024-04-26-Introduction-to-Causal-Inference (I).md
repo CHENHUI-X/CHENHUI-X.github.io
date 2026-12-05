@@ -60,7 +60,7 @@ Brady Neal 课程的第一章从辛普森悖论出发，介绍相关性和因果
 
 先看受试者的病情（Condition）影响方案选择的情况。例如，医生根据病情选择治疗方案：轻症通常安排方案 A，重症安排方案 B。它们之间的关系如下：
 
-![Matheus Facure 教材中的共同原因与病情、用药、生存关系图](/images/llm-series/annotated/statistics-causal-dag-annotated.png)
+![Matheus Facure 教材中的共同原因与病情、用药、生存关系图](/images/llm-series/annotated/statistics-causal-dag-annotated.webp)
 
 1. ①左图的共同原因 U 同时指向 X、Y，另有 Z 指向 X。它单独展示一种因果结构，不是上表数据的拟合结果。
 2. ②右图的 severeness 是病情严重程度，同时指向③用药与④生存。若重症者更常用药，直接比较用药与未用药两组，就可能混入两组原本的病情差异。

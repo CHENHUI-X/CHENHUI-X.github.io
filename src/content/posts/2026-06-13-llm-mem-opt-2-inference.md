@@ -42,7 +42,7 @@ Prefill 处理一段输入并建立 KV；decode 通常为每个活动请求处�
 
 <!-- concept-figure:kv-prefill-decode -->
 
-![Hugging Face 的 KV cache 原图：当前 will 的单个 query 读取历史蓝色 K/V 和当前新增的白色 K/V，输出下一个 token be](/images/llm-series/annotated/foundation-kv-cache-zh.png)
+![Hugging Face 的 KV cache 原图：当前 will 的单个 query 读取历史蓝色 K/V 和当前新增的白色 K/V，输出下一个 token be](/images/llm-series/annotated/foundation-kv-cache-zh.webp)
 
 *图：单步 decode 的 KV Cache，中文编号与引线为辅助标注。原图：Rémi Ouazan Reboul、Arthur Zucker、Luc Georges（Hugging Face），[Continuous batching](https://huggingface.co/blog/continuous_batching#kv-cache)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。[查看未加中文标注的原图](/images/llm-series/sourced/huggingface-kv-cache.png)。*
 
@@ -331,7 +331,7 @@ KV Cache 为后续 token 保存每层历史位置的 K/V；过去的 Query 不�
 
 把“共享 K/V”画出来，就不容易把 Query 头数误代进缓存公式。
 
-![GQA 论文原图加中文标注：相同八个 Query 头分别配八组、四组和一组 K/V](/images/llm-series/annotated/mt-gqa-zh.png)
+![GQA 论文原图加中文标注：相同八个 Query 头分别配八组、四组和一组 K/V](/images/llm-series/annotated/mt-gqa-zh.webp)
 
 *来源：Joshua Ainslie 等，[GQA，Figure 2](https://arxiv.org/html/2305.13245v3#S2.F2)；中文为辅助标注；[查看原图](/images/llm-series/sourced/mt-gqa-architecture-original.png)。原图采用 CC BY 4.0 许可。*
 

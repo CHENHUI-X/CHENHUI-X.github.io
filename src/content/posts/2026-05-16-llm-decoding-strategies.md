@@ -160,7 +160,7 @@ Top-P 的阈值针对累积概率，而不是 token 数量的占比：
 
 下面原图使用另一组分布，并将阈值设为 0.92。左边在前文只有 `The` 时，蓝色括号要包住 9 个候选，累计概率才达到 0.94；右边前文变成 `The car`，只需 `drives`、`is`、`turns` 三个候选便达到 0.97。同一个阈值，留下的词数会随这一步的不确定程度变化。
 
-![Hugging Face Top-P 原图：左侧蓝框保留九个候选，右侧保留三个，阈值同为 0.92](/images/llm-series/annotated/foundation-top-p-zh.png)
+![Hugging Face Top-P 原图：左侧蓝框保留九个候选，右侧保留三个，阈值同为 0.92](/images/llm-series/annotated/foundation-top-p-zh.webp)
 
 *原图：Patrick von Platen / Hugging Face，[How to generate text — Top-p sampling](https://huggingface.co/blog/how-to-generate#top-p-nucleus-sampling)；中文编号与引线为辅助标注。[查看未加中文标注的原图](/images/llm-series/sourced/huggingface-top-p-sampling.png)。图片版权归原作者。*
 

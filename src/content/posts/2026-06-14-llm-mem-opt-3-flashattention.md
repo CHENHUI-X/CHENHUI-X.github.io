@@ -69,7 +69,7 @@ FlashAttention 的做法不是把整张注意力矩阵塞进片上，而是**只
 
 **如果只保留一个小分数块，已经算过的部分该存在哪里？** FlashAttention 不保存每个旧分数，而是把它们合入每个 Query 的几个累计量。
 
-![Tri Dao 的 FlashAttention 两块前向原图：红色为第一块，蓝色为第二块，橙色虚线框为不写入 HBM 的片上中间结果，右侧重缩放累计输出](/images/llm-series/annotated/foundation-flashattention-two-blocks-zh.png)
+![Tri Dao 的 FlashAttention 两块前向原图：红色为第一块，蓝色为第二块，橙色虚线框为不写入 HBM 的片上中间结果，右侧重缩放累计输出](/images/llm-series/annotated/foundation-flashattention-two-blocks-zh.webp)
 
 *图：FlashAttention 的两块前向与输出重缩放。原图作者 Tri Dao，来自 Stanford CRFM [FlashAttention-2：FlashAttention Recap](https://crfm.stanford.edu/2023/07/17/flash2.html#flashattention-recap)，与 [FlashAttention-2 论文 Fig. 1](https://tridao.me/publications/flash2/flash2.pdf#page=4) 对应；中文编号与引线为辅助标注，原作者内容与标注请结合下文阅读。[查看未加中文标注的原图](/images/llm-series/sourced/tri-dao-flashattention-two-blocks.png)。*
 

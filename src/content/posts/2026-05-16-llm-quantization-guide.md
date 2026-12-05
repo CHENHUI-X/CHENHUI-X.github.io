@@ -455,7 +455,7 @@ $$
 
 先对照作者的列块图，区分“当前列”“当前块”和“块外剩余列”。
 
-![GPTQ 作者原图加中文标注：逆 Hessian 的上三角因子、当前白列、粗框列块和块外补偿区](/images/llm-series/annotated/mt-gptq-block-zh.png)
+![GPTQ 作者原图加中文标注：逆 Hessian 的上三角因子、当前白列、粗框列块和块外补偿区](/images/llm-series/annotated/mt-gptq-block-zh.webp)
 
 *来源：Elias Frantar 等，[GPTQ，Figure 2](https://arxiv.org/html/2210.17323v2#S4.F2)（CC BY 4.0）；中文为辅助标注；[原始 SVG](/images/llm-series/sourced/mt-gptq-block-original.svg)。*
 
@@ -504,7 +504,7 @@ GPTQ 用顺序近似的方法求解这个离散优化问题，不保证全局最
 
 先看 AWQ 作者如何说明“重要通道”。下图的 $X$ 是输入激活，$W$ 是权重，$Q$ 表示量化；RTN 是直接舍入到最近量化值，PPL 是困惑度（在相同评测设置下通常越低越好）。
 
-![AWQ 作者原图：直接舍入、重要通道保留 FP16、量化前缩放三个方案](/images/llm-series/annotated/awq-overview-zh.png)
+![AWQ 作者原图：直接舍入、重要通道保留 FP16、量化前缩放三个方案](/images/llm-series/annotated/awq-overview-zh.webp)
 
 *来源：[原始资料](https://github.com/mit-han-lab/llm-awq)；MIT HAN Lab（MIT 许可，见[许可声明](/images/llm-series/sourced/training-image-license-notices.txt)）。本图添加中文辅助标注与引线；[查看原图](/images/llm-series/sourced/awq-overview.png)。*
 

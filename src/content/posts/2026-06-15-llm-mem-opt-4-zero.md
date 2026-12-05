@@ -118,7 +118,7 @@ FP32 每个数占 4 字节，BF16/FP16 每个数占 2 字节；dtype 就是这�
 
 下图是 ZeRO 作者的原始分片示意。图中 $\Psi$ 仍表示参数个数，$N_d$ 是数据并行卡数（即本文的 $N$），$K$ 表示每个参数的优化器侧状态字节数；$P_{os}$、$P_{os+g}$、$P_{os+g+p}$ 依次对应 ZeRO-1、2、3。
 
-![ZeRO 原图：蓝色参数、橙色梯度、绿色优化器状态逐阶段分片](/images/llm-series/annotated/zero-partitioning-zh.png)
+![ZeRO 原图：蓝色参数、橙色梯度、绿色优化器状态逐阶段分片](/images/llm-series/annotated/zero-partitioning-zh.webp)
 
 *来源：[原始资料](https://www.microsoft.com/en-us/research/blog/zero-deepspeed-new-system-optimizations-enable-training-models-with-over-100-billion-parameters/)；Microsoft Research；图片文件来自 [Hugging Face 官方转载教程](https://huggingface.co/blog/zero-deepspeed-fairscale#the-magic-behind-zero)，权利归原作者，来源页未单列该图许可。本图添加中文辅助标注与引线；[查看原图](/images/llm-series/sourced/zero-partitioning.png)。*
 

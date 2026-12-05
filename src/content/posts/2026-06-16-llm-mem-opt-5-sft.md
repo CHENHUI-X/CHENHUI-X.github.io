@@ -170,7 +170,7 @@ BOS 表示序列开始，EOS 表示结束，PAD 只用于补齐；实际 token �
 
 `-100` 不是 padding token ID，也不会自动把该 token 从 attention 中删除。如果 PAD 和 EOS 共用 ID，应按实际 padding 位置屏蔽，不能把所有等于该 ID 的真实 EOS 都屏蔽。把 prompt 排除在 loss 之外，也不表示 Transformer 不再计算 prompt。
 
-![SFT 的 logits 与下一 token 标签错位对齐](/images/llm-series/annotated/trl-sft-figure-zh.png)
+![SFT 的 logits 与下一 token 标签错位对齐](/images/llm-series/annotated/trl-sft-figure-zh.webp)
 
 *来源：[原始资料](https://huggingface.co/docs/trl/sft_trainer)；Hugging Face TRL（[Apache-2.0 许可](https://github.com/huggingface/trl/blob/main/LICENSE)）。本图添加中文辅助标注与引线；[查看原图](/images/llm-series/sourced/trl-sft-figure.png)。*
 
@@ -192,7 +192,7 @@ BOS 表示序列开始，EOS 表示结束，PAD 只用于补齐；实际 token �
 
 普通动态 padding 会把 **同一个 batch** 内的序列补到该 batch 最长长度。一条异常长样本会增加同批短样本的 padding 开销；补齐范围限于当前 batch，并非整个数据集。按长度分组、减小 batch 或截断都可能减轻浪费。
 
-![截断长序列可减少批内补齐，但也会删除真实内容](/images/llm-series/annotated/trl-truncation-zh.png)
+![截断长序列可减少批内补齐，但也会删除真实内容](/images/llm-series/annotated/trl-truncation-zh.webp)
 
 *来源：[原始资料](https://huggingface.co/docs/trl/reducing_memory_usage)；Hugging Face TRL（[Apache-2.0 许可](https://github.com/huggingface/trl/blob/main/LICENSE)）。本图添加中文辅助标注与引线；[查看原图](/images/llm-series/sourced/trl-why-you-should-truncate.png)。*
 
@@ -228,7 +228,7 @@ training_args = SFTConfig(max_length=2048)
 
 Packing 把多条短序列安排到接近 `max_length` 的块中。例如长度为 900、700、400 的三条序列，放到 2048 的窗口里，总计 2000 token；相比把三条都补到 900，窗口中没有用上的位置更少。这个算例只比较 token 槽位，实际计算量还取决于 attention 实现。
 
-![TRL 的七 token 窗口 packing 示例](/images/llm-series/annotated/trl-packing-zh.png)
+![TRL 的七 token 窗口 packing 示例](/images/llm-series/annotated/trl-packing-zh.webp)
 
 *来源：[原始资料](https://huggingface.co/docs/trl/reducing_memory_usage)；Hugging Face TRL（[Apache-2.0 许可](https://github.com/huggingface/trl/blob/main/LICENSE)）。本图添加中文辅助标注与引线；[查看原图](/images/llm-series/sourced/trl-packing-3.png)。*
 
@@ -279,7 +279,7 @@ $$
 
 这里 $r$ 是 rank（秩），$\alpha$ 对应 `lora_alpha`。
 
-![LoRA 论文原图加中文标注：冻结蓝色主权重，输入经过橙色低秩 A、B 分支后相加](/images/llm-series/annotated/mt-lora-zh.png)
+![LoRA 论文原图加中文标注：冻结蓝色主权重，输入经过橙色低秩 A、B 分支后相加](/images/llm-series/annotated/mt-lora-zh.webp)
 
 *来源：Edward J. Hu 等，[LoRA，Figure 1](https://arxiv.org/html/2106.09685v2#S1.F1)；中文为辅助标注；[原始 SVG](/images/llm-series/sourced/mt-lora-original.svg)。版权归论文作者；arXiv 页面标注非独占传播许可，不代表图片另获开放再许可。*
 
@@ -404,7 +404,7 @@ v1.14.1 的 [显存优化指南](https://github.com/huggingface/trl/blob/v1.14.1
 
 Packing 决定样本如何装入窗口；Padding-Free 决定 batch 如何送进模型。后者把不同长度的序列展平，并通过边界信息让兼容的 attention 后端分别处理，避免每条都补到 batch 最长。已截断的内容无法由此恢复，样本间的隔离仍需正确设置。
 
-![TRL 的 padding-free 批内展平示例](/images/llm-series/annotated/trl-padding-free-zh.png)
+![TRL 的 padding-free 批内展平示例](/images/llm-series/annotated/trl-padding-free-zh.webp)
 
 *来源：[原始资料](https://huggingface.co/docs/trl/reducing_memory_usage)；Hugging Face TRL（[Apache-2.0 许可](https://github.com/huggingface/trl/blob/main/LICENSE)）。本图添加中文辅助标注与引线；[查看原图](/images/llm-series/sourced/trl-padding-free.png)。*
 
@@ -451,7 +451,7 @@ training_args = SFTConfig(activation_offloading=True)
 
 PyTorch 的示意图将“保存中间值”和“保存输入后重算”并排比较：
 
-![PyTorch 激活检查点原图加中文说明：左侧保存三个中间张量，右侧保存区域输入并在反向重算](/images/llm-series/annotated/mt-activation-checkpoint-zh.png)
+![PyTorch 激活检查点原图加中文说明：左侧保存三个中间张量，右侧保存区域输入并在反向重算](/images/llm-series/annotated/mt-activation-checkpoint-zh.webp)
 
 *来源：PyTorch Foundation，[Current and New Activation Checkpointing Techniques](https://pytorch.org/blog/activation-checkpointing-techniques/)；中文为辅助标注；[查看原图](/images/llm-series/sourced/mt-activation-checkpoint-original.png)。图片版权归原作者及相关权利人，网页未单独标明图片许可。*
 

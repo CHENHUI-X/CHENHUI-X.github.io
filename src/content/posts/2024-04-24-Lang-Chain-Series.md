@@ -191,7 +191,7 @@ RAG（Retrieval-Augmented Generation，检索增强生成）是在回答时先�
 
 先把建索引与回答问题分开看。下面两张在 LangChain 官方教程图上增加了中文阅读标注；按图中编号定位，再结合图下说明理解数据如何流动。
 
-![LangChain RAG 中文阅读标注：①读取文档、②拆成片段、③计算向量、④保存索引](/images/llm-series/annotated/langchain-rag-indexing-annotated.png)
+![LangChain RAG 中文阅读标注：①读取文档、②拆成片段、③计算向量、④保存索引](/images/llm-series/annotated/langchain-rag-indexing-annotated.webp)
 
 *来源：[LangChain RAG 教程](https://docs.langchain.com/oss/python/langchain/rag)；[原图](/images/llm-series/sourced/langchain-rag-indexing.png)，[MIT 许可及版权声明](/images/llm-series/sourced/training-image-license-notices.txt)。本图增加中文阅读标注。*
 
@@ -202,7 +202,7 @@ RAG（Retrieval-Augmented Generation，检索增强生成）是在回答时先�
 
 第一张沿白色箭头从左往右读：LOAD 把 PDF、网页等来源读成文档；SPLIT 把文档拆成小块；EMBED 为每块计算一串数值；STORE 将向量与对应正文、来源标记一起存下。图里的数字只是向量示例，没有固定维度；索引通常提前建立，文档变化时再更新，不必每次提问都重建。
 
-![LangChain RAG 中文阅读标注：①保留问题、②检索片段、③合并问题与资料、④生成回答](/images/llm-series/annotated/langchain-rag-retrieval-generation-annotated.png)
+![LangChain RAG 中文阅读标注：①保留问题、②检索片段、③合并问题与资料、④生成回答](/images/llm-series/annotated/langchain-rag-retrieval-generation-annotated.webp)
 
 *来源：[LangChain RAG 教程](https://docs.langchain.com/oss/python/langchain/rag)；[原图](/images/llm-series/sourced/langchain-rag-retrieval-generation.png)，[MIT 许可及版权声明](/images/llm-series/sourced/training-image-license-notices.txt)。本图增加中文阅读标注。*
 

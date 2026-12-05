@@ -216,7 +216,7 @@ $$
 
 把上面的形状表和 Jay Alammar 的原图对照起来：紫色 Q 有两行，表示两个查询位置；橙色 Kᵀ 转置后有两列，表示两个被查询位置。两者相乘得到的是 2×2 的位置匹配矩阵。逐行 softmax 后，再乘蓝色 V，输出的粉色 Z 又变成每个位置一行的特征向量。
 
-![Jay Alammar 的注意力矩阵原图：紫色 Q 乘橙色 K 的转置，缩放与 softmax 后乘蓝色 V，得到粉色 Z](/images/llm-series/annotated/foundation-attention-matrix-zh.png)
+![Jay Alammar 的注意力矩阵原图：紫色 Q 乘橙色 K 的转置，缩放与 softmax 后乘蓝色 V，得到粉色 Z](/images/llm-series/annotated/foundation-attention-matrix-zh.webp)
 
 *原图：Jay Alammar，[The Illustrated Transformer — Matrix Calculation of Self-Attention](https://jalammar.github.io/illustrated-transformer/#matrix-calculation-of-self-attention)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)；中文编号与引线为辅助标注。[查看未加中文标注的原图](/images/llm-series/sourced/jay-alammar-attention-matrix.png)。*
 
@@ -249,7 +249,7 @@ $$
 
 <!-- concept-figure:causal-mask -->
 
-![Jay Alammar 的因果 attention mask 原图：左侧为四个位置的 softmax 前分数，右侧将主对角线上方的未来位置设为负无穷](/images/llm-series/annotated/foundation-attention-mask-zh.png)
+![Jay Alammar 的因果 attention mask 原图：左侧为四个位置的 softmax 前分数，右侧将主对角线上方的未来位置设为负无穷](/images/llm-series/annotated/foundation-attention-mask-zh.webp)
 
 *图：在 softmax 之前，把未来位置的 score 设为 −∞，保留当前及更早位置的分数。原图：Jay Alammar，[The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)；中文编号与引线为辅助标注。 [查看未加中文标注的原图](/images/llm-series/sourced/jay-alammar-attention-mask.png)。*
 

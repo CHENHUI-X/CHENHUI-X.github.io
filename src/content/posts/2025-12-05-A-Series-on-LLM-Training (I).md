@@ -170,7 +170,7 @@ $$
 
 先沿图追踪**同一条生成回答**，再区分各模型的职责。下面采用 RLHF Book 中已明确标出参考模型概率计算的版本，并补上中文定位标注。
 
-![RLHF 数据流中文定位：①策略生成、②参考概率、③奖励评分、④KL 惩罚、⑤更新策略](/images/llm-series/annotated/rlhfbook-overview-annotated.png)
+![RLHF 数据流中文定位：①策略生成、②参考概率、③奖励评分、④KL 惩罚、⑤更新策略](/images/llm-series/annotated/rlhfbook-overview-annotated.webp)
 
 *来源：Nathan Lambert，[RLHF Book：Policy Gradients](https://rlhfbook.com/c/11-policy-gradients)，基于 Hugging Face RLHF 教程的修订图；[未改动原图](/images/llm-series/sourced/rlhfbook-overview.png)。本图添加中文定位标注，按 [CC BY-NC-SA 4.0](/images/llm-series/sourced/rlhfbook-license-chapters.txt)共享。*
 
@@ -340,7 +340,7 @@ Reference KL 衡量当前模型偏离固定参考模型有多远；PPO clipping 
 
 原论文把这两种训练路径并排画出。图中的 $x$ 是同一个问题，$y_w$ 是人类更偏好的回答，$y_l$ 是较不偏好的回答；奖杯只标记偏好胜者，不是环境返回的数值奖励。
 
-![DPO 论文图的中文阅读标注：①偏好对、②奖励模型、③采样评分循环、④直接偏好训练、⑤省略的参考模型](/images/llm-series/annotated/dpo-rlhf-comparison-annotated.png)
+![DPO 论文图的中文阅读标注：①偏好对、②奖励模型、③采样评分循环、④直接偏好训练、⑤省略的参考模型](/images/llm-series/annotated/dpo-rlhf-comparison-annotated.webp)
 
 *来源：[Rafailov 等，DPO 论文 Figure 1](https://arxiv.org/html/2305.18290v3#S1.F1)；[原图](/images/llm-series/sourced/dpo-rlhf-comparison.png)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本图增加中文阅读标注。*
 
