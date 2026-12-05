@@ -1,5 +1,86 @@
-import * as THREE from "three";
+import {
+	ACESFilmicToneMapping,
+	AdditiveBlending,
+	AmbientLight,
+	BufferAttribute,
+	BufferGeometry,
+	CanvasTexture,
+	Color,
+	DirectionalLight,
+	DynamicDrawUsage,
+	EdgesGeometry,
+	Euler,
+	ExtrudeGeometry,
+	Group,
+	LineBasicMaterial,
+	LineSegments,
+	Matrix4,
+	Mesh,
+	MeshBasicMaterial,
+	MeshPhysicalMaterial,
+	NormalBlending,
+	OctahedronGeometry,
+	PerspectiveCamera,
+	Plane,
+	PlaneGeometry,
+	PMREMGenerator,
+	Points,
+	Quaternion,
+	Raycaster,
+	Scene,
+	ShaderMaterial,
+	Shape,
+	ShapeGeometry,
+	SphereGeometry,
+	SRGBColorSpace,
+	TorusGeometry,
+	Vector2,
+	Vector3,
+	WebGLRenderer,
+} from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import gateCssUrl from "../styles/entrance-gate.css?url";
+
+const THREE = {
+	ACESFilmicToneMapping,
+	AdditiveBlending,
+	AmbientLight,
+	BufferAttribute,
+	BufferGeometry,
+	CanvasTexture,
+	Color,
+	DirectionalLight,
+	DynamicDrawUsage,
+	EdgesGeometry,
+	Euler,
+	ExtrudeGeometry,
+	Group,
+	LineBasicMaterial,
+	LineSegments,
+	Matrix4,
+	Mesh,
+	MeshBasicMaterial,
+	MeshPhysicalMaterial,
+	NormalBlending,
+	OctahedronGeometry,
+	PerspectiveCamera,
+	Plane,
+	PlaneGeometry,
+	PMREMGenerator,
+	Points,
+	Quaternion,
+	Raycaster,
+	Scene,
+	ShaderMaterial,
+	Shape,
+	ShapeGeometry,
+	SphereGeometry,
+	SRGBColorSpace,
+	TorusGeometry,
+	Vector2,
+	Vector3,
+	WebGLRenderer,
+};
 
 export interface GateMeta {
 	postCount: number;
@@ -1098,6 +1179,13 @@ export function initEntranceGate(
 	root: HTMLElement,
 	meta: GateMeta,
 ): () => void {
+	if (!document.getElementById("eg-dynamic-css")) {
+		const link = document.createElement("link");
+		link.id = "eg-dynamic-css";
+		link.rel = "stylesheet";
+		link.href = gateCssUrl;
+		document.head.appendChild(link);
+	}
 	const canvas = root.querySelector<HTMLCanvasElement>("#eg-canvas");
 	const backdrop = root.querySelector<HTMLElement>("#eg-backdrop");
 	const fallbackEl = root.querySelector<HTMLElement>("#eg-fallback");

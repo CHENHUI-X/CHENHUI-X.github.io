@@ -54,7 +54,7 @@ const shareLinks = [
 				class="btn-tonal h-9 w-9 cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-white hover:border-transparent"
 				title="WeChat"
 				aria-label="Share to WeChat"
-				onclick="document.getElementById('wechat-overlay').style.display='flex'"
+				onclick="const ov=document.getElementById('wechat-overlay');const img=ov?.querySelector('img[data-qr-src]');if(img&&!img.getAttribute('src'))img.setAttribute('src',img.getAttribute('data-qr-src')||'');if(ov)ov.style.display='flex'"
 			>
 				<Icon name={link.icon} class="text-[1.15rem]" />
 			</button>
@@ -87,12 +87,13 @@ const shareLinks = [
 		</div>
 		<div class="bg-white p-3 rounded-xl border border-black/5">
 			<img
-				src={qrSrc}
+				data-qr-src={qrSrc}
 				alt="QR Code"
 				width="200"
 				height="200"
 				style="display:block"
 				loading="lazy"
+				decoding="async"
 			/>
 		</div>
 		<p class="mt-2.5 text-xs text-[var(--secondary)] break-all max-w-[240px] text-center select-all">
