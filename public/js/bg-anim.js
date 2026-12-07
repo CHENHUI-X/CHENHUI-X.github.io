@@ -53,14 +53,20 @@
       })
       .catch(function () {
         clearTimeout(timer);
-        fetch(fallback)
+        var fbController = new AbortController();
+        var fbTimer = setTimeout(function () { fbController.abort(); }, 8000);
+        fetch(fallback, { signal: fbController.signal })
           .then(function (r) { return r.json(); })
           .then(function (d) {
+            clearTimeout(fbTimer);
             var url = d.url || null;
             if (url) saveCache(url);
             callback(url);
           })
-          .catch(function () { callback(null); });
+          .catch(function () {
+            clearTimeout(fbTimer);
+            callback(null);
+          });
       });
   }
 
@@ -152,7 +158,6 @@
       if (preloadedUrl) {
         applyWallpaper(preloadedUrl, false);
         preloadedUrl = null;
-        preloadNext(function () {});
       } else {
         fetchWallpaper(function (url) {
           if (url) applyWallpaper(url, false);

@@ -337,9 +337,14 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	};
 
 	const scheduleNextBlink = (delayMs?: number) => {
-		if (inst.blinkTimer) window.clearTimeout(inst.blinkTimer);
+		if (inst.blinkTimer) {
+			window.clearTimeout(inst.blinkTimer);
+			inst.blinkTimer = 0;
+		}
+		if (!inst.visible || document.hidden) return;
 		const wait = delayMs ?? 3400 + Math.random() * 2800;
 		inst.blinkTimer = window.setTimeout(() => {
+			inst.blinkTimer = 0;
 			if (!canvas.isConnected) {
 				inst.destroy();
 				return;
@@ -348,7 +353,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 				inst.blinkStart = performance.now();
 				inst.doubleBlinkPending = delayMs === undefined && Math.random() < 0.2;
 				scheduleTick();
-			} else {
+			} else if (inst.visible && !document.hidden) {
 				scheduleNextBlink();
 			}
 		}, wait);
@@ -508,17 +513,47 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 			inst.visible = entry.isIntersecting;
 			if (inst.visible) {
 				inst.rectDirty = true;
+				if (
+					inst.ready &&
+					!document.hidden &&
+					!inst.blinkTimer &&
+					inst.blinkStart === 0
+				) {
+					scheduleNextBlink(2200 + Math.random() * 1400);
+				}
 				if (Math.abs(inst.tx - inst.gx) + Math.abs(inst.ty - inst.gy) > 0.002) {
 					scheduleTick();
 				}
-			} else if (inst.rafId !== 0) {
-				window.cancelAnimationFrame(inst.rafId);
-				inst.rafId = 0;
+			} else {
+				if (inst.rafId !== 0) {
+					window.cancelAnimationFrame(inst.rafId);
+					inst.rafId = 0;
+				}
+				if (inst.blinkTimer) {
+					window.clearTimeout(inst.blinkTimer);
+					inst.blinkTimer = 0;
+				}
 			}
 		},
 		{ rootMargin: "120px" },
 	);
 	observer.observe(canvas);
+
+	const onVisibilityChange = () => {
+		if (document.hidden) {
+			if (inst.blinkTimer) {
+				window.clearTimeout(inst.blinkTimer);
+				inst.blinkTimer = 0;
+			}
+		} else if (
+			inst.ready &&
+			inst.visible &&
+			!inst.blinkTimer &&
+			inst.blinkStart === 0
+		) {
+			scheduleNextBlink(2200 + Math.random() * 1400);
+		}
+	};
 
 	window.addEventListener("pointermove", onPointerMove, { passive: true });
 	document.documentElement.addEventListener("mouseleave", onPointerLeave, {
@@ -527,6 +562,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	window.addEventListener("blur", onPointerLeave, { passive: true });
 	window.addEventListener("resize", onViewportChange, { passive: true });
 	window.addEventListener("scroll", onViewportChange, { passive: true });
+	document.addEventListener("visibilitychange", onVisibilityChange);
 	hoverTarget.addEventListener("mouseenter", onHoverEnter, { passive: true });
 	hoverTarget.addEventListener("mouseleave", onHoverLeave, { passive: true });
 
@@ -540,6 +576,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		window.removeEventListener("blur", onPointerLeave);
 		window.removeEventListener("resize", onViewportChange);
 		window.removeEventListener("scroll", onViewportChange);
+		document.removeEventListener("visibilitychange", onVisibilityChange);
 		hoverTarget.removeEventListener("mouseenter", onHoverEnter);
 		hoverTarget.removeEventListener("mouseleave", onHoverLeave);
 		if (texBase) gl.deleteTexture(texBase);
@@ -567,7 +604,9 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 			inst.rectDirty = true;
 			drawFrame();
 			canvas.dataset.gazeReady = "true";
-			scheduleNextBlink(2600 + Math.random() * 1400);
+			if (inst.visible && !document.hidden) {
+				scheduleNextBlink(2600 + Math.random() * 1400);
+			}
 		})
 		.catch(() => {
 			inst.destroy();

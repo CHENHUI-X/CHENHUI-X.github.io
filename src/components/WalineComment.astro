@@ -43,6 +43,30 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 
 (function () {
 	var walineObserver: IntersectionObserver | null = null;
+	var activeWalineInst: { destroy?: () => void } | null = null;
+	var checkLoadedTimer: ReturnType<typeof setInterval> | undefined;
+	var fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function cleanupWaline() {
+		if (walineObserver) {
+			walineObserver.disconnect();
+			walineObserver = null;
+		}
+		if (checkLoadedTimer) {
+			clearInterval(checkLoadedTimer);
+			checkLoadedTimer = undefined;
+		}
+		if (fallbackTimer) {
+			clearTimeout(fallbackTimer);
+			fallbackTimer = undefined;
+		}
+		if (activeWalineInst) {
+			try {
+				activeWalineInst.destroy?.();
+			} catch (_) {}
+			activeWalineInst = null;
+		}
+	}
 
 	function ensureWalineCss() {
 		if (!document.getElementById("waline-css-link")) {
@@ -130,40 +154,54 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 
 		var slug = container.getAttribute("data-slug") || "";
 
-		import("@waline/client").then(function (mod) {
-			// 若用户在异步加载完成前已切走页面，直接放弃挂载
-			if (!document.body.contains(container)) return;
-			mod.init({
-				el: "#waline-container",
-				serverURL: "https://waline-comment-smoky.vercel.app",
-				path: "/" + slug,
-				lang: "zh-CN",
-				reaction: true,
-				pageview: true,
-				dark: "html.dark",
-				requiredMeta: ["nick", "mail"],
-			});
-			// 检测 Waline 渲染完毕就隐藏骨架
-			var checkLoaded = setInterval(function () {
-				var el = document.getElementById("waline-container");
-				if (el && el.querySelector(".wl-panel")) {
-					clearInterval(checkLoaded);
+		import("@waline/client")
+			.then(function (mod) {
+				// 若用户在异步加载完成前已切走页面，直接放弃挂载
+				if (!document.body.contains(container)) return;
+				activeWalineInst = mod.init({
+					el: "#waline-container",
+					serverURL: "https://waline-comment-smoky.vercel.app",
+					path: "/" + slug,
+					lang: "zh-CN",
+					reaction: true,
+					pageview: true,
+					dark: "html.dark",
+					requiredMeta: ["nick", "mail"],
+				}) as { destroy?: () => void } | undefined ?? null;
+				// 检测 Waline 渲染完毕就隐藏骨架
+				if (checkLoadedTimer) clearInterval(checkLoadedTimer);
+				if (fallbackTimer) clearTimeout(fallbackTimer);
+				checkLoadedTimer = setInterval(function () {
+					var el = document.getElementById("waline-container");
+					if (!el || !document.body.contains(el)) {
+						clearInterval(checkLoadedTimer);
+						checkLoadedTimer = undefined;
+						return;
+					}
+					if (el.querySelector(".wl-panel")) {
+						clearInterval(checkLoadedTimer);
+						checkLoadedTimer = undefined;
+						hideLoading();
+					}
+				}, 120);
+				fallbackTimer = setTimeout(function () {
+					if (checkLoadedTimer) {
+						clearInterval(checkLoadedTimer);
+						checkLoadedTimer = undefined;
+					}
+					fallbackTimer = undefined;
 					hideLoading();
-				}
-			}, 120);
-			setTimeout(function () {
-				clearInterval(checkLoaded);
+				}, 10000);
+			})
+			.catch(function () {
+				delete container.dataset.walineMounted;
 				hideLoading();
-			}, 10000);
-		});
+			});
 	}
 
 	// 视口接近懒加载：打开长文章首帧不抢占主线程与网络，滚动到距离评论区 600px 内自动提前挂载
 	function observeWaline() {
-		if (walineObserver) {
-			walineObserver.disconnect();
-			walineObserver = null;
-		}
+		cleanupWaline();
 		var container = document.getElementById("waline-container");
 		if (!container) return;
 		if (container.querySelector(".wl-panel")) {
@@ -186,19 +224,23 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 			);
 			walineObserver.observe(container);
 		} else {
-			setTimeout(function () {
+			fallbackTimer = setTimeout(function () {
+				fallbackTimer = undefined;
 				mountWalineNow(container!);
 			}, 600);
 		}
 	}
 
+	function bindSwupWaline() {
+		window.swup.hooks.on("content:replace", cleanupWaline, { before: true });
+		window.swup.hooks.on("page:view", observeWaline);
+	}
+
 	// Swup 导航
 	if (window.swup) {
-		window.swup.hooks.on("page:view", observeWaline);
+		bindSwupWaline();
 	} else {
-		document.addEventListener("swup:enable", function () {
-			window.swup.hooks.on("page:view", observeWaline);
-		});
+		document.addEventListener("swup:enable", bindSwupWaline);
 	}
 
 	observeWaline();
