@@ -191,16 +191,28 @@ const gateMeta = {
 		pointer-events: none !important;
 	}
 
+	#eg-canvas,
+	.eg-homography-layer,
+	#eg-reticle,
+	#eg-shockwave {
+		position: fixed;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	#entrance-gate.is-fallback #eg-canvas,
+	#entrance-gate.is-fallback .eg-homography-layer {
+		display: none !important;
+	}
+
 	html.has-entrance-gate astro-dev-toolbar,
 	html.gate-revealing astro-dev-toolbar {
 		display: none !important;
 	}
 
-	/* Keep underlying wallpaper & floating shape animations paused until shatter fully completes */
+	/* Keep underlying wallpaper animation paused until shatter fully completes */
 	html.has-entrance-gate #bg-gradient-layer,
-	html.has-entrance-gate [class*="bg-float-"],
-	html.gate-revealing #bg-gradient-layer,
-	html.gate-revealing [class*="bg-float-"] {
+	html.gate-revealing #bg-gradient-layer {
 		animation-play-state: paused !important;
 	}
 
@@ -558,6 +570,7 @@ const gateMeta = {
 		if (!gateEl) return;
 
 		let mounted = false;
+		let disposeGate: (() => void) | null = null;
 		const dismissFailsafe = () => {
 			if (mounted) return;
 			const url = new URL(location.href);
@@ -607,7 +620,7 @@ const gateMeta = {
 				window.addEventListener("keydown", skipWhileLoading);
 				const { initEntranceGate } = await import("../scripts/entrance-gate");
 				if (!document.documentElement.classList.contains("has-entrance-gate")) return;
-				initEntranceGate(gateEl, meta);
+				disposeGate = initEntranceGate(gateEl, meta);
 				mounted = true;
 			} catch (_) {
 				dismissFailsafe();
@@ -618,6 +631,9 @@ const gateMeta = {
 
 		// Expose helper to replay the entrance gate on demand if desired
 		window.__openEntranceGate = () => {
+			disposeGate?.();
+			disposeGate = null;
+			mounted = false;
 			gateEl.style.display = "";
 			gateEl.removeAttribute("aria-hidden");
 			gateEl.classList.remove("is-shattering", "is-webgl-ready", "is-fallback");

@@ -15,6 +15,7 @@ let initialized = false;
 let desktopInputEl: HTMLInputElement | null = null;
 let mobileInputEl: HTMLInputElement | null = null;
 let pagefindPromise: Promise<void> | null = null;
+let searchSeq = 0;
 
 const syncPagefindFlags = () => {
 	initialized = true;
@@ -70,6 +71,10 @@ const togglePanel = () => {
 	panel?.classList.toggle("float-panel-closed");
 };
 
+const closePanel = () => {
+	document.getElementById("search-panel")?.classList.add("float-panel-closed");
+};
+
 const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
 	const panel = document.getElementById("search-panel");
 	if (!panel || !isDesktop) return;
@@ -82,14 +87,18 @@ const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
 };
 
 const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
-	if (!keyword) {
+	const seq = ++searchSeq;
+	const query = keyword.trim();
+	if (!query) {
 		setPanelVisibility(false, isDesktop);
 		result = [];
+		isSearching = false;
 		return;
 	}
 
 	if (!initialized || (import.meta.env.PROD && !pagefindLoaded)) {
 		await ensurePagefindLoaded();
+		if (seq !== searchSeq) return;
 	}
 
 	if (!initialized) {
@@ -102,10 +111,12 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 		let searchResults: SearchResult[] = [];
 
 		if (import.meta.env.PROD && pagefindLoaded && window.pagefind) {
-			const response = await window.pagefind.search(keyword);
+			const response = await window.pagefind.search(query);
+			if (seq !== searchSeq) return;
 			searchResults = await Promise.all(
 				response.results.map((item) => item.data()),
 			);
+			if (seq !== searchSeq) return;
 		} else if (import.meta.env.DEV) {
 			searchResults = fakeResult;
 		} else {
@@ -116,11 +127,12 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 		result = searchResults;
 		setPanelVisibility(result.length > 0, isDesktop);
 	} catch (error) {
+		if (seq !== searchSeq) return;
 		console.error("Search error:", error);
 		result = [];
 		setPanelVisibility(false, isDesktop);
 	} finally {
-		isSearching = false;
+		if (seq === searchSeq) isSearching = false;
 	}
 };
 
@@ -180,18 +192,6 @@ onMount(() => {
 		document.removeEventListener("pagefindloaderror", initializeSearch);
 	};
 });
-
-$: if (initialized && keywordDesktop) {
-	(async () => {
-		await search(keywordDesktop, true);
-	})();
-}
-
-$: if (initialized && keywordMobile) {
-	(async () => {
-		await search(keywordMobile, false);
-	})();
-}
 </script>
 
 <!-- search bar for desktop view -->
@@ -200,7 +200,7 @@ $: if (initialized && keywordMobile) {
       dark:bg-white/[0.045] dark:hover:bg-white/[0.08] dark:focus-within:bg-white/[0.07]
 ">
     <svg viewBox="0 0 24 24" class="absolute w-[1.15rem] h-[1.15rem] pointer-events-none ml-3 transition-colors my-auto text-black/40 dark:text-white/40" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-    <input bind:this={desktopInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:focus={() => { void ensurePagefindLoaded(); search(keywordDesktop, true); }}
+    <input bind:this={desktopInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:input={(e) => void search((e.currentTarget as HTMLInputElement).value, true)} on:change={(e) => void search((e.currentTarget as HTMLInputElement).value, true)} on:focus={(e) => { void ensurePagefindLoaded(); void search((e.currentTarget as HTMLInputElement).value, true); }}
            class="transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] pl-9 pr-8 text-sm bg-transparent outline-0
          h-full w-28 active:w-32 focus:w-32 xl:w-32 xl:active:w-44 xl:focus:w-44 text-black/75 dark:text-white/80"
     >
@@ -224,7 +224,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
         <svg viewBox="0 0 24 24" class="absolute w-[1.25rem] h-[1.25rem] pointer-events-none ml-3 transition-colors my-auto text-black/35 dark:text-white/35" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-        <input bind:this={mobileInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:focus={() => void ensurePagefindLoaded()}
+        <input bind:this={mobileInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:input={(e) => void search((e.currentTarget as HTMLInputElement).value, false)} on:change={(e) => void search((e.currentTarget as HTMLInputElement).value, false)} on:focus={() => void ensurePagefindLoaded()}
                class="pl-10 pr-3 w-full h-full text-sm bg-transparent outline-0 text-black/75 dark:text-white/80"
         >
     </div>
@@ -232,6 +232,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
     <!-- search results -->
     {#each result as item}
         <a href={item.url}
+           on:click={closePanel}
            class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
        rounded-xl text-lg px-3 py-2 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
             <div class="transition text-90 inline-flex font-bold group-hover:text-[var(--primary)]">

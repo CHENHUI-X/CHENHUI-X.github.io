@@ -1179,12 +1179,27 @@ export function initEntranceGate(
 	root: HTMLElement,
 	meta: GateMeta,
 ): () => void {
-	if (!document.getElementById("eg-dynamic-css")) {
-		const link = document.createElement("link");
-		link.id = "eg-dynamic-css";
-		link.rel = "stylesheet";
-		link.href = gateCssUrl;
-		document.head.appendChild(link);
+	const existingCss = document.getElementById(
+		"eg-dynamic-css",
+	) as HTMLLinkElement | null;
+	let cssReady = Boolean(
+		existingCss?.dataset.loaded === "1" || existingCss?.sheet,
+	);
+	if (!cssReady) {
+		const link = existingCss ?? document.createElement("link");
+		if (!existingCss) {
+			link.id = "eg-dynamic-css";
+			link.rel = "stylesheet";
+			link.href = gateCssUrl;
+		}
+		const onCssDone = () => {
+			cssReady = true;
+			link.dataset.loaded = "1";
+		};
+		link.addEventListener("load", onCssDone, { once: true });
+		link.addEventListener("error", onCssDone, { once: true });
+		setTimeout(onCssDone, 1500);
+		if (!existingCss) document.head.appendChild(link);
 	}
 	const canvas = root.querySelector<HTMLCanvasElement>("#eg-canvas");
 	const backdrop = root.querySelector<HTMLElement>("#eg-backdrop");
@@ -1271,6 +1286,12 @@ export function initEntranceGate(
 			"has-entrance-gate",
 			"gate-revealing",
 		);
+		if (
+			document.activeElement instanceof HTMLElement &&
+			root.contains(document.activeElement)
+		) {
+			document.activeElement.blur();
+		}
 		root.setAttribute("aria-hidden", "true");
 		root.style.display = "none";
 
@@ -3064,7 +3085,7 @@ if (uRippleAge < 1.4) {
 		}
 
 		renderer.render(scene, camera);
-		if (!webglReady && phase !== "shattering") {
+		if (!webglReady && cssReady && phase !== "shattering") {
 			webglReady = true;
 			root.classList.add("is-webgl-ready");
 			triggerScramble(0);
