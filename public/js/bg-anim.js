@@ -87,6 +87,16 @@
     ].join(';');
     imgA.style.cssText = baseImgStyle;
     imgB.style.cssText = baseImgStyle;
+    // 低内存或窄屏设备跳过壁纸漂移，只保留静态壁纸。
+    var lowPower = (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4)
+      || window.matchMedia('(max-width: 768px)').matches;
+    if (!lowPower) {
+      imgA.className = 'bg-wallpaper';
+      imgB.className = 'bg-wallpaper';
+    }
+    // 只有当前可见的壁纸层需要做缓慢漂移，隐藏层暂停动画，省掉一整层无用合成。
+    imgA.style.animationPlayState = 'paused';
+    imgB.style.animationPlayState = 'paused';
 
     var gradEl = document.getElementById('bg-gradient-layer');
     var insertRef = gradEl ? gradEl.nextSibling : container.firstChild;
@@ -108,6 +118,8 @@
           // 仅淡入淡出期间提升图层，结束后释放显存
           fadeIn.style.willChange = 'opacity';
           fadeOut.style.willChange = 'opacity';
+          fadeIn.style.animationPlayState = 'running';
+          fadeOut.style.animationPlayState = 'paused';
           nextLayer.style.backgroundImage = 'url(' + url + ')';
           nextLayer.style.backgroundSize = 'cover';
           nextLayer.style.opacity = '0';

@@ -232,6 +232,34 @@ const canonicalUrl = Astro.site
 			.dark #bg-dot-grid {
 				background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
 			}
+			/* 纸纤维颗粒与柔和暗角：静态合成层，给数字背景一点印刷质感 */
+			#bg-grain {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				background-image: url("/images/paper-grain.png");
+				background-size: 180px 180px;
+				opacity: 0.055;
+			}
+			.dark #bg-grain { opacity: 0.04; }
+			#bg-vignette {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				background: radial-gradient(ellipse 118% 96% at 50% 40%, transparent 56%, rgba(28, 22, 16, 0.07) 100%);
+			}
+			.dark #bg-vignette {
+				background: radial-gradient(ellipse 118% 96% at 50% 40%, transparent 52%, rgba(0, 0, 0, 0.3) 100%);
+			}
+			/* 壁纸以极慢的推拉呼吸，避免一张静止照片显得死板（图层由 JS 动态创建，需 :global） */
+			:global(.bg-wallpaper) { transform-origin: 50% 46%; }
+			@media (prefers-reduced-motion: no-preference) {
+				:global(.bg-wallpaper) { animation: wallpaper-drift 72s ease-in-out infinite alternate; }
+			}
+			@keyframes wallpaper-drift {
+				from { transform: scale(1.035) translate3d(-0.5%, 0.3%, 0); }
+				to { transform: scale(1.075) translate3d(0.6%, -0.4%, 0); }
+			}
 
 			/* 顶部极简渐变阅读进度条：纯 GPU scaleX 合成，零 Layout 重排，1:1 紧贴滚动 */
 			#reading-progress-bar {
@@ -263,6 +291,8 @@ const canonicalUrl = Astro.site
 		<div id="bg-shapes" style="position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;">
 			<div id="bg-gradient-layer" style="position:absolute;inset:0;pointer-events:none;"></div>
 			<div id="bg-dot-grid" aria-hidden="true"></div>
+			<div id="bg-grain" aria-hidden="true"></div>
+			<div id="bg-vignette" aria-hidden="true"></div>
 		</div>
 		<div id="content-layer" class="relative" style="z-index:1;">
 			<slot />
