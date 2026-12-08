@@ -49,7 +49,7 @@ const { remarkPluginFrontmatter } = await entry.render();
         hover:text-[var(--primary)] dark:hover:text-[var(--primary)]
         active:text-[var(--title-active)] dark:active:text-[var(--title-active)]
         before:w-1 before:h-4 before:rounded-full before:bg-[var(--primary)]
-        before:transition-[height,transform,opacity] before:duration-250 before:ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:before:h-6
+        before:transition-[height,transform,opacity] before:duration-250 before:ease-[cubic-bezier(0.22,1,0.36,1)]
         before:absolute before:top-[1.7rem] before:left-[1.05rem] before:hidden md:before:block
         ">
             {entry.data.pin && (
@@ -96,7 +96,7 @@ const { remarkPluginFrontmatter } = await entry.render();
             </Icon>
         </div>
         <ImageWrapper src={image} basePath={path.join("content/posts/", getDir(entry.id))} alt="Cover Image of the Post"
-                  class="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cover:scale-105 group-hover/card:scale-[1.03]">
+                  class="w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cover:scale-105">
         </ImageWrapper>
     </a>}
 

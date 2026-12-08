@@ -480,9 +480,13 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		// 这样鼠标在远处移动时 rAF 能及时停下，观感无差异
 		const farX = Math.abs(dx) > RADIUS_X * 3;
 		const farY = Math.abs(dy) > RADIUS_Y * 3;
-		inst.tx = farX ? Math.sign(dx) : Math.tanh(dx / RADIUS_X);
-		inst.ty = farY ? Math.sign(dy) : Math.tanh(dy / RADIUS_Y);
+		const nextX = farX ? Math.sign(dx) : Math.tanh(dx / RADIUS_X);
+		const nextY = farY ? Math.sign(dy) : Math.tanh(dy / RADIUS_Y);
 		inst.lastMoveAt = now;
+		// Saturated target + settled gaze: no rAF or canvas write is needed.
+		if (nextX === inst.tx && nextY === inst.ty && inst.rafId === 0) return;
+		inst.tx = nextX;
+		inst.ty = nextY;
 		if (inst.idleTimer) {
 			window.clearTimeout(inst.idleTimer);
 			inst.idleTimer = 0;

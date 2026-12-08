@@ -100,10 +100,16 @@ const canonicalUrl = Astro.site
 				var injectAnalytics = function () {
 					if (window.__analyticsInjected) return;
 					window.__analyticsInjected = true;
-					var ga = document.createElement('script');
-					ga.async = true;
-					ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-P9JSV1JJEK';
-					document.head.appendChild(ga);
+					var mem = navigator.deviceMemory;
+					var lowPower = (typeof mem === 'number' && mem <= 4)
+						|| (navigator.connection && navigator.connection.saveData === true);
+					// GA's runtime costs ~50-100ms on a 4x-throttled phone; skip it there.
+					if (!lowPower) {
+						var ga = document.createElement('script');
+						ga.async = true;
+						ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-P9JSV1JJEK';
+						document.head.appendChild(ga);
+					}
 					var bsz = document.createElement('script');
 					bsz.async = true;
 					bsz.src = 'https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js';
@@ -111,9 +117,9 @@ const canonicalUrl = Astro.site
 				};
 				var scheduleAnalytics = function () {
 					if ('requestIdleCallback' in window) {
-						window.requestIdleCallback(injectAnalytics, { timeout: 1500 });
+						window.requestIdleCallback(injectAnalytics, { timeout: 2500 });
 					} else {
-						setTimeout(injectAnalytics, 1500);
+						setTimeout(injectAnalytics, 2500);
 					}
 				};
 				if (document.readyState === 'complete') {
@@ -446,6 +452,9 @@ const canonicalUrl = Astro.site
 	init();
 
 	const setup = () => {
+		// Swup may re-run inline/module scripts on navigation; attach the hook set once.
+		if ((window as any).__layoutSwupSetup) return;
+		(window as any).__layoutSwupSetup = true;
 		// TODO: temp solution to change the height of the banner
 	/*
 		window.swup.hooks.on('animation:out:start', () => {
@@ -715,11 +724,39 @@ const canonicalUrl = Astro.site
 		}, 420)
 	}
 
+	const pswpLowPower = (() => {
+		const nav = navigator as Navigator & {
+			deviceMemory?: number
+			connection?: { saveData?: boolean }
+		}
+		return nav.connection?.saveData === true
+			|| (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4)
+	})()
+
+	// On low-memory devices, build the lightbox on the first image click instead
+	// of pre-warming it: the prewarm lands as a 100-200ms task on a throttled CPU.
+	const onLazyImageClick = async (event: MouseEvent) => {
+		if (lightbox) return
+		const img = (event.target as Element | null)?.closest(
+			".custom-md img, #post-cover img",
+		) as HTMLElement | null
+		if (!img) return
+		event.preventDefault()
+		await createPhotoSwipe()
+		if (lightbox) img.click()
+	}
+
 	const setup = () => {
-		schedulePhotoSwipe()
-		window.swup.hooks.on("page:view", () => {
+		if ((window as any).__pswpSwupSetup) return;
+		(window as any).__pswpSwupSetup = true;
+		if (pswpLowPower) {
+			document.addEventListener("click", onLazyImageClick, true)
+		} else {
 			schedulePhotoSwipe()
-		})
+			window.swup.hooks.on("page:view", () => {
+				schedulePhotoSwipe()
+			})
+		}
 
 		window.swup.hooks.on(
 			"content:replace",

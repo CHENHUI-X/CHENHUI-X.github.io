@@ -566,6 +566,9 @@ const gateMeta = {
 
 <script>
 	async function bootEntranceGate() {
+		// The gate lives outside #swup-container; Swup can re-run this script.
+		if ((window as any).__egBooted) return;
+		(window as any).__egBooted = true;
 		const gateEl = document.getElementById("entrance-gate");
 		if (!gateEl) return;
 
@@ -598,6 +601,18 @@ const gateMeta = {
 
 		const mountIfActive = async () => {
 			if (!document.documentElement.classList.contains("has-entrance-gate")) {
+				return;
+			}
+			const nav = navigator as Navigator & {
+				deviceMemory?: number;
+				connection?: { saveData?: boolean };
+			};
+			const lowPower = nav.connection?.saveData === true
+				|| (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4)
+				|| (nav.hardwareConcurrency || 8) <= 2;
+			if (lowPower) {
+				// Keep the static cover; skip the 600KB Three.js gate on 4GB devices.
+				gateEl.classList.add("is-fallback");
 				return;
 			}
 			const skipWhileLoading = (event: KeyboardEvent) => {

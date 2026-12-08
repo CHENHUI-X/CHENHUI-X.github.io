@@ -21,23 +21,52 @@ html {
         box-shadow: var(--card-highlight), 0 6px 24px -4px rgba(0, 0, 0, 0.34);
     }
 
-    /* 可交互列表卡片专属悬浮反馈：微抬起 + 细高光边框 */
+    /* 可交互列表卡片专属悬浮反馈：1px 微抬 + 细高光边框，克制到只保留层次 */
     .card-hover {
-        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-                    background-color 220ms ease,
-                    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-                    border-color 200ms ease;
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 180ms ease;
     }
     .card-hover:hover {
-        transform: translateY(-2px);
-        background-color: var(--surface-card-hover) !important;
+        transform: translateY(-1px);
         box-shadow: var(--card-highlight), 0 12px 28px -8px rgba(15, 23, 42, 0.10);
         border-color: color-mix(in oklab, var(--primary) 36%, var(--border-subtle));
     }
     :root.dark .card-hover:hover {
-        background-color: var(--surface-card-hover) !important;
         box-shadow: var(--card-highlight), 0 14px 32px -6px rgba(0, 0, 0, 0.46);
         border-color: color-mix(in oklab, var(--primary) 38%, var(--border-subtle));
+    }
+
+    /* Touch devices keep the static card; sticky :hover should not lift it. */
+    @media (hover: none) {
+        .card-hover:hover {
+            transform: none;
+            border-color: var(--border-subtle);
+            box-shadow: var(--card-highlight), 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+        }
+        :root.dark .card-hover:hover {
+            box-shadow: var(--card-highlight), 0 6px 24px -4px rgba(0, 0, 0, 0.34);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .card-hover,
+        .tag-pill,
+        #scheme-switch,
+        #display-settings-switch {
+            transition-duration: 10ms !important;
+        }
+        .card-hover:hover {
+            transform: none !important;
+        }
+    }
+
+    @media (pointer: coarse) {
+        #scheme-switch,
+        #display-settings-switch {
+            min-width: 44px;
+            min-height: 44px;
+        }
     }
 
     /* 性能优化：移除通用全元素 transition（切换页面时大量 DOM 无谓触发过渡计算） */

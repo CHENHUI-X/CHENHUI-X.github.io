@@ -87,8 +87,10 @@
     ].join(';');
     imgA.style.cssText = baseImgStyle;
     imgB.style.cssText = baseImgStyle;
-    // 低内存或窄屏设备跳过壁纸漂移，只保留静态壁纸。
-    var lowPower = (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4)
+    // 低内存、省流或窄屏设备保留静态壁纸，只关闭漂移。
+    var mem = navigator.deviceMemory;
+    var lowPower = (typeof mem === 'number' && mem <= 4)
+      || (navigator.connection && navigator.connection.saveData === true)
       || window.matchMedia('(max-width: 768px)').matches;
     if (!lowPower) {
       imgA.className = 'bg-wallpaper';
@@ -141,6 +143,8 @@
           setTimeout(function () {
             fadeIn.style.willChange = 'auto';
             fadeOut.style.willChange = 'auto';
+            // Release the hidden layer's decoded bitmap; it is re-applied on the next swap.
+            fadeOut.style.backgroundImage = 'none';
           }, IMG_FADE + 120);
         };
         if (typeof img.decode === 'function') {

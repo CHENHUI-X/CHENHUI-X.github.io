@@ -63,7 +63,25 @@ const config = profileConfig;
 <script>
     import { initGazeAvatars } from "../../scripts/gaze-avatar";
 
-    initGazeAvatars();
-    document.addEventListener("swup:page:view", initGazeAvatars);
+    const nav = navigator as Navigator & {
+        deviceMemory?: number;
+        connection?: { saveData?: boolean };
+    };
+    const lowPower = nav.connection?.saveData === true
+        || (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4);
+
+    // Low-memory devices keep the static portrait; the WebGL gaze shader is a
+    // one-time compile that lands as a 100-200ms task on a throttled phone.
+    const bootGaze = () => {
+        if (!lowPower) initGazeAvatars();
+    };
+    if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(bootGaze, { timeout: 700 });
+    } else {
+        setTimeout(bootGaze, 200);
+    }
+    document.addEventListener("swup:page:view", () => {
+        if (!lowPower) initGazeAvatars();
+    });
 </script>
 

@@ -124,11 +124,11 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 				bodyStr = init.body;
 			}
 
-			// 拦截表情投票请求（POST /article 包含 reaction 参数）
+			// 拦截表情投票请求（POST /article 包含 reaction 字段）
 			const isReactionPost =
 				method.toUpperCase() === "POST" &&
 				url.includes("/article") &&
-				bodyStr.includes("reaction");
+				/"reaction"\s*:/.test(bodyStr);
 
 			if (isReactionPost) {
 				// 后台静默异步同步至云端数据库（持久化保存）
@@ -169,7 +169,7 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 					path: "/" + slug,
 					lang: "zh-CN",
 					reaction: true,
-					pageview: true,
+					pageview: false,
 					dark: "html.dark",
 					requiredMeta: ["nick", "mail"],
 				}) as { destroy?: () => void } | undefined ?? null;
