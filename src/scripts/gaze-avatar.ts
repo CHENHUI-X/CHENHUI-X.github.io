@@ -140,6 +140,7 @@ interface RigInstance {
 	tiltDegX: number;
 	tiltDegY: number;
 	destroy: () => void;
+	refresh: () => void;
 }
 
 const instances = new WeakMap<HTMLCanvasElement, RigInstance>();
@@ -305,6 +306,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		tiltDegX: Number(canvas.dataset.gazeTiltX ?? "4.8"),
 		tiltDegY: Number(canvas.dataset.gazeTiltY ?? "5.8"),
 		destroy: () => {},
+		refresh: () => {},
 	};
 
 	let texBase: WebGLTexture | null = null;
@@ -334,6 +336,12 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		const rotX = (-inst.gy * inst.tiltDegX).toFixed(2);
 		const scale = (1.02 + inst.hover * 0.02).toFixed(3);
 		canvas.style.transform = `perspective(560px) scale(${scale}) rotateY(${rotY}deg) rotateX(${rotX}deg)`;
+	};
+
+	// Swup 保留侧栏卡片时，画布会被移出再插回，需要按新位置重绘一帧
+	inst.refresh = () => {
+		inst.rectDirty = true;
+		drawFrame();
 	};
 
 	const scheduleNextBlink = (delayMs?: number) => {
@@ -466,14 +474,14 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		if (!inst.ready || !inst.visible) return;
 		const now = performance.now();
 		updateRect(now);
-		inst.tx = Math.max(
-			-1,
-			Math.min(1, Math.tanh((e.clientX - inst.cx) / RADIUS_X)),
-		);
-		inst.ty = Math.max(
-			-1,
-			Math.min(1, Math.tanh((e.clientY - inst.cy) / RADIUS_Y)),
-		);
+		const dx = e.clientX - inst.cx;
+		const dy = e.clientY - inst.cy;
+		// 光标远离头像时 tanh 已饱和（误差 < 0.5%），直接用 ±1 让目标恒定，
+		// 这样鼠标在远处移动时 rAF 能及时停下，观感无差异
+		const farX = Math.abs(dx) > RADIUS_X * 3;
+		const farY = Math.abs(dy) > RADIUS_Y * 3;
+		inst.tx = farX ? Math.sign(dx) : Math.tanh(dx / RADIUS_X);
+		inst.ty = farY ? Math.sign(dy) : Math.tanh(dy / RADIUS_Y);
 		inst.lastMoveAt = now;
 		if (inst.idleTimer) {
 			window.clearTimeout(inst.idleTimer);
@@ -583,6 +591,8 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		if (texMask) gl.deleteTexture(texMask);
 		gl.deleteBuffer(buf);
 		gl.deleteProgram(program);
+		// Swup 导航会频繁重建侧栏，主动释放上下文，避免 WebGL context 累积
+		gl.getExtension("WEBGL_lose_context")?.loseContext();
 		instances.delete(canvas);
 	};
 
@@ -618,6 +628,11 @@ export function initGazeAvatars(): void {
 		"canvas[data-gaze-mask]",
 	);
 	for (const canvas of canvases) {
+		const existing = instances.get(canvas);
+		if (existing) {
+			existing.refresh();
+			continue;
+		}
 		mountGazeCanvas(canvas);
 	}
 }

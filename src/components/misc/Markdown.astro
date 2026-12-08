@@ -14,9 +14,6 @@ const className = Astro.props.class;
 </div>
 
 <script>
-// 用模块级 flag 保证 click 监听器只注册一次，避免 Swup 多次导航后叠加
-let copyListenerRegistered = false;
-
 function handleCopyClick(e: MouseEvent) {
     const target = e.target as Element | null;
     if (target && target.classList.contains("copy-btn")) {
@@ -43,9 +40,10 @@ function handleCopyClick(e: MouseEvent) {
     }
 }
 
-if (!copyListenerRegistered) {
+// Swup 每次导航会重新执行本内联脚本，用 window 标志保证监听器只注册一次
+if (!(window as any).__copyClickBound) {
+    (window as any).__copyClickBound = true;
     document.addEventListener("click", handleCopyClick);
-    copyListenerRegistered = true;
 }
 </script>
 

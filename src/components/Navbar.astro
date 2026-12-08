@@ -136,10 +136,14 @@ const bindSwupNavSync = () => {
     });
 };
 
-if (window?.swup?.hooks) {
-    bindSwupNavSync();
-} else {
-    document.addEventListener('swup:enable', bindSwupNavSync);
+// Swup 每次导航会重新执行本内联脚本，用 window 标志保证钩子只注册一次
+if (!(window as any).__swupNavSyncBound) {
+    (window as any).__swupNavSyncBound = true;
+    if (window?.swup?.hooks) {
+        bindSwupNavSync();
+    } else {
+        document.addEventListener('swup:enable', bindSwupNavSync);
+    }
 }
 </script>
 

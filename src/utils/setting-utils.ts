@@ -18,13 +18,22 @@ export function getHue(): number {
 	return stored ? Number.parseInt(stored, 10) : getDefaultHue();
 }
 
+let hueSaveTimer: ReturnType<typeof setTimeout> | undefined;
+
 export function setHue(hue: number): void {
-	localStorage.setItem("hue", String(hue));
-	const r = document.querySelector(":root") as HTMLElement;
-	if (!r) {
-		return;
-	}
+	const r = document.querySelector(":root") as HTMLElement | null;
+	if (!r) return;
 	r.style.setProperty("--hue", String(hue));
+	// 拖动滑杆时每步都同步写 localStorage 会拖慢输入，合并到一次写入
+	if (hueSaveTimer) clearTimeout(hueSaveTimer);
+	hueSaveTimer = setTimeout(() => {
+		hueSaveTimer = undefined;
+		try {
+			localStorage.setItem("hue", String(hue));
+		} catch {
+			// private mode / quota
+		}
+	}, 120);
 }
 
 export function applyThemeToDocument(theme: LIGHT_DARK_MODE): void {

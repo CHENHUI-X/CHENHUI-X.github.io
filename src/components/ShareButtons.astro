@@ -169,7 +169,9 @@ if (!(window as any).__shareEscBound) {
 	});
 }
 const setup = () => {
-	if (window.swup) {
+	// Swup 每次导航会重新执行本内联脚本，用 window 标志保证钩子只注册一次
+	if (!(window as any).__shareSwupBound) {
+		(window as any).__shareSwupBound = true;
 		window.swup.hooks.on("page:view", bindShareControls);
 	}
 };

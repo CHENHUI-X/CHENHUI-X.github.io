@@ -83,7 +83,6 @@
       'background-size:cover',
       'background-position:center center',
       'transition:opacity ' + IMG_FADE + 'ms ease',
-      'will-change:opacity',
       'opacity:0',
     ].join(';');
     imgA.style.cssText = baseImgStyle;
@@ -104,6 +103,11 @@
       img.decoding = 'async';
       img.onload = function () {
         var reveal = function () {
+          var fadeIn = nextLayer;
+          var fadeOut = currentLayer;
+          // 仅淡入淡出期间提升图层，结束后释放显存
+          fadeIn.style.willChange = 'opacity';
+          fadeOut.style.willChange = 'opacity';
           nextLayer.style.backgroundImage = 'url(' + url + ')';
           nextLayer.style.backgroundSize = 'cover';
           nextLayer.style.opacity = '0';
@@ -122,6 +126,10 @@
               });
             });
           }
+          setTimeout(function () {
+            fadeIn.style.willChange = 'auto';
+            fadeOut.style.willChange = 'auto';
+          }, IMG_FADE + 120);
         };
         if (typeof img.decode === 'function') {
           img.decode().then(reveal, reveal);

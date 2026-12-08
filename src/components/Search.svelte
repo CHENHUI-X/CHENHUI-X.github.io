@@ -136,6 +136,39 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 	}
 };
 
+let desktopSearchTimer: ReturnType<typeof setTimeout> | undefined;
+let mobileSearchTimer: ReturnType<typeof setTimeout> | undefined;
+const SEARCH_DEBOUNCE_MS = 180;
+
+const clearSearchTimer = (isDesktop: boolean) => {
+	const timer = isDesktop ? desktopSearchTimer : mobileSearchTimer;
+	if (timer) clearTimeout(timer);
+	if (isDesktop) desktopSearchTimer = undefined;
+	else mobileSearchTimer = undefined;
+};
+
+// 输入时防抖，避免每个字符都触发一次 Pagefind 查询与结果解码
+const scheduleSearch = (keyword: string, isDesktop: boolean): void => {
+	clearSearchTimer(isDesktop);
+	if (!keyword.trim()) {
+		void search(keyword, isDesktop);
+		return;
+	}
+	const timer = setTimeout(() => {
+		if (isDesktop) desktopSearchTimer = undefined;
+		else mobileSearchTimer = undefined;
+		void search(keyword, isDesktop);
+	}, SEARCH_DEBOUNCE_MS);
+	if (isDesktop) desktopSearchTimer = timer;
+	else mobileSearchTimer = timer;
+};
+
+// change / focus 等提交时机立即查询，并取消排队的防抖查询
+const flushSearch = (keyword: string, isDesktop: boolean): void => {
+	clearSearchTimer(isDesktop);
+	void search(keyword, isDesktop);
+};
+
 onMount(() => {
 	const initializeSearch = () => {
 		initialized = true;
@@ -187,6 +220,8 @@ onMount(() => {
 	}
 
 	return () => {
+		clearSearchTimer(true);
+		clearSearchTimer(false);
 		window.removeEventListener("keydown", onKeydown);
 		document.removeEventListener("pagefindready", initializeSearch);
 		document.removeEventListener("pagefindloaderror", initializeSearch);
@@ -200,7 +235,7 @@ onMount(() => {
       dark:bg-white/[0.045] dark:hover:bg-white/[0.08] dark:focus-within:bg-white/[0.07]
 ">
     <svg viewBox="0 0 24 24" class="absolute w-[1.15rem] h-[1.15rem] pointer-events-none ml-3 transition-colors my-auto text-black/40 dark:text-white/40" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-    <input bind:this={desktopInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:input={(e) => void search((e.currentTarget as HTMLInputElement).value, true)} on:change={(e) => void search((e.currentTarget as HTMLInputElement).value, true)} on:focus={(e) => { void ensurePagefindLoaded(); void search((e.currentTarget as HTMLInputElement).value, true); }}
+    <input bind:this={desktopInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, true)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, true)} on:focus={(e) => { void ensurePagefindLoaded(); flushSearch((e.currentTarget as HTMLInputElement).value, true); }}
            class="transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] pl-9 pr-8 text-sm bg-transparent outline-0
          h-full w-28 active:w-32 focus:w-32 xl:w-32 xl:active:w-44 xl:focus:w-44 text-black/75 dark:text-white/80"
     >
@@ -224,7 +259,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
         <svg viewBox="0 0 24 24" class="absolute w-[1.25rem] h-[1.25rem] pointer-events-none ml-3 transition-colors my-auto text-black/35 dark:text-white/35" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-        <input bind:this={mobileInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:input={(e) => void search((e.currentTarget as HTMLInputElement).value, false)} on:change={(e) => void search((e.currentTarget as HTMLInputElement).value, false)} on:focus={() => void ensurePagefindLoaded()}
+        <input bind:this={mobileInputEl} placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, false)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, false)} on:focus={() => void ensurePagefindLoaded()}
                class="pl-10 pr-3 w-full h-full text-sm bg-transparent outline-0 text-black/75 dark:text-white/80"
         >
     </div>

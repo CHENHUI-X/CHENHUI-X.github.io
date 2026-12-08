@@ -43,6 +43,7 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 
 (function () {
 	var walineObserver: IntersectionObserver | null = null;
+	var skeletonObserver: IntersectionObserver | null = null;
 	var activeWalineInst: { destroy?: () => void } | null = null;
 	var checkLoadedTimer: ReturnType<typeof setInterval> | undefined;
 	var fallbackTimer: ReturnType<typeof setTimeout> | undefined;
@@ -51,6 +52,10 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 		if (walineObserver) {
 			walineObserver.disconnect();
 			walineObserver = null;
+		}
+		if (skeletonObserver) {
+			skeletonObserver.disconnect();
+			skeletonObserver = null;
 		}
 		if (checkLoadedTimer) {
 			clearInterval(checkLoadedTimer);
@@ -199,11 +204,29 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 			});
 	}
 
+	// 评论区在屏外时暂停骨架屏的无限脉冲动画，滚到附近再恢复
+	function watchSkeleton(container: HTMLElement) {
+		if (skeletonObserver) {
+			skeletonObserver.disconnect();
+			skeletonObserver = null;
+		}
+		var el = container.querySelector<HTMLElement>("#waline-loading");
+		if (!el || !("IntersectionObserver" in window)) return;
+		skeletonObserver = new IntersectionObserver(
+			function (entries) {
+				el!.classList.toggle("wl-paused", !entries[0].isIntersecting);
+			},
+			{ rootMargin: "320px 0px" },
+		);
+		skeletonObserver.observe(el);
+	}
+
 	// 视口接近懒加载：打开长文章首帧不抢占主线程与网络，滚动到距离评论区 600px 内自动提前挂载
 	function observeWaline() {
 		cleanupWaline();
 		var container = document.getElementById("waline-container");
 		if (!container) return;
+		watchSkeleton(container);
 		if (container.querySelector(".wl-panel")) {
 			hideLoading();
 			return;
@@ -269,6 +292,9 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 }
 .wl-skeleton * {
 	animation: wl-pulse 1.5s ease-in-out infinite;
+}
+#waline-loading.wl-paused .wl-skeleton * {
+	animation-play-state: paused;
 }
 
 .wl-skeleton-header {
