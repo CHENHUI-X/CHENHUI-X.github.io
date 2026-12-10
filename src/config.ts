@@ -12,7 +12,7 @@ export const siteConfig: SiteConfig = {
 	subtitle: "",
 	lang: "zh_CN",
 	themeColor: {
-		hue: 345, // pink/cute
+		hue: 25, // cinnabar / editorial red
 		fixed: false, // Hide the theme color picker for visitors
 	},
 	banner: {

@@ -22,7 +22,7 @@ const links = navBarConfig.links.map((item): NavBarLink => {
         className,
         "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between gap-2 px-3 lg:px-4"]}>
         <a href={url('/')} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-2.5 lg:px-3 font-bold active:scale-95 whitespace-nowrap shrink-0">
-            <div class="flex flex-row text-[var(--primary)] items-center text-md tracking-tight whitespace-nowrap">
+            <div class="flex flex-row text-[var(--primary)] items-center text-md tracking-tight whitespace-nowrap font-editorial">
                 <Icon name="material-symbols:home-outline-rounded" class="text-[1.65rem] mb-0.5 mr-2" />
                 {siteConfig.title}
             </div>
@@ -98,6 +98,30 @@ const links = navBarConfig.links.map((item): NavBarLink => {
     .nav-item-link.is-active .nav-active-bar {
         transform: translateX(-50%) scaleX(1);
         opacity: 1;
+    }
+    /* 悬停下划线：与 active 指示条同位置，但更淡、更短 */
+    @media (hover: hover) {
+        .nav-item-link::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: 6px;
+            width: 1.15rem;
+            height: 1.5px;
+            border-radius: 9999px;
+            background: currentColor;
+            opacity: 0;
+            transform: translateX(-50%) scaleX(0.35);
+            transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
+            pointer-events: none;
+        }
+        .nav-item-link:hover::after {
+            opacity: 0.4;
+            transform: translateX(-50%) scaleX(1);
+        }
+        .nav-item-link.is-active::after {
+            opacity: 0;
+        }
     }
 </style>
 

@@ -1,13 +1,15 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getPostUrlBySlug } from "@utils/url-utils";
+import { PAGE_SIZE } from "../constants/constants";
 import PostCard from "./PostCard.astro";
 
 const { page } = Astro.props;
 ---
 <div class="transition flex flex-col gap-3 md:gap-4 mb-4">
-    {page.data.map((entry: CollectionEntry<"posts">) => (
+    {page.data.map((entry: CollectionEntry<"posts">, i: number) => (
         <PostCard
+                index={(page.currentPage - 1) * PAGE_SIZE + i + 1}
                 entry={entry}
                 title={entry.data.title}
                 tags={entry.data.tags}

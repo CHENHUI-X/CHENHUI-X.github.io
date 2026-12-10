@@ -110,8 +110,67 @@ define({
   --text-50: rgba(15, 23, 42, 0.60) rgba(255, 255, 255, 0.58)
 })
 
+/* 编辑部档案：暖纸 + 墨 + 朱砂。色相仍跟随 --hue，默认 25。 */
+define({
+  --primary: oklch(0.55 0.16 var(--hue)) oklch(0.75 0.13 var(--hue))
+  --page-bg: #f7f3ea #141311
+  --card-bg: #fffdf8 #1d1b18
+
+  --btn-content: oklch(0.48 0.13 var(--hue)) oklch(0.78 0.11 var(--hue))
+  --btn-regular-bg: rgba(184, 64, 46, 0.07) rgba(232, 115, 92, 0.12)
+  --btn-regular-bg-hover: rgba(184, 64, 46, 0.12) rgba(232, 115, 92, 0.18)
+  --btn-regular-bg-active: rgba(184, 64, 46, 0.18) rgba(232, 115, 92, 0.24)
+
+  --btn-plain-bg-hover: rgba(184, 64, 46, 0.06) rgba(232, 115, 92, 0.10)
+  --btn-plain-bg-active: rgba(184, 64, 46, 0.10) rgba(232, 115, 92, 0.14)
+
+  --deep-text: #1b1916 #ece6da
+  --title-active: oklch(0.45 0.14 var(--hue)) oklch(0.82 0.1 var(--hue))
+
+  --line-divider: rgba(27, 25, 22, 0.08) rgba(236, 230, 218, 0.09)
+  --line-color: rgba(27, 25, 22, 0.12) rgba(236, 230, 218, 0.12)
+  --meta-divider: rgba(27, 25, 22, 0.24) rgba(236, 230, 218, 0.24)
+
+  --inline-code-bg: rgba(184, 64, 46, 0.07) rgba(232, 115, 92, 0.12)
+  --selection-bg: rgba(184, 64, 46, 0.18) rgba(232, 115, 92, 0.30)
+  --codeblock-bg: #171614 #171614
+  --codeblock-topbar-bg: #23201c #121110
+
+  --link-underline: rgba(184, 64, 46, 0.28) rgba(232, 115, 92, 0.36)
+  --link-hover: rgba(184, 64, 46, 0.55) rgba(232, 115, 92, 0.62)
+  --link-active: rgba(184, 64, 46, 0.75) rgba(232, 115, 92, 0.8)
+
+  --float-panel-bg: #fffdf8 #1f1d1a
+
+  --toc-badge-bg: rgba(184, 64, 46, 0.10) rgba(232, 115, 92, 0.14)
+  --toc-btn-hover: rgba(184, 64, 46, 0.06) rgba(232, 115, 92, 0.10)
+  --toc-btn-active: rgba(184, 64, 46, 0.11) rgba(232, 115, 92, 0.16)
+  --toc-item-active: oklch(0.52 0.15 var(--hue)) oklch(0.78 0.12 var(--hue))
+
+  --surface-card: rgba(255, 253, 248, 0.84) rgba(29, 27, 24, 0.84)
+  --surface-card-hover: rgba(255, 253, 248, 0.94) rgba(35, 32, 28, 0.92)
+  --surface-elevated: rgba(255, 253, 248, 0.97) rgba(31, 29, 26, 0.96)
+  --border-subtle: rgba(27, 25, 22, 0.10) rgba(236, 230, 218, 0.10)
+  --border-strong: rgba(27, 25, 22, 0.18) rgba(236, 230, 218, 0.18)
+  --secondary: rgba(27, 25, 22, 0.66) rgba(236, 230, 218, 0.64)
+  --text-color-lighten: rgba(27, 25, 22, 0.66) rgba(236, 230, 218, 0.64)
+  --text-90: rgba(27, 25, 22, 0.92) rgba(236, 230, 218, 0.92)
+  --text-75: rgba(27, 25, 22, 0.76) rgba(236, 230, 218, 0.76)
+  --text-50: rgba(27, 25, 22, 0.64) rgba(236, 230, 218, 0.64)
+
+  /* 提示块：暖色系，避免青蓝/紫与纸墨冲突 */
+  --admonitions-color-tip: oklch(0.55 0.14 var(--hue)) oklch(0.75 0.12 var(--hue))
+  --admonitions-color-note: oklch(0.50 0.09 250) oklch(0.72 0.10 250)
+  --admonitions-color-important: oklch(0.54 0.12 310) oklch(0.74 0.11 310)
+  --admonitions-color-warning: oklch(0.60 0.14 62) oklch(0.78 0.13 62)
+  --admonitions-color-caution: oklch(0.52 0.17 25) oklch(0.72 0.15 25)
+})
+
 :root
   --card-highlight inset 0 1px 0 rgba(255, 255, 255, 0.88)
+  --font-editorial "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif
+  --font-mono-ui "JetBrains Mono", "SFMono-Regular", Consolas, monospace
+  --ease-editorial cubic-bezier(0.16, 1, 0.3, 1)
 
 :root.dark
   --card-highlight inset 0 1px 0 rgba(255, 255, 255, 0.06)

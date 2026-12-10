@@ -88,11 +88,14 @@ const jsonLd = {
 
             <!-- title -->
             <div class="relative onload-animation">
+                <div class="eyebrow eyebrow-accent mb-2.5">
+                    {entry.data.category || "Note"} · 阅读笔记
+                </div>
                 <div
                     data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
-                    class="transition w-full block font-bold mb-3
-                    text-3xl md:text-[2.25rem]/[2.75rem]
-                    text-black/90 dark:text-white/90
+                    class="transition w-full block font-editorial mb-3
+                    text-3xl md:text-[2.4rem]/[2.9rem]
+                    text-90
                     md:before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
                     before:absolute before:top-[0.75rem] before:left-[-1.125rem]
                 ">
@@ -108,6 +111,7 @@ const jsonLd = {
                         updated={entry.data.updated}
                         tags={entry.data.tags}
                         category={entry.data.category}
+                        hideTagsForMobile={true}
                 ></PostMetadata>
                 {!entry.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
             </div>

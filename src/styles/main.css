@@ -174,8 +174,8 @@ html {
     }
 
     .meta-icon {
-        @apply w-6 h-6 transition rounded-md flex items-center justify-center bg-[var(--btn-regular-bg)]
-        text-[var(--btn-content)] mr-1.5 shrink-0
+        @apply w-[1.15rem] h-[1.15rem] rounded-md flex items-center justify-center mr-1.5 shrink-0
+        text-[color-mix(in_oklab,var(--primary)_58%,var(--secondary))]
     }
     .with-divider {
         @apply before:content-['/'] before:ml-1.5 before:mr-1.5 before:text-[var(--meta-divider)] before:text-sm
@@ -269,4 +269,93 @@ a:focus-visible {
 }
 .tag-pill:hover {
   transform: translateY(-1.5px);
+}
+
+/* ========== 编辑部档案：滚动后导航收为悬浮胶囊 ========== */
+#navbar-wrapper.is-scrolled #navbar > .card-base {
+  height: 3.75rem;
+  border-radius: 999px;
+  border-color: var(--border-strong);
+  background-color: var(--surface-elevated) !important;
+  box-shadow: 0 14px 34px -16px rgba(27, 25, 22, 0.22), var(--card-highlight);
+  transition: height 240ms var(--ease-editorial),
+              border-radius 240ms var(--ease-editorial),
+              background-color 200ms ease,
+              box-shadow 240ms ease,
+              border-color 200ms ease;
+}
+:root.dark #navbar-wrapper.is-scrolled #navbar > .card-base {
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.6), var(--card-highlight);
+}
+#navbar-wrapper.is-scrolled #navbar > .card-base > a:first-child {
+  height: 2.75rem;
+}
+
+/* ========== 眉题与编辑级分隔 ========== */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-mono-ui);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+.eyebrow::before {
+  content: "";
+  width: 1.25rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+}
+.eyebrow-accent {
+  color: var(--primary);
+}
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* 让 text-90/75/50 跟随暖墨色板，而不是中性黑白 */
+.text-90 { color: var(--text-90); }
+.text-75 { color: var(--text-75); }
+.text-50 { color: var(--text-50); }
+
+/* 行式文章卡：编号从左侧竖排探出，悬停时箭头与下划线就位 */
+.post-index {
+  font-family: var(--font-mono-ui);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: color-mix(in oklab, var(--primary) 72%, var(--secondary));
+  opacity: 0.85;
+}
+.post-meta-mono {
+  font-family: var(--font-mono-ui);
+  letter-spacing: 0.01em;
+}
+.post-card-title-underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 180ms ease, color 180ms ease;
+}
+.group\/card:hover .post-card-title-underline {
+  text-decoration-color: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+@media (hover: none) {
+  .post-card-title-underline {
+    text-decoration-color: color-mix(in oklab, var(--primary) 18%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #navbar-wrapper.is-scrolled #navbar > .card-base,
+  .post-card-title-underline {
+    transition-duration: 1ms !important;
+  }
 }

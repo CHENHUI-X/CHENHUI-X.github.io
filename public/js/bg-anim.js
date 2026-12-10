@@ -13,7 +13,7 @@
   var IMG_INTERVAL = 60 * 1000;     // 1 分钟切换一次
   var PRELOAD_LEAD = 5 * 1000;      // 提前 5 秒预加载下一张
   var IMG_FADE     = 2000;          // 淡入淡出时长（ms）
-  var IMG_OPACITY  = 0.36;          // 克制背景透明度，保持公式与代码块清晰度
+  var IMG_OPACITY  = 0.10;          // 淡化到纸纹级别：保留氛围，不干扰编辑感阅读
 
   // ── 缓存读写 ─────────────────────────────────────────────
   function getCached() {

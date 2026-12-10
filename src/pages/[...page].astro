@@ -51,25 +51,28 @@ const quickEntries = [
 
 <MainGridLayout>
     {page.currentPage === 1 && <section class="card-base p-5 md:p-7 mb-4" aria-label="专题入口">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div class="flex items-center gap-2.5">
-                <span class="w-1 h-4 rounded-full bg-[var(--primary)]"></span>
-                <h1 class="text-lg md:text-xl font-bold text-black/85 dark:text-white/85">专题入口</h1>
+        <div class="flex flex-wrap items-end justify-between gap-2 mb-5">
+            <div>
+                <span class="eyebrow eyebrow-accent">Index · 专题入口</span>
+                <h1 class="font-editorial text-xl md:text-2xl text-90 mt-1">按主题进入</h1>
             </div>
-            <span class="text-xs text-black/45 dark:text-white/45">按主题检索，下方按时间排列</span>
+            <span class="text-[0.72rem] text-black/50 dark:text-white/50 post-meta-mono">按主题检索 · 下方按时间排列</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {quickEntries.map((item) => (
+            {quickEntries.map((item, i) => (
                 <a
                     href={item.href}
                     class="group flex items-start gap-3.5 p-3.5 rounded-[var(--radius-inner)] border border-[var(--border-subtle)] bg-black/[0.015] dark:bg-white/[0.025] hover:bg-[var(--btn-plain-bg-hover)] hover:border-[var(--primary)]/35 transition-[transform,background-color,border-color,box-shadow] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 active:scale-[0.99]"
                 >
-                    <div class="w-9 h-9 rounded-lg bg-[var(--btn-regular-bg)] text-[var(--primary)] flex items-center justify-center shrink-0 mt-0.5 transition-colors duration-200 group-hover:bg-[var(--primary)] group-hover:text-white">
-                        <Icon name={item.icon} class="text-lg" />
+                    <div class="flex flex-col items-center gap-1.5 shrink-0">
+                        <span class="post-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                        <div class="w-9 h-9 rounded-lg bg-[var(--btn-regular-bg)] text-[var(--primary)] flex items-center justify-center transition-colors duration-200 group-hover:bg-[var(--primary)] group-hover:text-white">
+                            <Icon name={item.icon} class="text-lg" />
+                        </div>
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-sm md:text-[0.95rem] text-black/85 dark:text-white/85 group-hover:text-[var(--primary)] transition-colors truncate">
+                            <span class="font-editorial text-sm md:text-[1rem] text-90 group-hover:text-[var(--primary)] transition-colors truncate">
                                 {item.title}
                             </span>
                             <span class="text-[0.68rem] font-semibold px-2 py-0.5 rounded-full bg-[var(--btn-regular-bg)] border border-[var(--border-subtle)] text-[var(--primary)] shrink-0">

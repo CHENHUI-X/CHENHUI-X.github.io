@@ -218,25 +218,25 @@ const canonicalUrl = Astro.site
 		<style>
 			#bg-gradient-layer {
 				background:
-					radial-gradient(ellipse 90% 70% at 14% 12%, oklch(0.92 0.045 var(--hue) / 0.55), transparent 62%),
-					radial-gradient(ellipse 80% 65% at 88% 82%, oklch(0.91 0.04 calc(var(--hue) + 38) / 0.45), transparent 60%),
+					radial-gradient(ellipse 90% 70% at 12% 8%, oklch(0.93 0.03 var(--hue) / 0.42), transparent 62%),
+					radial-gradient(ellipse 80% 65% at 88% 82%, oklch(0.94 0.02 75 / 0.5), transparent 60%),
 					var(--page-bg);
 			}
 			.dark #bg-gradient-layer {
 				background:
-					radial-gradient(ellipse 90% 70% at 16% 12%, oklch(0.24 0.055 var(--hue) / 0.55), transparent 60%),
-					radial-gradient(ellipse 80% 65% at 86% 84%, oklch(0.20 0.05 calc(var(--hue) + 42) / 0.45), transparent 60%),
+					radial-gradient(ellipse 90% 70% at 14% 10%, oklch(0.26 0.045 var(--hue) / 0.4), transparent 60%),
+					radial-gradient(ellipse 80% 65% at 86% 84%, oklch(0.22 0.02 70 / 0.42), transparent 60%),
 					var(--page-bg);
 			}
 			#bg-dot-grid {
 				position: absolute;
 				inset: 0;
 				pointer-events: none;
-				background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+				background-image: radial-gradient(rgba(27, 25, 22, 0.05) 1px, transparent 1px);
 				background-size: 24px 24px;
 			}
 			.dark #bg-dot-grid {
-				background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+				background-image: radial-gradient(rgba(236, 230, 218, 0.04) 1px, transparent 1px);
 			}
 			/* 纸纤维颗粒与柔和暗角：静态合成层，给数字背景一点印刷质感 */
 			#bg-grain {
@@ -597,6 +597,10 @@ const canonicalUrl = Astro.site
 		}
 
 		updateReadingProgress();
+
+		if (navbar) {
+			navbar.classList.toggle('is-scrolled', scrollTop > 48);
+		}
 
 		if (!bannerEnabled) return;
 		if (navbar) {
