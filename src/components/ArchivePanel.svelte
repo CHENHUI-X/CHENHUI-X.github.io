@@ -85,7 +85,7 @@ onMount(async () => {
     {#each groups as group}
         <div class="mb-4 last:mb-0">
             <div class="flex flex-row w-full items-center h-14">
-                <div class="w-[16%] md:w-[11%] text-xl md:text-2xl font-extrabold text-right text-90 tabular-nums tracking-tight">
+                <div class="w-[16%] md:w-[11%] text-xl md:text-[1.85rem] font-editorial text-right text-90 tabular-nums">
                     {group.year}
                 </div>
                 <div class="w-[14%] md:w-[9%]">
@@ -94,7 +94,7 @@ onMount(async () => {
                     ></div>
                 </div>
                 <div class="w-[70%] md:w-[80%] text-left">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--btn-regular-bg)] text-[var(--primary)] tabular-nums">
+                    <span class="post-meta-mono text-[0.72rem] text-[var(--secondary)] tabular-nums tracking-wide">
                         {group.posts.length} {i18n(group.posts.length === 1 ? I18nKey.postCount : I18nKey.postsCount)}
                     </span>
                 </div>
@@ -108,7 +108,7 @@ onMount(async () => {
                 >
                     <div class="flex flex-row justify-start items-center h-full">
                         <!-- date -->
-                        <div class="w-[16%] md:w-[11%] text-xs md:text-sm text-right text-50 font-medium tabular-nums group-hover:text-[var(--primary)] transition-colors duration-200">
+                        <div class="w-[16%] md:w-[11%] text-xs md:text-sm text-right text-50 post-meta-mono tabular-nums group-hover:text-[var(--primary)] transition-colors duration-200">
                             {formatDate(post.data.published)}
                         </div>
 
@@ -126,7 +126,7 @@ onMount(async () => {
 
                         <!-- post title -->
                         <div
-                            class="w-[70%] md:max-w-[58%] md:w-[58%] text-left font-bold text-sm md:text-[0.95rem]
+                            class="w-[70%] md:max-w-[58%] md:w-[58%] text-left font-editorial text-sm md:text-[1rem]
                             group-hover:translate-x-1 transition-[transform,color] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-[var(--primary)]
                             text-75 pr-4 whitespace-nowrap overflow-ellipsis overflow-hidden"
                         >

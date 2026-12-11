@@ -532,6 +532,7 @@ const canonicalUrl = Astro.site
 			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
 			lastScrollRatio = -1;
 			updateReadingProgress();
+			initCountUps();
 		});
 		window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
 			setTimeout(() => {
@@ -561,6 +562,36 @@ const canonicalUrl = Astro.site
 	let lastFloatingHidden = true;
 	let lastNavbarHidden = false;
 	let lastScrollRatio = -1;
+
+	function initCountUps() {
+		const els = document.querySelectorAll<HTMLElement>('[data-count-to]');
+		if (!els.length) return;
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const run = (el: HTMLElement) => {
+			if (el.dataset.countDone) return;
+			el.dataset.countDone = '1';
+			const to = Number(el.dataset.countTo || 0);
+			const suffix = el.dataset.countSuffix || '';
+			const locale = el.dataset.countFormat === 'locale';
+			const format = (value: number) => (locale ? value.toLocaleString('zh-CN') : String(value)) + suffix;
+			if (reduce || !('IntersectionObserver' in window)) { el.textContent = format(to); return; }
+			const started = performance.now();
+			const tick = (now: number) => {
+				const p = Math.min(1, (now - started) / 600);
+				const eased = 1 - Math.pow(1 - p, 3);
+				el.textContent = format(Math.round(to * eased));
+				if (p < 1) requestAnimationFrame(tick);
+			};
+			requestAnimationFrame(tick);
+		};
+		if (!('IntersectionObserver' in window)) { els.forEach(run); return; }
+		const io = new IntersectionObserver((entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) { run(entry.target as HTMLElement); io.unobserve(entry.target); }
+			}
+		}, { threshold: 0.4 });
+		els.forEach((el) => io.observe(el));
+	}
 
 	function updateReadingProgress() {
 		if (!readingProgressBar) {
@@ -631,6 +662,7 @@ const canonicalUrl = Astro.site
 		}
 	}, { passive: true });
 	scrollFunction();
+	initCountUps();
 
 	function resizeHandler() {
 		// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text

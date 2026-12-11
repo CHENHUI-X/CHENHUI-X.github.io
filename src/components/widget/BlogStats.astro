@@ -87,17 +87,17 @@ const equivalent = findBookComparison(totalWords);
     <div class="stat-item">
         <span class="stat-icon"><Icon name="material-symbols:article-outline-rounded" /></span>
         <span class="stat-label">文章总数</span>
-        <span class="stat-value tabular-nums">{postCount} 篇</span>
+        <span class="stat-value tabular-nums" data-count-to={postCount} data-count-suffix=" 篇">{postCount} 篇</span>
     </div>
     <div class="stat-item">
         <span class="stat-icon"><Icon name="material-symbols:tag-rounded" /></span>
         <span class="stat-label">标签总数</span>
-        <span class="stat-value tabular-nums">{tagCount} 个</span>
+        <span class="stat-value tabular-nums" data-count-to={tagCount} data-count-suffix=" 个">{tagCount} 个</span>
     </div>
     <div class="stat-item">
         <span class="stat-icon"><Icon name="material-symbols:notes-rounded" /></span>
         <span class="stat-label">全站字数</span>
-        <span class="stat-value tabular-nums">约 {formattedWords} 字</span>
+        <span class="stat-value tabular-nums">约 <span data-count-to={totalWords} data-count-format="locale" data-count-suffix=" 字">{formattedWords} 字</span></span>
     </div>
     <div class="stat-item">
         <span class="stat-icon"><Icon name="material-symbols:book-2-outline-rounded" /></span>
@@ -112,7 +112,7 @@ const equivalent = findBookComparison(totalWords);
     <div class="stat-item">
         <span class="stat-icon"><Icon name="material-symbols:schedule-outline-rounded" /></span>
         <span class="stat-label">已运行</span>
-        <span class="stat-value tabular-nums">{runningDays} 天</span>
+        <span class="stat-value tabular-nums" data-count-to={runningDays} data-count-suffix=" 天">{runningDays} 天</span>
     </div>
     <div class="stat-item stat-item--wide">
         <span class="stat-icon stat-icon--sm"><Icon name="material-symbols:edit-calendar-outline-rounded" /></span>
