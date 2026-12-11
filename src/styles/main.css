@@ -61,10 +61,29 @@ html {
         }
     }
 
+    /* 触摸端 44px 最小触达区：移动端根字号 14px 会把 w-10/h-10 压到 35px、h-9 到 31.5px */
     @media (pointer: coarse) {
         #scheme-switch,
-        #display-settings-switch {
+        #display-settings-switch,
+        #nav-menu-switch,
+        #search-switch,
+        #mobile-toc-btn,
+        #mobile-toc-close,
+        .btn-card,
+        .pagination-page,
+        .share-action,
+        .profile-link {
             min-width: 44px;
+            min-height: 44px;
+        }
+        #display-setting .preset-btn,
+        #display-setting .reset-btn {
+            min-height: 44px;
+        }
+        #mobile-toc-list a {
+            min-height: 44px;
+        }
+        #search-bar-inside {
             min-height: 44px;
         }
     }
@@ -86,23 +105,46 @@ html {
         transition: color 180ms ease;
     }
     .float-panel {
-        @apply top-[5.25rem] rounded-[var(--radius-large)] overflow-hidden bg-[var(--float-panel-bg)] origin-top-right transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xl dark:shadow-2xl border border-[var(--border-subtle)]
+        @apply top-[5.25rem] rounded-[var(--radius-large)] overflow-hidden bg-[var(--float-panel-bg)] origin-top-right transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xl dark:shadow-2xl border border-[var(--border-subtle)];
+        /* visibility 延迟到 200ms 过渡结束再切换：关闭的浮层退出焦点顺序与读屏树，零 JS 等效 inert */
+        visibility: visible;
+        transition-property: opacity, transform, visibility;
+        transition-duration: 200ms, 200ms, 0s;
+        transition-delay: 0s, 0s, 0s;
     }
     .float-panel-closed {
-        @apply -translate-y-1.5 scale-[0.97] opacity-0 pointer-events-none
+        @apply -translate-y-1.5 scale-[0.97] opacity-0 pointer-events-none;
+        visibility: hidden;
+        transition-delay: 0s, 0s, 200ms;
+    }
+    /* 主题浮层外层不带 .float-panel，单独补齐 visibility 过渡；子面板显式 visible 会覆盖父级 hidden，需一并隐藏 */
+    #light-dark-panel,
+    #light-dark-panel .float-panel {
+        transition-property: opacity, transform, visibility;
+        transition-duration: 200ms, 200ms, 0s;
+        transition-delay: 0s, 0s, 0s;
+    }
+    #light-dark-panel.float-panel-closed,
+    #light-dark-panel.float-panel-closed .float-panel {
+        visibility: hidden;
+        transition-delay: 0s, 0s, 200ms;
     }
     .search-panel mark {
         @apply bg-transparent text-[var(--primary)]
     }
 
     .btn-primary {
-        @apply inline-flex items-center justify-center rounded-[var(--radius-btn)] bg-[var(--primary)] text-white font-semibold active:scale-[0.97] select-none;
+        @apply inline-flex items-center justify-center rounded-[var(--radius-btn)] bg-[var(--primary)] text-[var(--on-primary)] font-semibold active:scale-[0.97] select-none;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px color-mix(in oklab, var(--primary) 45%, transparent);
         transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, box-shadow 200ms ease;
     }
     .btn-primary:hover {
         filter: brightness(1.06);
-        transform: translateY(-1px);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-primary:hover {
+            transform: translateY(-1px);
+        }
     }
 
     .btn-tonal {
@@ -244,9 +286,11 @@ html {
 #display-settings-switch {
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease !important;
 }
-#scheme-switch:hover,
-#display-settings-switch:hover {
-  transform: scale(1.06) !important;
+@media (hover: hover) and (pointer: fine) {
+  #scheme-switch:hover,
+  #display-settings-switch:hover {
+    transform: scale(1.06) !important;
+  }
 }
 #scheme-switch:active,
 #display-settings-switch:active {
@@ -267,8 +311,10 @@ a:focus-visible {
               border-color 180ms ease,
               box-shadow 220ms ease !important;
 }
-.tag-pill:hover {
-  transform: translateY(-1.5px);
+@media (hover: hover) and (pointer: fine) {
+  .tag-pill:hover {
+    transform: translateY(-1.5px);
+  }
 }
 
 /* ========== 编辑部档案：滚动后导航收为悬浮胶囊 ========== */
@@ -360,5 +406,17 @@ a:focus-visible {
   #navbar-wrapper.is-scrolled #navbar > .card-base,
   .post-card-title-underline {
     transition-duration: 1ms !important;
+  }
+}
+
+/* 全局 reduced-motion：把动画/过渡压到接近 0，但保留 animationend/transitionend 事件触发 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

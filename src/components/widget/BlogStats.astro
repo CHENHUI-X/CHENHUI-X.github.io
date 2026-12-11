@@ -138,16 +138,7 @@ const equivalent = findBookComparison(totalWords);
     border-radius: var(--radius-inner);
     background: var(--btn-regular-bg);
     border: 1px solid var(--border-subtle);
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 180ms ease;
     text-align: center;
-}
-
-.stat-item:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in oklab, var(--primary) 42%, var(--border-subtle));
-    box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.08);
 }
 
 /* 占满整行 */

@@ -11,8 +11,8 @@ const { dot, href, label }: Props = Astro.props;
    class="tag-pill group inline-flex items-center h-7 text-xs font-medium px-2.5 rounded-full
           bg-black/[0.035] dark:bg-white/[0.06] text-neutral-700 dark:text-neutral-300
           border border-[var(--border-subtle)]
-          hover:bg-[var(--primary)] hover:text-white hover:border-[var(--primary)]
+          hover:bg-[var(--primary)] hover:text-[var(--on-primary)] hover:border-[var(--primary)]
           hover:-translate-y-0.5 active:scale-95 select-none">
-    {dot && <div class="h-1.5 w-1.5 bg-[var(--primary)] group-hover:bg-white rounded-full mr-1.5 transition-colors"></div>}
+    {dot && <div class="h-1.5 w-1.5 bg-[var(--primary)] group-hover:bg-[var(--on-primary)] rounded-full mr-1.5 transition-colors"></div>}
     <slot></slot>
 </a>

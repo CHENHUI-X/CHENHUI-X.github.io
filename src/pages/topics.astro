@@ -30,7 +30,7 @@ const totalArticles = articleTopics.reduce(
         <!-- Featured Roadmap Banner -->
         <div class="mb-6 p-4 rounded-xl border border-[var(--primary)]/20 bg-[var(--btn-regular-bg)]/55 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shrink-0 shadow-sm">
                     <Icon name="material-symbols:route-outline" class="text-lg" />
                 </div>
                 <div class="text-sm leading-relaxed">
@@ -77,7 +77,7 @@ const totalArticles = articleTopics.reduce(
                             <li class="group relative rounded-[var(--radius-inner)] border border-[var(--border-subtle)] bg-black/[0.015] dark:bg-white/[0.02] hover:bg-[var(--btn-plain-bg-hover)] hover:border-[var(--primary)]/35 p-3.5 md:px-4 transition-[transform,background-color,border-color,box-shadow] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
                                 <div class="flex items-start gap-3">
                                     <span
-                                        class="w-6 h-6 rounded-md bg-[var(--btn-regular-bg)] text-[var(--primary)] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums transition-colors duration-200 group-hover:bg-[var(--primary)] group-hover:text-white"
+                                        class="w-6 h-6 rounded-md bg-[var(--btn-regular-bg)] text-[var(--primary)] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums transition-colors duration-200 group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)]"
                                         aria-label={topic.id === "llm-memory" ? `第 ${index + 1} 篇` : undefined}
                                     >
                                         {index + 1}

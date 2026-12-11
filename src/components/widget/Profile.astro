@@ -32,12 +32,12 @@ const config = profileConfig;
         <div class="flex flex-wrap gap-2 justify-center mb-1">
             {config.links.length > 1 && config.links.map(item =>
                     <a rel="me" aria-label={item.name} title={item.name} href={item.url} target="_blank"
-                       class="btn-tonal h-9 w-9 hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-white hover:border-transparent">
+                       class="profile-link btn-tonal h-9 w-9 hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-[var(--on-primary)] hover:border-transparent">
                         <Icon name={item.icon} class="text-[1.2rem]"></Icon>
                     </a>
             )}
             {config.links.length == 1 && <a rel="me" aria-label={config.links[0].name} title={config.links[0].name} href={config.links[0].url} target="_blank"
-                                            class="btn-tonal h-9 gap-2 px-3 font-semibold hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-white hover:border-transparent">
+                                            class="profile-link btn-tonal h-9 gap-2 px-3 font-semibold hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-[var(--on-primary)] hover:border-transparent">
                 <Icon name={config.links[0].icon} class="text-[1.2rem]"></Icon>
                 {config.links[0].name}
             </a>}
@@ -67,7 +67,9 @@ const config = profileConfig;
         deviceMemory?: number;
         connection?: { saveData?: boolean };
     };
-    const lowPower = nav.connection?.saveData === true
+    // 统一低功耗判定（含 iOS 的 hardwareConcurrency 兜底），保留原 fallback
+    const lowPower = (window as any).__lowPower === true
+        || nav.connection?.saveData === true
         || (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4);
 
     // Low-memory devices keep the static portrait; the WebGL gaze shader is a

@@ -38,7 +38,7 @@ const shareLinks = [
 	<button
 		type="button"
 		id="copy-link-btn"
-		class="btn-tonal h-9 px-3 gap-1.5 text-xs font-semibold cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-white hover:border-transparent"
+		class="share-action btn-tonal h-9 px-3 gap-1.5 text-xs font-semibold cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-[var(--on-primary)] hover:border-transparent"
 		title="复制文章链接"
 		aria-label="复制文章链接"
 	>
@@ -51,7 +51,7 @@ const shareLinks = [
 			<button
 				type="button"
 				id="wechat-share-btn"
-				class="btn-tonal h-9 w-9 cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-white hover:border-transparent"
+				class="share-action btn-tonal h-9 w-9 cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-[var(--on-primary)] hover:border-transparent"
 				title="WeChat"
 				aria-label="Share to WeChat"
 				onclick="const ov=document.getElementById('wechat-overlay');const img=ov?.querySelector('img[data-qr-src]');if(img&&!img.getAttribute('src'))img.setAttribute('src',img.getAttribute('data-qr-src')||'');if(ov)ov.style.display='flex'"
@@ -63,7 +63,7 @@ const shareLinks = [
 				href={link.href}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="btn-tonal h-9 w-9 hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-white hover:border-transparent"
+				class="share-action btn-tonal h-9 w-9 hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-[var(--on-primary)] hover:border-transparent"
 				title={link.name}
 				aria-label={`Share to ${link.name}`}
 			>
@@ -146,13 +146,13 @@ function bindShareControls() {
 			if (label) label.textContent = "已复制";
 			iconLink?.classList.add("hidden");
 			iconOk?.classList.remove("hidden");
-			copyBtn.classList.add("!bg-[var(--primary)]", "!text-white", "!border-transparent");
+			copyBtn.classList.add("!bg-[var(--primary)]", "!text-[var(--on-primary)]", "!border-transparent");
 			clearTimeout(copyTimer);
 			copyTimer = setTimeout(() => {
 				if (label) label.textContent = "复制链接";
 				iconLink?.classList.remove("hidden");
 				iconOk?.classList.add("hidden");
-				copyBtn.classList.remove("!bg-[var(--primary)]", "!text-white", "!border-transparent");
+				copyBtn.classList.remove("!bg-[var(--primary)]", "!text-[var(--on-primary)]", "!border-transparent");
 			}, 1800);
 		});
 	}

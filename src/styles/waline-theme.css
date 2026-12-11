@@ -62,10 +62,14 @@
 	border: 1px solid var(--border-subtle) !important;
 }
 #waline-container .wl-reaction-item:hover {
-	transform: translateY(-2px) !important;
 	background: var(--surface-card-hover) !important;
 	border-color: var(--primary) !important;
 	box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+	#waline-container .wl-reaction-item:hover {
+		transform: translateY(-2px) !important;
+	}
 }
 :root.dark #waline-container .wl-reaction-item:hover {
 	background: var(--surface-card-hover) !important;
@@ -91,8 +95,10 @@
 	object-fit: contain !important;
 	transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
-#waline-container .wl-reaction-item:hover .wl-reaction-img img {
-	transform: scale(1.08) !important;
+@media (hover: hover) and (pointer: fine) {
+	#waline-container .wl-reaction-item:hover .wl-reaction-img img {
+		transform: scale(1.08) !important;
+	}
 }
 #waline-container .wl-reaction-votes {
 	position: static !important;
@@ -122,7 +128,7 @@
 #waline-container .wl-reaction-item.active .wl-reaction-votes {
 	background: var(--primary) !important;
 	border-color: var(--primary) !important;
-	color: #ffffff !important;
+	color: var(--on-primary) !important;
 }
 #waline-container .wl-reaction-item.active {
 	border-color: var(--primary) !important;
@@ -235,7 +241,11 @@
 #waline-container .wl-action:hover {
 	background: rgba(128, 128, 128, 0.08) !important;
 	color: var(--primary) !important;
-	transform: translateY(-1px) scale(1.06) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+	#waline-container .wl-action:hover {
+		transform: translateY(-1px) scale(1.06) !important;
+	}
 }
 #waline-container .wl-btn {
 	border-radius: var(--radius-btn) !important;
@@ -253,17 +263,25 @@
 	border-color: var(--primary) !important;
 	color: var(--primary) !important;
 	background: rgba(128, 128, 128, 0.06) !important;
-	transform: translateY(-1px) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+	#waline-container .wl-btn:not(.primary):hover {
+		transform: translateY(-1px) !important;
+	}
 }
 #waline-container .wl-btn.primary {
 	background: var(--primary) !important;
 	border: none !important;
-	color: #ffffff !important;
+	color: var(--on-primary) !important;
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px color-mix(in oklab, var(--primary) 45%, transparent) !important;
 }
 #waline-container .wl-btn.primary:hover {
-	transform: translateY(-1px) !important;
 	filter: brightness(1.06) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+	#waline-container .wl-btn.primary:hover {
+		transform: translateY(-1px) !important;
+	}
 }
 #waline-container .wl-btn.primary:active {
 	transform: translateY(0) scale(0.97) !important;
@@ -296,7 +314,7 @@
 }
 #waline-container .wl-sort li.active {
 	background: var(--primary) !important;
-	color: #ffffff !important;
+	color: var(--on-primary) !important;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
 }
 
@@ -315,7 +333,7 @@
 	padding: 0.1rem 0.55rem !important;
 	background: var(--primary) !important;
 	border-color: var(--primary) !important;
-	color: #ffffff !important;
+	color: var(--on-primary) !important;
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
 }
 #waline-container .wl-time {
@@ -333,6 +351,8 @@
 	font-size: 0.825rem !important;
 	transition: transform 0.2s ease !important;
 }
-#waline-container .wl-reply:hover {
-	transform: scale(1.08) !important;
+@media (hover: hover) and (pointer: fine) {
+	#waline-container .wl-reply:hover {
+		transform: scale(1.08) !important;
+	}
 }

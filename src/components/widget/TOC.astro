@@ -68,8 +68,10 @@ const maxLevel = siteConfig.toc.depth;
                     background-color 180ms ease,
                     color 180ms ease !important;
     }
-    table-of-contents a:hover {
-        transform: translateX(2px);
+    @media (hover: hover) and (pointer: fine) {
+        table-of-contents a:hover {
+            transform: translateX(2px);
+        }
     }
     a.visible {
         background: var(--toc-btn-active) !important;

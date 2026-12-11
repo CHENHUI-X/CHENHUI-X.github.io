@@ -68,7 +68,11 @@ const fakeResult: SearchResult[] = [
 
 const togglePanel = () => {
 	const panel = document.getElementById("search-panel");
+	const opening = !!panel?.classList.contains("float-panel-closed");
 	panel?.classList.toggle("float-panel-closed");
+	if (opening) {
+		requestAnimationFrame(() => mobileInputEl?.focus());
+	}
 };
 
 const closePanel = () => {
@@ -207,6 +211,10 @@ onMount(() => {
 				panel.classList.add("float-panel-closed");
 				desktopInputEl?.blur();
 				mobileInputEl?.blur();
+				// 移动端把焦点还给触发按钮，键盘操作可预测
+				if (window.innerWidth < 1024) {
+					document.getElementById("search-switch")?.focus();
+				}
 			}
 		}
 	};

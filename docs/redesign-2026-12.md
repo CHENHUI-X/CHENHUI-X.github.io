@@ -224,3 +224,20 @@
 - 导航：品牌区允许收缩并省略，主题色面板宽度限制为 `calc(100vw - 2rem)`；
   320px 下页面横向溢出从 327px 归零。
 - 归档行、专题入口标题、代码块/公式的截断或横向滚动为既有设计，保留。
+
+### 全站审查优化（2026-12-11）
+
+设计与性能双线审查后落地的 8 项改动：
+
+- 低端分级统一：`window.__lowPower`（saveData / deviceMemory≤4 / 核心数兜底）统一供壁纸、GA、PhotoSwipe、gaze 使用；低功耗/省流/≤768px/触屏/减少动态时壁纸只保留一张缓存图，不再 30s 轮播。
+- 壁纸漂移层在滚动时暂停（`bg-scroll-active`），停止 160ms 后恢复；滚动监听 passive。
+- busuanzi 改为页脚接近视口时才注入，并在 Swup 导航后重新观察；GA 低功耗不加载。
+- content-visibility 下目录/深链接落点修复：前两节保持 visible，`__scrollToHash` 多次校正，桌面/移动落点与 scroll-margin 偏差 ≤1px。
+- Swup 生命周期：离场类时序修正、侧栏重复入场禁用、count-up observer 释放、cache 上限 8 条。
+- 关闭浮层 `visibility:hidden` 并归还焦点；主题面板支持键盘展开/收起，搜索 Esc 后焦点回到入口。
+- 暗色实心强调色改用 `--on-primary` 深墨前景；移动端按钮/分页/分享触达区 ≥44px，分页禁用箭头补 aria-disabled/tabindex。
+- 触摸端 hover 位移包进 `(hover:hover) and (pointer:fine)`；全局 reduced-motion 与 Waline 骨架降级。
+
+回归（375×812 DPR3 4× CPU deviceMemory=4）：LCP 236ms、CLS 0、p95 16.7ms；首页滚动无长任务；文章页 load 长任务 85ms（基线 142ms）；JS heap 2.0MB。`pnpm lint` / `pnpm build` 通过。
+
+遗留：归档页 client:only SSR 化、KaTeX 输出/按需 CSS、首页 SVG sprite、移动目录抽屉焦点陷阱、浅色元信息对比度，留待专项。

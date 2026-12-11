@@ -19,7 +19,7 @@ const { badge, url, label } = Astro.props;
         <span class="px-2 h-5 ml-3 min-w-[1.5rem] rounded-full text-xs font-bold tabular-nums
             text-[var(--btn-content)] dark:text-white/90
             bg-[var(--btn-regular-bg)] border border-[var(--border-subtle)]
-            group-hover:bg-[var(--primary)] group-hover:text-white group-hover:border-transparent
+            group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)] group-hover:border-transparent
             transition-[background-color,color,border-color] duration-180
             flex items-center justify-center shrink-0">
             { badge }

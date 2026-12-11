@@ -105,9 +105,13 @@ const status = navigation.isKnowledgeMap
         transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease;
     }
     .path-chip:hover {
-        transform: translateY(-1px);
         background: var(--primary);
-        color: #fff;
+        color: var(--on-primary);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .path-chip:hover {
+            transform: translateY(-1px);
+        }
     }
 
     .path-pill {
@@ -122,9 +126,13 @@ const status = navigation.isKnowledgeMap
         transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease;
     }
     .path-pill:hover {
-        transform: translateY(-1px);
         border-color: var(--primary);
         background: var(--btn-regular-bg);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .path-pill:hover {
+            transform: translateY(-1px);
+        }
     }
 
     .path-step {
@@ -147,10 +155,14 @@ const status = navigation.isKnowledgeMap
         align-items: flex-end;
     }
     .path-step:hover {
-        transform: translateY(-2px);
         background: var(--btn-plain-bg-hover);
         border-color: color-mix(in oklab, var(--primary) 45%, transparent);
         box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.06);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .path-step:hover {
+            transform: translateY(-2px);
+        }
     }
     .path-step-label {
         font-size: 0.75rem;

@@ -87,12 +87,18 @@
     ].join(';');
     imgA.style.cssText = baseImgStyle;
     imgB.style.cssText = baseImgStyle;
-    // 低内存、省流或窄屏设备保留静态壁纸，只关闭漂移。
+    // 低功耗 / 省流 / 窄屏 / 触摸 / 减少动效：壁纸降为静态缓存图，关闭轮播与漂移。
+    var saveData = navigator.connection && navigator.connection.saveData === true;
     var mem = navigator.deviceMemory;
-    var lowPower = (typeof mem === 'number' && mem <= 4)
-      || (navigator.connection && navigator.connection.saveData === true)
-      || window.matchMedia('(max-width: 768px)').matches;
-    if (!lowPower) {
+    var cores = navigator.hardwareConcurrency;
+    var lowPower = window.__lowPower === true
+      || saveData
+      || (typeof mem === 'number' ? mem <= 4 : (cores || 8) <= 4);
+    var staticBg = lowPower
+      || window.matchMedia('(max-width: 768px)').matches
+      || window.matchMedia('(pointer: coarse)').matches
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!staticBg) {
       imgA.className = 'bg-wallpaper';
       imgB.className = 'bg-wallpaper';
     }
@@ -204,19 +210,46 @@
       }, IMG_INTERVAL);
     }
 
+    // ── 滚动 / 标签页隐藏时暂停漂移层 ──────────────────────
+    var scrollPauseTimer = null;
+    function pauseDrift() {
+      container.classList.add('bg-scroll-active');
+    }
+    function scheduleDriftResume() {
+      clearTimeout(scrollPauseTimer);
+      scrollPauseTimer = setTimeout(function () {
+        if (!document.hidden) container.classList.remove('bg-scroll-active');
+      }, 160);
+    }
+    window.addEventListener('scroll', function () {
+      pauseDrift();
+      scheduleDriftResume();
+    }, { passive: true });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        pauseDrift();
+      } else {
+        scheduleDriftResume();
+      }
+    });
+
     // ── 首次展示 ────────────────────────────────────────────
     var cached = getCached();
     if (cached.url) {
       applyWallpaper(cached.url, true);
-    } else {
+    } else if (!saveData) {
+      // 无缓存且非省流：只拉一张静态壁纸，不做轮播
       fetchWallpaper(function (url) {
-        if (url) applyWallpaper(url, false);
+        if (url) applyWallpaper(url, true);
       });
     }
+    // saveData 且无缓存：只保留渐变背景
 
-    // 首次展示不再额外并发预拉第二张高清壁纸，等到换图前 5 秒再由 schedulePreload 静默预拉
-    schedulePreload();
-    scheduleNext();
+    // 仅桌面高性能设备开启轮播；低功耗 / 触摸 / 窄屏设备保持一张静态壁纸
+    if (!staticBg) {
+      schedulePreload();
+      scheduleNext();
+    }
   }
 
   // 延迟 init，不影响首屏渲染

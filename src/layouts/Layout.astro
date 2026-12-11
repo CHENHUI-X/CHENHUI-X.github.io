@@ -96,26 +96,64 @@ const canonicalUrl = Astro.site
 			function gtag(){dataLayer.push(arguments);}
 			gtag('js', new Date());
 			gtag('config', 'G-P9JSV1JJEK');
+			// 统一低功耗判定：iOS Safari 没有 deviceMemory / Network Information API，
+			// 缺失时以 hardwareConcurrency 兜底，避免 iPhone / iPad 恒判为高性能。
+			window.__lowPower = (navigator.connection && navigator.connection.saveData === true)
+				|| (typeof navigator.deviceMemory === 'number'
+					? navigator.deviceMemory <= 4
+					: (navigator.hardwareConcurrency || 8) <= 4);
 			if (!window.__analyticsDeferred) {
 				window.__analyticsDeferred = true;
-				var injectAnalytics = function () {
-					if (window.__analyticsInjected) return;
-					window.__analyticsInjected = true;
-					var mem = navigator.deviceMemory;
-					var lowPower = (typeof mem === 'number' && mem <= 4)
-						|| (navigator.connection && navigator.connection.saveData === true);
-					// GA's runtime costs ~50-100ms on a 4x-throttled phone; skip it there.
-					if (!lowPower) {
-						var ga = document.createElement('script');
-						ga.async = true;
-						ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-P9JSV1JJEK';
-						document.head.appendChild(ga);
-					}
+				var busuanziPresent = function () {
+					return !!document.querySelector('script[src*="busuanzi.pure.mini.js"]');
+				};
+				var loadBusuanzi = function () {
+					// Swup 的 head 插件会替换 head 并移除动态脚本；以 DOM 为准，缺失时允许重新注入
+					if (busuanziPresent()) { window.__busuanziLoaded = true; return; }
+					window.__busuanziLoaded = true;
 					var bsz = document.createElement('script');
 					bsz.async = true;
 					bsz.src = 'https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js';
 					document.head.appendChild(bsz);
 				};
+				var bszObserver = null;
+				var observeFooters = function () {
+					if (busuanziPresent()) return;
+					var footers = document.querySelectorAll('.footer');
+					if (!footers.length || !('IntersectionObserver' in window)) {
+						loadBusuanzi();
+						return;
+					}
+					if (bszObserver) bszObserver.disconnect();
+					bszObserver = new IntersectionObserver(function (entries) {
+						for (var i = 0; i < entries.length; i++) {
+							if (entries[i].isIntersecting) {
+								bszObserver.disconnect();
+								bszObserver = null;
+								loadBusuanzi();
+								break;
+							}
+						}
+					}, { rootMargin: '200px 0px' });
+					footers.forEach(function (el) { bszObserver.observe(el); });
+				};
+				var injectAnalytics = function () {
+					if (window.__analyticsInjected) return;
+					window.__analyticsInjected = true;
+					// GA's runtime costs ~50-100ms on a 4x-throttled phone; skip it there.
+					if (!window.__lowPower) {
+						var ga = document.createElement('script');
+						ga.async = true;
+						ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-P9JSV1JJEK';
+						document.head.appendChild(ga);
+					}
+					// busuanzi 仅在页脚进入视口时加载：首屏省下 ~400ms 脚本 + 2.3s JSONP
+					observeFooters();
+				};
+				// Swup 会替换 main 内的 footer，导航后重新观察当前页脚
+				document.addEventListener('swup:page:view', function () {
+					observeFooters();
+				});
 				var scheduleAnalytics = function () {
 					if ('requestIdleCallback' in window) {
 						window.requestIdleCallback(injectAnalytics, { timeout: 2500 });
@@ -263,6 +301,8 @@ const canonicalUrl = Astro.site
 			@media (prefers-reduced-motion: no-preference) {
 				:global(.bg-wallpaper) { animation: wallpaper-drift 72s ease-in-out infinite alternate; }
 			}
+			/* 滚动 / 标签页隐藏时暂停漂移：滚动期间释放合成帧预算 */
+			:global(.bg-scroll-active .bg-wallpaper) { animation-play-state: paused !important; }
 			@keyframes wallpaper-drift {
 				from { transform: scale(1.035) translate3d(-0.5%, 0.3%, 0); }
 				to { transform: scale(1.075) translate3d(0.6%, -0.4%, 0); }
@@ -403,9 +443,86 @@ const canonicalUrl = Astro.site
 
 	const bannerEnabled = !!document.getElementById('banner-wrapper')
 
+	/* ── 锚点校正：content-visibility 的 contain-intrinsic-size 估算会让落点偏移，用实测 rect 二次校正 ── */
+	let hashCorrectionTimers: ReturnType<typeof setTimeout>[] = [];
+
+	function scrollToHash(hash: string) {
+		if (!hash) return;
+		let id = hash.charAt(0) === '#' ? hash.slice(1) : hash;
+		try { id = decodeURIComponent(id); } catch (_) {}
+		const el = document.getElementById(id);
+		if (!el) return;
+		el.scrollIntoView({ block: 'start', behavior: 'auto' });
+		const margin = Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+		const correct = () => {
+			const top = el.getBoundingClientRect().top;
+			if (Math.abs(top - margin) > 1) window.scrollBy(0, top - margin);
+		};
+		hashCorrectionTimers.forEach((timer) => clearTimeout(timer));
+		hashCorrectionTimers = [];
+		requestAnimationFrame(() => requestAnimationFrame(correct));
+		hashCorrectionTimers.push(setTimeout(correct, 150));
+		hashCorrectionTimers.push(setTimeout(correct, 500));
+	}
+	(window as any).__scrollToHash = scrollToHash;
+
+	function correctCurrentHash() {
+		if (location.hash) scrollToHash(location.hash);
+	}
+
+	function correctHashAfterLoad() {
+		if (document.fonts && document.fonts.ready) {
+			document.fonts.ready.then(() => requestAnimationFrame(correctCurrentHash));
+		} else {
+			correctCurrentHash();
+		}
+	}
+	if (document.readyState === 'complete') {
+		correctHashAfterLoad();
+	} else {
+		window.addEventListener('load', correctHashAfterLoad, { once: true });
+	}
+
+	/* ── Swup 页面缓存上限：长会话下避免缓存无限增长占用低端机内存 ── */
+	function trimSwupCache() {
+		const cache = (window as any).swup?.cache;
+		if (!cache || typeof cache.size !== 'number' || cache.size <= 8 || typeof cache.prune !== 'function') return;
+		const keys = cache.all instanceof Map ? (Array.from(cache.all.keys()) as string[]) : [];
+		if (!keys.length) return;
+		const keep = new Set(keys.slice(-8));
+		keep.add(location.pathname + location.search);
+		keep.add(location.href.split('#')[0]);
+		cache.prune((url: string) => !keep.has(url));
+	}
+
+	const floatPanelTriggers: Record<string, string> = {
+		"search-panel": "search-switch",
+		"display-setting": "display-settings-switch",
+		"nav-menu-panel": "nav-menu-switch",
+		"light-dark-panel": "scheme-switch",
+	};
+
+	function closeFloatPanel(panelId: string) {
+		const panel = document.getElementById(panelId);
+		if (!panel) return;
+		const active = document.activeElement;
+		if (active && panel.contains(active)) {
+			const trigger = document.getElementById(floatPanelTriggers[panelId] || "");
+			if (trigger instanceof HTMLElement && trigger.offsetParent !== null) {
+				trigger.focus();
+			} else if (active instanceof HTMLElement) {
+				active.blur();
+			}
+		}
+		panel.classList.add("float-panel-closed");
+		if (panelId === "light-dark-panel") {
+			// 同步 Svelte 组件的 aria-expanded 状态（面板 class 由原生 JS 直接管理）
+			panel.dispatchEvent(new CustomEvent("light-dark-panel-closed"));
+		}
+	}
+
 	function setClickOutsideToClose(panel: string, ignores: string[]) {
 		document.addEventListener("click", event => {
-			let panelDom = document.getElementById(panel);
 			let tDom = event.target;
 			if (!(tDom instanceof Node)) return;		// Ensure the event target is an HTML Node
 			for (let ig of ignores) {
@@ -414,7 +531,7 @@ const canonicalUrl = Astro.site
 					return;
 				}
 			}
-			panelDom?.classList.add("float-panel-closed");
+			closeFloatPanel(panel);
 		});
 	}
 	setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])
@@ -485,14 +602,23 @@ const canonicalUrl = Astro.site
 				navbar.classList.add('navbar-hidden')
 			}
 		})
+		window.swup.hooks.on('scroll:anchor', (_visit: unknown, data: { hash: string }) => {
+			// Swup 默认 scrollIntoView 之后执行，用实测位置修正 content-visibility 的估算偏差
+			if (data && data.hash) scrollToHash(data.hash);
+		});
+		window.swup.hooks.on('content:replace', () => {
+			countUpObserver?.disconnect();
+			countUpObserver = null;
+		}, { before: true });
 		window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
-			// 标记已进入 Swup SPA 导航
-			document.documentElement.classList.add('swup-navigated', 'is-rendering');
+			// 标记已进入 Swup SPA 导航；is-rendering 由 Swup 在 content:replace 阶段自行添加，
+			// 这里不再提前加，否则离场 180ms 淡出会被瞬间置为 opacity:0 而从未播放。
+			document.documentElement.classList.add('swup-navigated');
 			if (readingProgressBar) {
 				readingProgressBar.style.transform = 'scaleX(0)';
 			}
 			for (const id of ['search-panel', 'display-setting', 'nav-menu-panel', 'light-dark-panel']) {
-				document.getElementById(id)?.classList.add('float-panel-closed');
+				closeFloatPanel(id);
 			}
 			// change banner height immediately when a link is clicked
 			const bodyElement = document.querySelector('body')
@@ -533,6 +659,9 @@ const canonicalUrl = Astro.site
 			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
 			lastScrollRatio = -1;
 			updateReadingProgress();
+			// 覆盖跨页 hash 深链接与前进/后退：content-visibility 会让默认落点偏移
+			if (location.hash) scrollToHash(location.hash);
+			trimSwupCache();
 			initCountUps();
 		});
 		window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
@@ -563,8 +692,12 @@ const canonicalUrl = Astro.site
 	let lastFloatingHidden = true;
 	let lastNavbarHidden = false;
 	let lastScrollRatio = -1;
+	let countUpObserver: IntersectionObserver | null = null;
 
 	function initCountUps() {
+		// 每次导航先断开旧 observer，避免 home → about → home 后实例累积
+		countUpObserver?.disconnect();
+		countUpObserver = null;
 		const els = document.querySelectorAll<HTMLElement>('[data-count-to]');
 		if (!els.length) return;
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -591,6 +724,7 @@ const canonicalUrl = Astro.site
 				if (entry.isIntersecting) { run(entry.target as HTMLElement); io.unobserve(entry.target); }
 			}
 		}, { threshold: 0.4 });
+		countUpObserver = io;
 		els.forEach((el) => io.observe(el));
 	}
 
@@ -762,6 +896,8 @@ const canonicalUrl = Astro.site
 	}
 
 	const pswpLowPower = (() => {
+		const shared = (window as any).__lowPower;
+		if (typeof shared === "boolean") return shared;
 		const nav = navigator as Navigator & {
 			deviceMemory?: number
 			connection?: { saveData?: boolean }

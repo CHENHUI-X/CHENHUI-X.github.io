@@ -117,6 +117,8 @@ define({
 /* 编辑部档案：暖纸 + 墨 + 朱砂。色相仍跟随 --hue，默认 25。 */
 define({
   --primary: oklch(0.55 0.16 var(--hue)) oklch(0.75 0.13 var(--hue))
+  /* 实心强调色上的前景：浅色白字，暗色用深墨保证 >= 4.5:1 */
+  --on-primary: #ffffff #141311
   --page-bg: #f7f3ea #141311
   --card-bg: #fffdf8 #1d1b18
 

@@ -152,10 +152,10 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
     <!-- 抽屉面板 -->
     <div id="mobile-toc-panel"
       class="absolute right-0 top-0 h-full shadow-2xl"
-      style="width:85vw;max-width:320px;background:var(--surface-elevated);border-left:1px solid var(--border-subtle);transform:translateX(100%);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1)"
+      style="width:85vw;max-width:320px;background:var(--surface-elevated);border-left:1px solid var(--border-subtle);transform:translateX(100%);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column"
     >
       <!-- 头部 -->
-      <div class="flex items-center justify-between px-5 py-4"
+      <div class="flex items-center justify-between px-5 py-4 shrink-0"
         style="border-bottom:1px solid var(--border-subtle)"
       >
         <span class="inline-flex items-center gap-2 font-bold text-base" style="color:var(--primary)">
@@ -182,7 +182,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
       <!-- 列表 -->
       <div id="mobile-toc-list"
         class="overflow-y-auto px-3 py-2"
-        style="height:calc(100% - 3.5rem)"
+        style="flex:1;min-height:0"
       ></div>
     </div>
   </div>
@@ -232,8 +232,14 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
         e.stopPropagation();
         closeDrawer();
         setTimeout(function () {
-          var el = document.getElementById(id);
-          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          // content-visibility 会让 smooth scroll 落点偏移，交给统一校正函数
+          var scroll = window.__scrollToHash;
+          if (typeof scroll === 'function') {
+            scroll('#' + id);
+          } else {
+            var el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         }, 280);
       });
       list.appendChild(a);

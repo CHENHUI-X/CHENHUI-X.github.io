@@ -73,7 +73,7 @@
         contain-intrinsic-size: auto 800px;
     }
 
-    > section:nth-child(-n + 2) {
+    > section:nth-of-type(-n + 2) {
         content-visibility: visible;
         contain-intrinsic-size: none;
     }

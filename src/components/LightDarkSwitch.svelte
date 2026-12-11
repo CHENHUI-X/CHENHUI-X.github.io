@@ -14,6 +14,7 @@ const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
 // Accept arbitrary forwarded island attributes cleanly in Astro strict check
 let _islandProps: Record<string, unknown> = $props();
 let mode: LIGHT_DARK_MODE = $state(AUTO_MODE);
+let panelOpen = $state(false);
 
 onMount(() => {
 	mode = getStoredTheme();
@@ -24,11 +25,18 @@ onMount(() => {
 		applyThemeToDocument(mode);
 	};
 	darkModePreference.addEventListener("change", changeThemeWhenSchemeChanged);
+	// Layout 的 closeFloatPanel 会直接收起面板，这里同步 aria-expanded 状态
+	const panelEl = document.querySelector("#light-dark-panel");
+	const onPanelClosed = () => {
+		panelOpen = false;
+	};
+	panelEl?.addEventListener("light-dark-panel-closed", onPanelClosed);
 	return () => {
 		darkModePreference.removeEventListener(
 			"change",
 			changeThemeWhenSchemeChanged,
 		);
+		panelEl?.removeEventListener("light-dark-panel-closed", onPanelClosed);
 	};
 });
 
@@ -49,18 +57,33 @@ function toggleScheme() {
 
 function showPanel() {
 	const panel = document.querySelector("#light-dark-panel");
-	panel.classList.remove("float-panel-closed");
+	panel?.classList.remove("float-panel-closed");
+	panelOpen = true;
 }
 
 function hidePanel() {
 	const panel = document.querySelector("#light-dark-panel");
-	panel.classList.add("float-panel-closed");
+	const active = document.activeElement as HTMLElement | null;
+	// 键盘焦点仍在面板内时不收起；鼠标点选后的焦点（非 focus-visible）仍允许移出收起
+	if (panel?.contains(active) && active?.matches(":focus-visible")) return;
+	panel?.classList.add("float-panel-closed");
+	panelOpen = false;
+}
+
+function onFocusOut(event: FocusEvent) {
+	const wrapper = event.currentTarget as HTMLElement;
+	const next = event.relatedTarget as Node | null;
+	if (next && wrapper.contains(next)) return;
+	const panel = document.querySelector("#light-dark-panel");
+	panel?.classList.add("float-panel-closed");
+	panelOpen = false;
 }
 </script>
 
 <!-- z-50 make the panel higher than other float panels -->
-<div class="relative z-50" role="menu" tabindex="-1" onmouseleave={hidePanel}>
-    <button aria-label="Light/Dark Mode" role="menuitem" class="relative btn-plain scale-animation rounded-[var(--radius-btn)] h-10 w-10 active:scale-90" id="scheme-switch" onclick={toggleScheme} onmouseenter={showPanel}>
+<div class="relative z-50" role="menu" tabindex="-1" onmouseleave={hidePanel} onfocusin={showPanel} onfocusout={onFocusOut}>
+    <button aria-label="Light/Dark Mode" role="menuitem" class="relative btn-plain scale-animation rounded-[var(--radius-btn)] h-10 w-10 active:scale-90" id="scheme-switch" onclick={toggleScheme} onmouseenter={showPanel}
+            aria-haspopup="menu" aria-controls="light-dark-panel" aria-expanded={panelOpen}>
         <div class="absolute transition-[opacity,transform] duration-200" class:opacity-0={mode !== LIGHT_MODE} class:scale-75={mode !== LIGHT_MODE}>
             <svg viewBox="0 0 24 24" class="w-[1.25rem] h-[1.25rem] block" aria-hidden="true"><path fill="currentColor" d="M11 3V2q0-.425.288-.712T12 1t.713.288T13 2v1q0 .425-.288.713T12 4t-.712-.288T11 3m0 19v-1q0-.425.288-.712T12 20t.713.288T13 21v1q0 .425-.288.713T12 23t-.712-.288T11 22m11-9h-1q-.425 0-.712-.288T20 12t.288-.712T21 11h1q.425 0 .713.288T23 12t-.288.713T22 13M3 13H2q-.425 0-.712-.288T1 12t.288-.712T2 11h1q.425 0 .713.288T4 12t-.288.713T3 13m16.75-7.325l-.35.35q-.275.275-.687.275T18 6q-.275-.275-.288-.687t.263-.713l.375-.375q.275-.3.7-.3t.725.3t.288.725t-.313.725M6.025 19.4l-.375.375q-.275.3-.7.3t-.725-.3t-.288-.725t.313-.725l.35-.35q.275-.275.688-.275T6 18q.275.275.288.688t-.263.712m12.3.35l-.35-.35q-.275-.275-.275-.687T18 18q.275-.275.688-.287t.712.262l.375.375q.3.275.3.7t-.3.725t-.725.288t-.725-.313M4.6 6.025l-.375-.375q-.3-.275-.3-.7t.3-.725t.725-.288t.725.313l.35.35q.275.275.275.688T6 6q-.275.275-.687.288T4.6 6.025M12 18q-2.5 0-4.25-1.75T6 12t1.75-4.25T12 6t4.25 1.75T18 12t-1.75 4.25T12 18m0-2q1.675 0 2.838-1.162T16 12t-1.162-2.838T12 8T9.162 9.163T8 12t1.163 2.838T12 16m0-4"/></svg>
         </div>

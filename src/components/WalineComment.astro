@@ -296,6 +296,12 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 #waline-loading.wl-paused .wl-skeleton * {
 	animation-play-state: paused;
 }
+@media (prefers-reduced-motion: reduce) {
+	/* 骨架脉冲被全局压到 0.01ms 后保持稳定半透明，而不是停在 0.3 */
+	.wl-skeleton * {
+		opacity: 0.5 !important;
+	}
+}
 
 .wl-skeleton-header {
 	display: flex;
