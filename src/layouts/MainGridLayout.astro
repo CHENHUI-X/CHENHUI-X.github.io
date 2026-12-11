@@ -46,7 +46,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
-<div id="top-row" class="z-50 pointer-events-none relative transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
+<div id="top-row" class="z-50 pointer-events-none sticky top-0 transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
     <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <Navbar></Navbar>
     </div>

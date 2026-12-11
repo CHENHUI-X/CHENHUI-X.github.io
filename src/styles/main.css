@@ -272,23 +272,23 @@ a:focus-visible {
 }
 
 /* ========== 编辑部档案：滚动后导航收为悬浮胶囊 ========== */
-#navbar-wrapper.is-scrolled #navbar > .card-base {
-  height: 3.75rem;
-  border-radius: 999px;
-  border-color: var(--border-strong);
-  background-color: var(--surface-elevated) !important;
-  box-shadow: 0 14px 34px -16px rgba(27, 25, 22, 0.22), var(--card-highlight);
-  transition: height 240ms var(--ease-editorial),
-              border-radius 240ms var(--ease-editorial),
+#navbar-wrapper #navbar > .card-base {
+  transition: border-radius 240ms var(--ease-editorial),
               background-color 200ms ease,
               box-shadow 240ms ease,
               border-color 200ms ease;
 }
+#navbar-wrapper.is-scrolled #navbar > .card-base {
+  border-top-left-radius: 999px !important;
+  border-top-right-radius: 999px !important;
+  border-bottom-left-radius: 999px;
+  border-bottom-right-radius: 999px;
+  border-color: var(--border-strong);
+  background-color: var(--surface-elevated) !important;
+  box-shadow: 0 14px 34px -16px rgba(27, 25, 22, 0.22), var(--card-highlight);
+}
 :root.dark #navbar-wrapper.is-scrolled #navbar > .card-base {
   box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.6), var(--card-highlight);
-}
-#navbar-wrapper.is-scrolled #navbar > .card-base > a:first-child {
-  height: 2.75rem;
 }
 
 /* ========== 眉题与编辑级分隔 ========== */
@@ -323,6 +323,9 @@ a:focus-visible {
 .text-90 { color: var(--text-90); }
 .text-75 { color: var(--text-75); }
 .text-50 { color: var(--text-50); }
+.dark .text-90 { color: var(--text-90); }
+.dark .text-75 { color: var(--text-75); }
+.dark .text-50 { color: var(--text-50); }
 
 /* 行式文章卡：编号从左侧竖排探出，悬停时箭头与下划线就位 */
 .post-index {

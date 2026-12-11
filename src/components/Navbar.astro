@@ -123,6 +123,11 @@ const links = navBarConfig.links.map((item): NavBarLink => {
             opacity: 0;
         }
     }
+    @media (prefers-reduced-motion: reduce) {
+        .nav-item-link::after {
+            transition-duration: 1ms;
+        }
+    }
 </style>
 
 <script>

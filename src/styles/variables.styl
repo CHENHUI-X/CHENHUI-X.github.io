@@ -5,6 +5,10 @@ white(a)
 black(a)
   rgba(0, 0, 0, a)
 
+/* 跟随 --hue 的透明强调色；Stylus 会把 oklch 的斜杠当除法，用 unquote 透传 */
+tint(l, c, a)
+  unquote("oklch(" + l + " " + c + " var(--hue) / " + a + ")")
+
 rainbow-light = linear-gradient(to right, oklch(0.80 0.10 0), oklch(0.80 0.10 30), oklch(0.80 0.10 60), oklch(0.80 0.10 90), oklch(0.80 0.10 120), oklch(0.80 0.10 150), oklch(0.80 0.10 180), oklch(0.80 0.10 210), oklch(0.80 0.10 240), oklch(0.80 0.10 270), oklch(0.80 0.10 300), oklch(0.80 0.10 330), oklch(0.80 0.10 360))
 rainbow-dark = linear-gradient(to right, oklch(0.70 0.10 0), oklch(0.70 0.10 30), oklch(0.70 0.10 60), oklch(0.70 0.10 90), oklch(0.70 0.10 120), oklch(0.70 0.10 150), oklch(0.70 0.10 180), oklch(0.70 0.10 210), oklch(0.70 0.10 240), oklch(0.70 0.10 270), oklch(0.70 0.10 300), oklch(0.70 0.10 330), oklch(0.70 0.10 360))
 
@@ -117,12 +121,12 @@ define({
   --card-bg: #fffdf8 #1d1b18
 
   --btn-content: oklch(0.48 0.13 var(--hue)) oklch(0.78 0.11 var(--hue))
-  --btn-regular-bg: rgba(184, 64, 46, 0.07) rgba(232, 115, 92, 0.12)
-  --btn-regular-bg-hover: rgba(184, 64, 46, 0.12) rgba(232, 115, 92, 0.18)
-  --btn-regular-bg-active: rgba(184, 64, 46, 0.18) rgba(232, 115, 92, 0.24)
+  --btn-regular-bg: tint(0.55,0.16,0.07) tint(0.75,0.13,0.12)
+  --btn-regular-bg-hover: tint(0.55,0.16,0.12) tint(0.75,0.13,0.18)
+  --btn-regular-bg-active: tint(0.55,0.16,0.18) tint(0.75,0.13,0.24)
 
-  --btn-plain-bg-hover: rgba(184, 64, 46, 0.06) rgba(232, 115, 92, 0.10)
-  --btn-plain-bg-active: rgba(184, 64, 46, 0.10) rgba(232, 115, 92, 0.14)
+  --btn-plain-bg-hover: tint(0.55,0.16,0.06) tint(0.75,0.13,0.10)
+  --btn-plain-bg-active: tint(0.55,0.16,0.10) tint(0.75,0.13,0.14)
 
   --deep-text: #1b1916 #ece6da
   --title-active: oklch(0.45 0.14 var(--hue)) oklch(0.82 0.1 var(--hue))
@@ -131,20 +135,20 @@ define({
   --line-color: rgba(27, 25, 22, 0.12) rgba(236, 230, 218, 0.12)
   --meta-divider: rgba(27, 25, 22, 0.24) rgba(236, 230, 218, 0.24)
 
-  --inline-code-bg: rgba(184, 64, 46, 0.07) rgba(232, 115, 92, 0.12)
-  --selection-bg: rgba(184, 64, 46, 0.18) rgba(232, 115, 92, 0.30)
+  --inline-code-bg: tint(0.55,0.16,0.07) tint(0.75,0.13,0.12)
+  --selection-bg: tint(0.55,0.16,0.18) tint(0.75,0.13,0.30)
   --codeblock-bg: #171614 #171614
   --codeblock-topbar-bg: #23201c #121110
 
-  --link-underline: rgba(184, 64, 46, 0.28) rgba(232, 115, 92, 0.36)
-  --link-hover: rgba(184, 64, 46, 0.55) rgba(232, 115, 92, 0.62)
-  --link-active: rgba(184, 64, 46, 0.75) rgba(232, 115, 92, 0.8)
+  --link-underline: tint(0.55,0.16,0.28) tint(0.75,0.13,0.36)
+  --link-hover: tint(0.55,0.16,0.55) tint(0.75,0.13,0.62)
+  --link-active: tint(0.55,0.16,0.75) tint(0.75,0.13,0.8)
 
   --float-panel-bg: #fffdf8 #1f1d1a
 
-  --toc-badge-bg: rgba(184, 64, 46, 0.10) rgba(232, 115, 92, 0.14)
-  --toc-btn-hover: rgba(184, 64, 46, 0.06) rgba(232, 115, 92, 0.10)
-  --toc-btn-active: rgba(184, 64, 46, 0.11) rgba(232, 115, 92, 0.16)
+  --toc-badge-bg: tint(0.55,0.16,0.10) tint(0.75,0.13,0.14)
+  --toc-btn-hover: tint(0.55,0.16,0.06) tint(0.75,0.13,0.10)
+  --toc-btn-active: tint(0.55,0.16,0.11) tint(0.75,0.13,0.16)
   --toc-item-active: oklch(0.52 0.15 var(--hue)) oklch(0.78 0.12 var(--hue))
 
   --surface-card: rgba(255, 253, 248, 0.84) rgba(29, 27, 24, 0.84)
@@ -169,7 +173,7 @@ define({
 :root
   --card-highlight inset 0 1px 0 rgba(255, 255, 255, 0.88)
   --font-editorial "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif
-  --font-mono-ui "JetBrains Mono", "SFMono-Regular", Consolas, monospace
+  --font-mono-ui "JetBrains Mono Variable", "JetBrains Mono", "SFMono-Regular", Consolas, monospace
   --ease-editorial cubic-bezier(0.16, 1, 0.3, 1)
 
 :root.dark
