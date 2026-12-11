@@ -22,7 +22,7 @@ $: if (hue || hue === 0) {
 }
 </script>
 
-<div id="display-setting" class="float-panel float-panel-closed absolute w-80 right-4 px-4 py-4">
+<div id="display-setting" class="float-panel float-panel-closed absolute w-80 max-w-[calc(100vw-2rem)] right-4 px-4 py-4">
     <div class="flex flex-row gap-2 mb-3 items-center justify-between">
         <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 relative ml-3
             before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]

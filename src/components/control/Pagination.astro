@@ -51,31 +51,31 @@ const getPageUrl = (p: number) => {
 };
 ---
 
-<div class:list={[className, "flex flex-row gap-2.5 justify-center items-center"]} style={style}>
+<div class:list={[className, "flex flex-row flex-wrap gap-2.5 justify-center items-center"]} style={style}>
     <a href={page.url.prev || ""} aria-label={page.url.prev ? "Previous Page" : null}
-       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 hover:-translate-y-0.5 active:scale-95",
+       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5 active:scale-95",
            {"disabled": page.url.prev == undefined}
        ]}
     >
         <Icon name="material-symbols:chevron-left-rounded" class="text-[1.5rem]"></Icon>
     </a>
-    <div class="card-base flex flex-row rounded-[var(--radius-btn)] items-center text-neutral-700 dark:text-neutral-300 font-bold tabular-nums p-0.5 gap-0.5">
+    <div class="card-base flex flex-row rounded-[var(--radius-btn)] items-center text-neutral-700 dark:text-neutral-300 font-bold tabular-nums p-0.5 gap-0.5 shrink-0 max-w-full overflow-x-auto hide-scrollbar">
         {pages.map((p) => {
             if (p == HIDDEN)
-                return <Icon name="material-symbols:more-horiz" class="mx-1.5 text-black/40 dark:text-white/40"/>;
+                return <Icon name="material-symbols:more-horiz" class="mx-1.5 shrink-0 text-black/40 dark:text-white/40"/>;
             if (p == page.currentPage)
-                return <div class="h-9 w-9 rounded-[0.5rem] bg-[var(--primary)] flex items-center justify-center
-                    font-bold text-white shadow-sm"
+                return <div class="h-9 min-w-9 px-1 shrink-0 rounded-[0.5rem] bg-[var(--primary)] flex items-center justify-center
+                    font-bold text-white shadow-sm" aria-current="page"
                 >
                     {p}
                 </div>
             return <a href={url(getPageUrl(p))} aria-label={`Page ${p}`}
-                class="flex items-center justify-center w-9 h-9 rounded-[0.5rem] overflow-hidden hover:bg-[var(--btn-plain-bg-hover)] active:scale-[0.9] hover:text-[var(--primary)] transition-[color,background-color,transform] duration-180"
+                class="flex items-center justify-center min-w-9 h-9 px-1 shrink-0 rounded-[0.5rem] overflow-hidden hover:bg-[var(--btn-plain-bg-hover)] active:scale-[0.9] hover:text-[var(--primary)] transition-[color,background-color,transform] duration-180"
             >{p}</a>
         })}
     </div>
     <a href={page.url.next || ""} aria-label={page.url.next ? "Next Page" : null}
-       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 hover:-translate-y-0.5 active:scale-95",
+       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5 active:scale-95",
            {"disabled": page.url.next == undefined}
        ]}
     >
