@@ -435,9 +435,10 @@ const gateMeta = {
 		transform: translateX(130%);
 	}
 
-	.eg-cta-primary:hover {
-		background: var(--eg-accent);
-		color: #fff;
+	.eg-cta-primary:hover,
+	:root.dark .eg-cta-primary:hover {
+		background: var(--primary);
+		color: var(--on-primary);
 		box-shadow:
 			0 0 34px oklch(0.72 0.17 var(--hue, 345) / 0.55),
 			0 10px 28px rgba(0, 0, 0, 0.25);
@@ -474,8 +475,8 @@ const gateMeta = {
 		width: 30px;
 		height: 30px;
 		border-radius: 9999px;
-		background: var(--eg-accent);
-		color: #fff;
+		background: var(--primary);
+		color: var(--on-primary);
 		display: grid;
 		place-items: center;
 		flex: none;
@@ -485,8 +486,8 @@ const gateMeta = {
 	}
 
 	.eg-cta-primary:hover .eg-cta-primary__chip {
-		background: #fff;
-		color: var(--eg-accent);
+		background: var(--on-primary);
+		color: var(--primary);
 	}
 
 	.eg-cta-primary__chip svg {
@@ -599,6 +600,14 @@ const gateMeta = {
 			});
 		}
 
+		const skipStaticCover = (event: KeyboardEvent) => {
+			if (!mounted && event.key === "Escape" && document.documentElement.classList.contains("has-entrance-gate")) {
+				event.preventDefault();
+				dismissFailsafe();
+			}
+		};
+		window.addEventListener("keydown", skipStaticCover);
+
 		const mountIfActive = async () => {
 			if (!document.documentElement.classList.contains("has-entrance-gate")) {
 				return;
@@ -615,12 +624,6 @@ const gateMeta = {
 				gateEl.classList.add("is-fallback");
 				return;
 			}
-			const skipWhileLoading = (event: KeyboardEvent) => {
-				if (event.key === "Escape" && document.documentElement.classList.contains("has-entrance-gate")) {
-					event.preventDefault();
-					dismissFailsafe();
-				}
-			};
 			const rawMeta = gateEl.dataset.gateMeta;
 			const meta = rawMeta
 				? JSON.parse(rawMeta)
@@ -632,15 +635,12 @@ const gateMeta = {
 						siteTitle: "CHENHUI · 格物",
 					};
 			try {
-				window.addEventListener("keydown", skipWhileLoading);
 				const { initEntranceGate } = await import("../scripts/entrance-gate");
 				if (!document.documentElement.classList.contains("has-entrance-gate")) return;
 				disposeGate = initEntranceGate(gateEl, meta);
 				mounted = true;
 			} catch (_) {
 				dismissFailsafe();
-			} finally {
-				window.removeEventListener("keydown", skipWhileLoading);
 			}
 		};
 

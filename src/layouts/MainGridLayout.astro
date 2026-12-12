@@ -122,17 +122,15 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
     </div>
 </div>
 
-<!-- #toc 空占位：供 Swup SPA 导航使用，必须始终存在 -->
-<div id="toc" style="display:none"></div>
-
-<!-- ===== 移动端 TOC ===== -->
+<!-- Swup replaces this container on every visit, including pages without a TOC. -->
+<div id="toc" slot="mobile-toc">
 {isPostsRoute && headings.length > 0 && (
   <>
   <!-- 悬浮按钮（无 backdrop-filter，完美适配暗黑模式） -->
   <button id="mobile-toc-btn"
     type="button"
     class="mobile-toc-fab fixed bottom-6 right-5 z-[45] lg:hidden flex items-center justify-center w-11 h-11 rounded-full cursor-pointer select-none active:scale-95"
-    aria-label="文章目录"
+    aria-label="文章目录" aria-controls="mobile-toc-panel" aria-expanded="false"
   >
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <line x1="8" y1="6" x2="21" y2="6" />
@@ -145,7 +143,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   </button>
 
   <!-- 抽屉遮罩 -->
-  <div id="mobile-toc-overlay"
+  <div id="mobile-toc-overlay" inert
     class="fixed inset-0 z-[48] lg:hidden"
     style="background:rgba(15, 23, 42, 0.42);opacity:0;pointer-events:none;transition:opacity 0.25s ease"
   >
@@ -247,7 +245,10 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   }
 
   function closeDrawer() {
-    if (!activeOverlay) return;
+    if (!activeOverlay || activeOverlay.inert) return;
+    activeBtn.focus({ preventScroll: true });
+    activeBtn.setAttribute('aria-expanded', 'false');
+    activeOverlay.inert = true;
     activeOverlay.style.opacity = '0';
     activeOverlay.style.pointerEvents = 'none';
     var panel = activeOverlay.querySelector('#mobile-toc-panel');
@@ -257,6 +258,9 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   function openDrawer() {
     if (!activeOverlay) return;
     buildMobileTocList();
+    activeOverlay.inert = false;
+    activeBtn.setAttribute('aria-expanded', 'true');
+    activeOverlay.querySelector('#mobile-toc-close').focus({ preventScroll: true });
     activeOverlay.style.opacity = '1';
     activeOverlay.style.pointerEvents = 'auto';
     var panel = activeOverlay.querySelector('#mobile-toc-panel');
@@ -264,39 +268,13 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   }
 
   function syncMobileToc() {
-    // 清理上一页残留到 body 下的旧实例
-    if (activeBtn && document.body.contains(activeBtn) && !document.querySelector('#content-layer #mobile-toc-btn')) {
-      activeBtn.remove();
-    }
-    if (activeOverlay && document.body.contains(activeOverlay) && !document.querySelector('#content-layer #mobile-toc-overlay')) {
-      activeOverlay.remove();
-    }
+    activeBtn = document.getElementById('mobile-toc-btn');
+    activeOverlay = document.getElementById('mobile-toc-overlay');
+    if (!activeBtn || !activeOverlay) return;
 
-    var newBtn = document.querySelector('#content-layer #mobile-toc-btn');
-    var newOverlay = document.querySelector('#content-layer #mobile-toc-overlay');
-    if (newBtn && newOverlay) {
-      if (activeBtn && activeBtn !== newBtn) activeBtn.remove();
-      if (activeOverlay && activeOverlay !== newOverlay) activeOverlay.remove();
-      document.body.appendChild(newBtn);
-      document.body.appendChild(newOverlay);
-      activeBtn = newBtn;
-      activeOverlay = newOverlay;
-
-      var cb = activeOverlay.querySelector('#mobile-toc-close');
-      activeBtn.onclick = openDrawer;
-      if (cb) cb.onclick = closeDrawer;
-      activeOverlay.onclick = function (e) { if (e.target === activeOverlay) closeDrawer(); };
-    } else {
-      if (activeBtn) { activeBtn.remove(); activeBtn = null; }
-      if (activeOverlay) { activeOverlay.remove(); activeOverlay = null; }
-      return;
-    }
-
-    var list = activeOverlay.querySelector('#mobile-toc-list');
-    if (list) {
-      list.dataset.built = '';
-      list.innerHTML = '';
-    }
+    activeBtn.onclick = openDrawer;
+    activeOverlay.querySelector('#mobile-toc-close').onclick = closeDrawer;
+    activeOverlay.onclick = function (e) { if (e.target === activeOverlay) closeDrawer(); };
 
     var all = document.querySelectorAll('#post-container h2, #post-container h3');
     if (all.length < 2) {
@@ -325,6 +303,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   syncMobileToc();
 })();
 </script>
+</div>
 
 </Layout>
 
