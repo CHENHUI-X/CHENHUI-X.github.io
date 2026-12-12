@@ -124,7 +124,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
 
 <!-- Swup replaces this container on every visit, including pages without a TOC. -->
 <div id="toc" slot="mobile-toc">
-{isPostsRoute && headings.length > 0 && (
+{isPostsRoute && headings.filter(({ depth }) => depth === 2 || depth === 3).length > 1 && (
   <>
   <!-- 悬浮按钮（无 backdrop-filter，完美适配暗黑模式） -->
   <button id="mobile-toc-btn"
@@ -150,26 +150,17 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
     <!-- 抽屉面板 -->
     <div id="mobile-toc-panel"
       class="absolute right-0 top-0 h-full shadow-2xl"
-      style="width:85vw;max-width:320px;background:var(--surface-elevated);border-left:1px solid var(--border-subtle);transform:translateX(100%);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column"
+      style="width:85vw;max-width:320px;background:var(--card-bg);border-left:1px solid var(--border-subtle);transform:translateX(100%);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column"
     >
       <!-- 头部 -->
-      <div class="flex items-center justify-between px-5 py-4 shrink-0"
-        style="border-bottom:1px solid var(--border-subtle)"
-      >
-        <span class="inline-flex items-center gap-2 font-bold text-base" style="color:var(--primary)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="8" y1="6" x2="21" y2="6" />
-            <line x1="8" y1="12" x2="21" y2="12" />
-            <line x1="8" y1="18" x2="21" y2="18" />
-            <line x1="3" y1="6" x2="3.01" y2="6" />
-            <line x1="3" y1="12" x2="3.01" y2="12" />
-            <line x1="3" y1="18" x2="3.01" y2="18" />
-          </svg>
-          <span>目录</span>
-        </span>
+      <div class="mobile-toc-header flex items-start justify-between gap-2 px-5 py-4 shrink-0">
+        <div class="min-w-0">
+          <h2 class="font-editorial text-xl text-90">文章目录</h2>
+          <p class="mt-1 text-xs leading-relaxed text-[var(--secondary)]">{title}</p>
+        </div>
         <button id="mobile-toc-close"
           type="button"
-          class="w-8 h-8 flex items-center justify-center rounded-lg cursor-pointer select-none text-[var(--text-50)] hover:bg-[var(--btn-plain-bg-hover)] hover:text-[var(--primary)] transition-colors duration-150"
+          class="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg cursor-pointer select-none text-[var(--text-50)] hover:bg-[var(--btn-plain-bg-hover)] hover:text-[var(--primary)] transition-colors duration-150"
           aria-label="关闭目录"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -178,29 +169,12 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
         </button>
       </div>
       <!-- 列表 -->
-      <div id="mobile-toc-list"
-        class="overflow-y-auto px-3 py-2"
+      <nav id="mobile-toc-list" aria-label="文章章节"
+        class="relative overflow-y-auto overscroll-contain px-3 py-2"
         style="flex:1;min-height:0"
-      ></div>
+      ></nav>
     </div>
   </div>
-  </>
-)}
-
-<style>
-.mobile-toc-fab {
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--card-highlight), 0 4px 16px -2px rgba(15, 23, 42, 0.14);
-  color: var(--primary);
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, border-color 180ms ease;
-}
-:global(:root.dark) .mobile-toc-fab {
-  box-shadow: var(--card-highlight), 0 6px 20px rgba(0, 0, 0, 0.44);
-}
-</style>
-
 <script is:inline>
 (function(){'use strict';
   if (window.__mobileTocInited) return;
@@ -208,6 +182,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
 
   var activeBtn = null;
   var activeOverlay = null;
+  var articleHeadings = null;
 
   function buildMobileTocList() {
     if (!activeOverlay) return;
@@ -216,14 +191,12 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
     list.dataset.built = '1';
     list.innerHTML = '';
 
-    var all = document.querySelectorAll('#post-container h2, #post-container h3');
-    all.forEach(function (h) {
+    articleHeadings.forEach(function (h) {
       var id = h.id || h.textContent.trim().toLowerCase().replace(/[^\w\u4e00-\u9fff]+/g, '-');
       if (!h.id) h.id = id;
       var a = document.createElement('a');
       a.href = '#' + id;
-      a.className = 'block py-2.5 px-3 rounded-lg text-sm transition-colors hover:bg-[var(--toc-btn-hover)]';
-      a.style.cssText = 'color:var(--text-75);text-decoration:none;' + (h.tagName === 'H3' ? 'padding-left:1.5rem;' : '');
+      a.className = h.tagName === 'H2' ? 'toc-major' : 'toc-minor';
       a.textContent = (h.textContent || '').replace(/#$/, '').trim();
       a.addEventListener('click', function (e) {
         e.preventDefault();
@@ -257,7 +230,26 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
 
   function openDrawer() {
     if (!activeOverlay) return;
+    if (!articleHeadings) articleHeadings = document.querySelectorAll('#post-container h2, #post-container h3');
+    // Sample the reading position once per open. Headings are in document order.
+    var readingLine = Math.min(window.innerHeight * .25, 144);
+    var lo = 0, hi = articleHeadings.length;
+    while (lo < hi) {
+      var mid = Math.floor((lo + hi) / 2);
+      if (articleHeadings[mid].getBoundingClientRect().top <= readingLine) lo = mid + 1;
+      else hi = mid;
+    }
     buildMobileTocList();
+    var list = activeOverlay.querySelector('#mobile-toc-list');
+    var previous = list.querySelector('[aria-current]');
+    var current = list.children[lo - 1];
+    if (previous && previous !== current) previous.removeAttribute('aria-current');
+    if (current) {
+      current.setAttribute('aria-current', 'location');
+      list.scrollTop = current.offsetTop - list.clientHeight * .4;
+    } else {
+      list.scrollTop = 0;
+    }
     activeOverlay.inert = false;
     activeBtn.setAttribute('aria-expanded', 'true');
     activeOverlay.querySelector('#mobile-toc-close').focus({ preventScroll: true });
@@ -270,18 +262,13 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   function syncMobileToc() {
     activeBtn = document.getElementById('mobile-toc-btn');
     activeOverlay = document.getElementById('mobile-toc-overlay');
+    articleHeadings = null;
     if (!activeBtn || !activeOverlay) return;
 
     activeBtn.onclick = openDrawer;
     activeOverlay.querySelector('#mobile-toc-close').onclick = closeDrawer;
     activeOverlay.onclick = function (e) { if (e.target === activeOverlay) closeDrawer(); };
 
-    var all = document.querySelectorAll('#post-container h2, #post-container h3');
-    if (all.length < 2) {
-      activeBtn.style.display = 'none';
-      return;
-    }
-    activeBtn.style.display = 'flex';
   }
 
   document.addEventListener('keydown', function (e) {
@@ -303,6 +290,76 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   syncMobileToc();
 })();
 </script>
+  </>
+)}
+
+<style>
+.mobile-toc-fab {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-highlight), 0 4px 16px -2px rgba(15, 23, 42, 0.14);
+  color: var(--primary);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, border-color 180ms ease;
+}
+:global(:root.dark) .mobile-toc-fab {
+  box-shadow: var(--card-highlight), 0 6px 20px rgba(0, 0, 0, 0.44);
+}
+.mobile-toc-header {
+  border-bottom: 1px solid var(--line-color);
+  background: linear-gradient(110deg, var(--btn-regular-bg), transparent 80%);
+}
+#mobile-toc-list :global(a) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border-radius: .5rem;
+  color: var(--deep-text);
+  line-height: 1.5;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+#mobile-toc-list :global(.toc-major) {
+  font: 600 1.05rem/1.55 var(--font-editorial);
+}
+#mobile-toc-list :global(.toc-major:not(:first-child)) {
+  margin-top: .45rem;
+  border-top: 1px solid var(--line-divider);
+}
+#mobile-toc-list :global(.toc-minor) {
+  padding-left: 1.5rem;
+  color: var(--secondary);
+  font-size: .9rem;
+}
+#mobile-toc-list :global(.toc-minor)::before {
+  content: "";
+  width: .5rem;
+  flex: none;
+  border-top: 1px solid var(--meta-divider);
+}
+#mobile-toc-list :global(a:active), #mobile-toc-list :global(a:focus-visible) {
+  background: var(--toc-btn-hover);
+}
+#mobile-toc-list :global(a[aria-current]) {
+  color: var(--btn-content);
+  background: var(--toc-btn-active);
+  box-shadow: inset 3px 0 var(--primary);
+}
+#mobile-toc-list :global(a[aria-current])::after {
+  content: "在读";
+  flex: none;
+  margin-left: auto;
+  font: 500 .72rem/1.5 system-ui, sans-serif;
+  border-bottom: 1px solid currentColor;
+}
+@media (hover: hover) {
+  #mobile-toc-list :global(a:hover) { background: var(--toc-btn-hover); }
+}
+</style>
+
 </div>
 
 </Layout>

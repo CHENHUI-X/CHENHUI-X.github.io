@@ -1,27 +1,29 @@
-/* ========== 全局纤细现代滚动条 (Native / Fallback / Code / Tables) ========== */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
+/* Touch WebKit uses native overlay indicators so the page keeps its full viewport. */
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
 
-::-webkit-scrollbar-track {
-    background: transparent;
-}
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
 
-::-webkit-scrollbar-thumb {
-    background: rgba(128, 128, 128, 0.25);
-    border-radius: 9999px;
-    transition: background 0.2s ease;
-}
+    ::-webkit-scrollbar-thumb {
+        background: rgba(128, 128, 128, 0.25);
+        border-radius: 9999px;
+        transition: background 0.2s ease;
+    }
 
-::-webkit-scrollbar-thumb:hover {
-    background: var(--primary, rgba(128, 128, 128, 0.5));
-}
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--primary, rgba(128, 128, 128, 0.5));
+    }
 
-:root.dark ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-}
+    :root.dark ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+    }
 
-:root.dark ::-webkit-scrollbar-thumb:hover {
-    background: var(--primary, rgba(255, 255, 255, 0.45));
+    :root.dark ::-webkit-scrollbar-thumb:hover {
+        background: var(--primary, rgba(255, 255, 255, 0.45));
+    }
 }

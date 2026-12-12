@@ -19,29 +19,19 @@ const len = page.data.length;
 
 const quickEntries = [
 	{
-		title: "LLM 9 步入门路线",
-		badge: "9 步主线",
-		desc: "从分词、自回归到量化、单卡微调与推理加速",
-		href: "/posts/2026-06-03-llm-knowledge-map/",
-		icon: "material-symbols:route-outline",
-	},
-	{
 		title: "大模型显存 · 5 篇系列",
-		badge: "5 篇系列",
 		desc: "显存账本拆解、ZeRO、SFT 与 FlashAttention",
 		href: "/topics/#llm-memory",
 		icon: "material-symbols:memory-rounded",
 	},
 	{
 		title: "应用与工程部署",
-		badge: "工程实践",
 		desc: "Agent 环境配置、量化压缩方案与推荐系统实践",
 		href: "/topics/#applications",
 		icon: "material-symbols:rocket-launch-outline-rounded",
 	},
 	{
 		title: "全部文章主题目录",
-		badge: "全部专题",
 		desc: "按问题检索数学基础、因果推断与全部技术文章",
 		href: "/topics/",
 		icon: "material-symbols:grid-view-outline-rounded",
@@ -51,43 +41,117 @@ const quickEntries = [
 
 <MainGridLayout>
     {page.currentPage === 1 && <section class="card-base p-5 md:p-7 mb-4" aria-label="专题入口">
-        <div class="flex flex-wrap items-end justify-between gap-2 mb-5">
-            <div>
-                <span class="eyebrow eyebrow-accent">Index · 专题入口</span>
-                <h1 class="font-editorial text-xl md:text-2xl text-90 mt-1">按主题进入</h1>
+        <h1 class="font-editorial text-xl md:text-2xl text-90 mb-4">按主题进入</h1>
+        <div class="grid gap-3 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+            <a href="/posts/2026-06-03-llm-knowledge-map/"
+               class="route-cover relative isolate flex flex-col items-start justify-between overflow-hidden rounded-[var(--radius-inner)] p-5 md:p-6">
+                <div class="route-copy relative z-[1]">
+                    <h2 class="font-editorial">LLM 9 步入门路线</h2>
+                    <p class="mt-2">从分词与文本生成，<br />读到量化、微调与推理加速。</p>
+                </div>
+                <span class="route-button relative z-[1] mt-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-semibold">
+                    查看路线
+                    <Icon name="material-symbols:arrow-forward-rounded" class="route-arrow" aria-hidden="true" />
+                </span>
+                <span class="route-matrix" aria-hidden="true"><i></i><i></i><i></i></span>
+            </a>
+            <div class="grid">
+                {quickEntries.map((item) => (
+                    <a href={item.href} class="topic-row relative flex items-center gap-3 rounded-[var(--radius-inner)] px-3 py-3">
+                        <span class="topic-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+                            <Icon name={item.icon} class="text-lg" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0 grow">
+                            <h2 class="font-editorial text-base text-90">{item.title}</h2>
+                            <p class="mt-1 text-xs leading-relaxed text-[var(--secondary)]">{item.desc}</p>
+                        </div>
+                        <Icon name="material-symbols:chevron-right-rounded" class="topic-arrow shrink-0 text-xl" aria-hidden="true" />
+                    </a>
+                ))}
             </div>
-            <span class="text-[0.72rem] text-black/50 dark:text-white/50 post-meta-mono">按主题检索 · 下方按时间排列</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {quickEntries.map((item, i) => (
-                <a
-                    href={item.href}
-                    class="group flex items-start gap-3.5 p-3.5 rounded-[var(--radius-inner)] border border-[var(--border-subtle)] bg-black/[0.015] dark:bg-white/[0.025] hover:bg-[var(--btn-plain-bg-hover)] hover:border-[var(--primary)]/35 transition-[transform,background-color,border-color,box-shadow] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 active:scale-[0.99]"
-                >
-                    <div class="flex flex-col items-center gap-1.5 shrink-0">
-                        <span class="post-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-                        <div class="w-9 h-9 rounded-lg bg-[var(--btn-regular-bg)] text-[var(--primary)] flex items-center justify-center transition-colors duration-200 group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)]">
-                            <Icon name={item.icon} class="text-lg" />
-                        </div>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-editorial text-sm md:text-[1rem] text-90 group-hover:text-[var(--primary)] transition-colors truncate">
-                                {item.title}
-                            </span>
-                            <span class="text-[0.68rem] font-semibold px-2 py-0.5 rounded-full bg-[var(--btn-regular-bg)] border border-[var(--border-subtle)] text-[var(--primary)] shrink-0">
-                                {item.badge}
-                            </span>
-                        </div>
-                        <p class="text-xs text-black/55 dark:text-white/55 mt-1 line-clamp-1 leading-relaxed">
-                            {item.desc}
-                        </p>
-                    </div>
-                    <Icon name="material-symbols:chevron-right-rounded" class="text-lg text-black/25 dark:text-white/25 group-hover:text-[var(--primary)] group-hover:translate-x-0.5 transition-[transform,color] duration-200 self-center shrink-0" />
-                </a>
-            ))}
         </div>
     </section>}
     <PostPage page={page}></PostPage>
     <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${Math.min(len, 6) * 40}ms)`}></Pagination>
+    <Fragment slot="head">
+    {page.currentPage === 1 && <style is:inline>
+    .route-cover {
+        --cover-base: oklch(0.29 0.042 var(--hue));
+        --cover-lit: oklch(0.39 0.076 var(--hue));
+        --matrix-ink: oklch(0.72 0.105 var(--hue));
+        min-height: 10.5rem;
+        color: #fffaf2;
+        background: linear-gradient(112deg, var(--cover-base) 27%, var(--cover-lit));
+        border: 1px solid color-mix(in oklab, var(--matrix-ink) 35%, var(--cover-base));
+    }
+    .dark .route-cover {
+        --cover-base: oklch(0.285 0.045 var(--hue));
+        --cover-lit: oklch(0.405 0.08 var(--hue));
+        --matrix-ink: oklch(0.77 0.095 var(--hue));
+    }
+    .route-copy { max-width: 72%; }
+    .route-copy h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); line-height: 1.2; text-wrap: balance; }
+    .route-copy p { max-width: 17em; color: #f1ddce; font-size: 0.875rem; line-height: 1.65; }
+    .route-button { background: #fff4e5; color: var(--cover-base); font-size: 0.875rem; }
+    .route-arrow { font-size: 1.1em; }
+    .route-matrix {
+        position: absolute;
+        right: 1.4rem;
+        bottom: 25%;
+        width: clamp(4.2rem, 7.2vw, 6.3rem);
+        aspect-ratio: 1;
+        transform: rotate(-32deg) skew(19deg, 7deg) scaleY(.76);
+        pointer-events: none;
+    }
+    .route-matrix i {
+        position: absolute;
+        inset: 0;
+        border: 1px solid var(--matrix-ink);
+        background-color: var(--cover-lit);
+        background-image: linear-gradient(to right, transparent calc(100% - 1px), var(--matrix-ink) 0),
+            linear-gradient(to bottom, transparent calc(100% - 1px), var(--matrix-ink) 0);
+        background-size: calc(100% / 3) calc(100% / 3);
+        transition: transform 320ms var(--ease-editorial);
+    }
+    .route-matrix i:first-child { transform: translate(-20%, 28%); }
+    .route-matrix i:nth-child(2) { transform: translate(-10%, 14%); }
+    .route-matrix i:last-child::after {
+        content: "";
+        display: block;
+        width: calc(100% / 3);
+        height: calc(100% / 3);
+        background: var(--matrix-ink);
+    }
+    .route-cover, .topic-row, .topic-icon, .topic-arrow, .route-arrow {
+        transition: transform 220ms var(--ease-editorial), background-color 180ms ease, color 180ms ease;
+    }
+    .topic-row + .topic-row::before {
+        content: "";
+        position: absolute;
+        inset: 0 .75rem auto;
+        border-top: 1px solid var(--line-divider);
+    }
+    .topic-icon { color: var(--btn-content); background: var(--btn-regular-bg); }
+    .topic-arrow { color: var(--secondary); }
+    .topic-row:focus-visible, .route-cover:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    @media (hover: hover) {
+        .topic-row:hover, .route-cover:hover { transform: translateY(-2px); }
+        .topic-row:hover { background: var(--btn-plain-bg-hover); }
+        .topic-row:hover h2, .topic-row:hover .topic-arrow { color: var(--primary); }
+        .topic-row:hover .topic-icon { background: var(--primary); color: var(--on-primary); }
+        .topic-row:hover .topic-arrow, .route-cover:hover .route-arrow { transform: translateX(3px); }
+        .route-cover:hover .route-matrix i:first-child { transform: translate(-28%, 40%); }
+        .route-cover:hover .route-matrix i:last-child { transform: translate(6%, -9%); }
+    }
+    .topic-row:active, .route-cover:active { transform: scale(.985); }
+    .route-cover:is(:active, :focus-visible) .route-matrix i:first-child { transform: translate(-28%, 40%); }
+    .route-cover:is(:active, :focus-visible) .route-matrix i:last-child { transform: translate(6%, -9%); }
+    .route-cover:is(:active, :focus-visible) .route-arrow { transform: translateX(3px); }
+    @media (prefers-reduced-motion: reduce) {
+        .route-cover, .topic-row, .topic-icon, .topic-arrow, .route-arrow, .route-matrix i { transition: none; }
+        .route-cover:is(:hover, :active, :focus-visible) .route-matrix i:first-child { transform: translate(-20%, 28%); }
+        .route-cover:is(:hover, :active, :focus-visible) .route-matrix i:last-child { transform: none; }
+    }
+</style>}
+    </Fragment>
 </MainGridLayout>
