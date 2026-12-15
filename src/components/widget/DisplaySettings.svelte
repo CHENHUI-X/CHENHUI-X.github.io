@@ -4,6 +4,7 @@ import { i18n } from "@i18n/translation";
 import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
 
 let hue = getHue();
+let hueFrame = 0;
 const defaultHue = getDefaultHue();
 const presets = [
 	{ name: "玫瑰", value: 345 },
@@ -17,9 +18,16 @@ function resetHue() {
 	hue = getDefaultHue();
 }
 
-$: if (hue || hue === 0) {
-	setHue(hue);
+// A high-rate drag can deliver several values before the next paint.
+function scheduleHue() {
+	if (hueFrame) return;
+	hueFrame = requestAnimationFrame(() => {
+		hueFrame = 0;
+		setHue(hue);
+	});
 }
+
+$: if (Number.isFinite(hue)) scheduleHue();
 </script>
 
 <div id="display-setting" class="float-panel float-panel-closed absolute w-80 max-w-[calc(100vw-2rem)] right-4 px-4 py-4">
