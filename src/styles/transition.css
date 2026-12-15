@@ -31,6 +31,20 @@ html.is-rendering .transition-swup-fade {
 	transition: none !important;
 }
 
+/* Swup installs the new DOM while its container is transparent. Lay out
+   the article header first, then the text with the incoming styles applied.
+   Hash navigation needs the target's real position immediately. */
+html.is-animating:not(.is-leaving) #post-container .custom-md:not(:has(:target)),
+html.is-animating:not(.is-leaving) #toc-left-scroll {
+	content-visibility: hidden;
+	contain-intrinsic-block-size: auto 100vh;
+}
+
+.custom-md > section.is-typesetting > :nth-child(n + 5) {
+	content-visibility: hidden;
+	contain-intrinsic-block-size: auto 180px;
+}
+
 /* 左栏（sidebar / TOC）微错峰 45ms，保持紧凑呼吸感 */
 html:not(.is-changing):not(.is-rendering) #toc-left-wrapper > [class*="transition-swup"],
 html:not(.is-changing):not(.is-rendering) #toc-left-wrapper > * > .transition-swup-fade,

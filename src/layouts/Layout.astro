@@ -195,7 +195,7 @@ const canonicalUrl = Astro.site
 		))}
 
 		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
+		<script is:inline data-swup-ignore-script define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
 			// Load the theme from local storage
 			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
 			switch (theme) {
@@ -329,7 +329,7 @@ const canonicalUrl = Astro.site
 		</div>
 
 		<slot name="mobile-toc" />
-		<script is:inline async src="/js/bg-anim.js"></script>
+		<script is:inline data-swup-ignore-script async src="/js/bg-anim.js"></script>
 		</body>
 	</html>
 
@@ -570,9 +570,6 @@ const canonicalUrl = Astro.site
 		})
 	*/
 		window.swup.hooks.on('link:click', () => {
-			// Remove the delay for the first time page load
-			document.documentElement.style.setProperty('--content-delay', '0ms')
-
 			// prevent elements from overlapping the navbar
 			if (!bannerEnabled) {
 				return
@@ -611,6 +608,15 @@ const canonicalUrl = Astro.site
 			} else {
 				bodyElement!.classList.remove('lg:is-home');
 			}
+		});
+		// On long math introductions, typeset the first paragraphs separately
+		// from the rest of the chapter during the existing fade-in.
+		window.swup.hooks.on('animation:in:start', () => {
+			if (location.hash) return;
+			const intro = document.querySelector('#post-container .custom-md > section:first-of-type');
+			if (!intro || intro.childElementCount < 6 || !intro.querySelector('.katex')) return;
+			intro.classList.add('is-typesetting');
+			requestAnimationFrame(() => intro.classList.remove('is-typesetting'));
 		});
 		window.swup.hooks.on('page:view', () => {
 			// 仅在多卡片列表页执行瀑布流错落；单篇长文章仅走外层 #swup-container 统一淡入，避免巨型 DOM 重复合成
