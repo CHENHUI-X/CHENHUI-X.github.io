@@ -328,6 +328,22 @@ const canonicalUrl = Astro.site
 	</head>
 	<body class="min-h-screen relative" class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner}]}
 	>
+		{isHomePage && (
+			<script is:inline>
+				if (location.hash === "#from-portal") {
+					history.replaceState(history.state, "", location.pathname + location.search);
+					if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+						const lens = document.createElement("div");
+						lens.style.cssText = "position:fixed;inset:50%;z-index:2147483647;pointer-events:none;border-radius:50%;box-shadow:0 0 36px 8px #86edff,0 0 0 120vmax #cefbff";
+						document.body.append(lens);
+						lens.animate([
+							{ inset: "50%", opacity: 1 },
+							{ inset: "-25%", opacity: 0 },
+						], { duration: 560, easing: "cubic-bezier(.5,0,.25,1)" }).onfinish = () => lens.remove();
+					}
+				}
+			</script>
+		)}
 		<!-- 顶部流动阅读进度条、晶体扉页开屏 & 右下角快捷悬浮按钮 -->
 		<div id="reading-progress-bar" aria-hidden="true"></div>
 		<EntranceGate></EntranceGate>
