@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="795" viewBox="0 0 720 795" role="img" aria-labelledby="title desc">
+  <title id="title">Top-P 如何在相同阈值下筛选出不同数量的候选？</title>
+  <desc id="desc">阈值为 0.92。前文为 The 时，前 9 个候选的累计概率为 0.94。前文为 The car 时，前 3 个候选的累计概率为 0.97。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="795" rx="0" fill="#faf9f5"/>
+    <rect x="29" y="28" width="6" height="27" rx="3" fill="#09685f"/>
+    <text x="49" y="52" text-anchor="start" font-size="29" font-weight="700" fill="#192f43">Top-P 如何在相同阈值下筛选出不同数量的候选？</text>
+    <text x="30" y="100" text-anchor="start" font-size="23" font-weight="500" fill="#192f43">按概率从高到低累加，累计概率首次达到或超过 0.92 时停止。</text>
+    <text x="30" y="149" text-anchor="start" font-size="28" font-weight="700" fill="#255999">前文为 The</text>
+    <text x="690" y="149" text-anchor="end" font-size="28" font-weight="700" fill="#09685f">前文为 The car</text>
+    <text x="360" y="149" text-anchor="middle" font-size="23" font-weight="600" fill="#466074">排名</text>
+    <rect x="30" y="169" width="280" height="387" rx="8" fill="#e0ecfb"/>
+    <rect x="30" y="561" width="280" height="38" rx="8" fill="#e5ebec"/>
+    <text x="360" y="199" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">1</text>
+    <text x="52" y="199" text-anchor="start" font-size="26" font-weight="650" fill="#255999">nice</text>
+    <text x="360" y="242" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">2</text>
+    <path d="M40 212h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="242" text-anchor="start" font-size="26" font-weight="650" fill="#255999">dog</text>
+    <text x="360" y="285" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">3</text>
+    <path d="M40 255h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="285" text-anchor="start" font-size="26" font-weight="650" fill="#255999">car</text>
+    <text x="360" y="328" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">4</text>
+    <path d="M40 298h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="328" text-anchor="start" font-size="26" font-weight="650" fill="#255999">woman</text>
+    <text x="360" y="371" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">5</text>
+    <path d="M40 341h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="371" text-anchor="start" font-size="26" font-weight="650" fill="#255999">guy</text>
+    <text x="360" y="414" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">6</text>
+    <path d="M40 384h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="414" text-anchor="start" font-size="26" font-weight="650" fill="#255999">man</text>
+    <text x="360" y="457" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">7</text>
+    <path d="M40 427h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="457" text-anchor="start" font-size="26" font-weight="650" fill="#255999">people</text>
+    <text x="360" y="500" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">8</text>
+    <path d="M40 470h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="500" text-anchor="start" font-size="26" font-weight="650" fill="#255999">big</text>
+    <text x="360" y="543" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">9</text>
+    <path d="M40 513h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="52" y="543" text-anchor="start" font-size="26" font-weight="650" fill="#255999">house</text>
+    <rect x="144" y="517" width="157" height="35" rx="6" fill="#255999"/>
+    <text x="222" y="542" text-anchor="middle" font-size="23" font-weight="650" fill="white">累计 0.94</text>
+    <text x="360" y="586" text-anchor="start" font-size="24" font-weight="middle" fill="#466074">10</text>
+    <text x="52" y="586" text-anchor="start" font-size="26" font-weight="500" fill="#466074">cat</text>
+    <path d="M30 556h280" stroke="#255999" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="170" y="644" text-anchor="middle" font-size="26" font-weight="700" fill="#255999">保留前 9 个候选</text>
+    <text x="170" y="686" text-anchor="middle" font-size="24" font-weight="550" fill="#192f43">采样概率 = 原概率 ÷ 0.94</text>
+    <rect x="410" y="169" width="280" height="129" rx="8" fill="#d6f0e7"/>
+    <rect x="410" y="303" width="280" height="296" rx="8" fill="#e5ebec"/>
+    <text x="432" y="199" text-anchor="start" font-size="26" font-weight="650" fill="#09685f">drives</text>
+    <path d="M420 212h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="242" text-anchor="start" font-size="26" font-weight="650" fill="#09685f">is</text>
+    <path d="M420 255h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="285" text-anchor="start" font-size="26" font-weight="650" fill="#09685f">turns</text>
+    <rect x="524" y="259" width="157" height="35" rx="6" fill="#09685f"/>
+    <text x="602" y="284" text-anchor="middle" font-size="23" font-weight="650" fill="white">累计 0.97</text>
+    <text x="432" y="328" text-anchor="start" font-size="26" font-weight="500" fill="#466074">stops</text>
+    <path d="M420 341h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="371" text-anchor="start" font-size="26" font-weight="500" fill="#466074">down</text>
+    <path d="M420 384h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="414" text-anchor="start" font-size="26" font-weight="500" fill="#466074">a</text>
+    <path d="M420 427h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="457" text-anchor="start" font-size="26" font-weight="500" fill="#466074">not</text>
+    <path d="M420 470h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="500" text-anchor="start" font-size="26" font-weight="500" fill="#466074">the</text>
+    <path d="M420 513h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="543" text-anchor="start" font-size="26" font-weight="500" fill="#466074">small</text>
+    <path d="M420 556h260" stroke="#faf9f5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="432" y="586" text-anchor="start" font-size="26" font-weight="500" fill="#466074">told</text>
+    <path d="M410 298h280" stroke="#09685f" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="550" y="644" text-anchor="middle" font-size="26" font-weight="700" fill="#09685f">保留前 3 个候选</text>
+    <text x="550" y="686" text-anchor="middle" font-size="24" font-weight="550" fill="#192f43">采样概率 = 原概率 ÷ 0.97</text>
+    <path d="M30 710H690" stroke="#c3d2d6" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="754" text-anchor="start" font-size="23" font-weight="500" fill="#466074">灰色区域中的候选不参与采样，其余候选按上式重新归一化。</text>
+  </g>
+</svg>

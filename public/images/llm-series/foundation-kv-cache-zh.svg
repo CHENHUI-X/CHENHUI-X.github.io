@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="821" viewBox="0 0 720 821" role="img" aria-labelledby="title desc">
+  <title id="title">解码时，模型如何更新并读取 KV Cache？</title>
+  <desc id="desc">以一个请求中的单个注意力头为例，处理 will 时复用前 7 个位置的 K 和 V，并在位置 7 追加新的 K 和 V。模型使用 8 个位置的信息预测 be。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="821" rx="0" fill="#faf9f5"/>
+    <rect x="29" y="28" width="6" height="27" rx="3" fill="#09685f"/>
+    <text x="49" y="52" text-anchor="start" font-size="29" font-weight="700" fill="#192f43">解码时，模型如何更新并读取 KV Cache？</text>
+    <text x="30" y="102" text-anchor="start" font-size="25" font-weight="500" fill="#466074">以单个注意力头为例，头维度为 dₕ，当前输入为 will。</text>
+    <text x="30" y="160" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">①  将当前位置的 K 和 V 追加到缓存中</text>
+    <text x="338" y="211" text-anchor="middle" font-size="24" font-weight="650" fill="#255999">复用前 7 个位置的缓存</text>
+    <text x="651" y="211" text-anchor="middle" font-size="24" font-weight="650" fill="#a7401f">新增</text>
+    <path d="M85 241V226H606V241" stroke="#255999" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M616 241V226H687V241" stroke="#a7401f" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="51" y="331" text-anchor="middle" font-size="27" font-weight="700" fill="#192f43">K</text>
+    <text x="51" y="385" text-anchor="middle" font-size="27" font-weight="700" fill="#192f43">V</text>
+    <text x="119" y="276" text-anchor="middle" font-size="23" font-weight="650" fill="#192f43">&lt;bos&gt;</text>
+    <rect x="83" y="294" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="118.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">K₀</text>
+    <rect x="83" y="348" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="118.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">V₀</text>
+    <text x="195" y="276" text-anchor="middle" font-size="26" font-weight="650" fill="#192f43">I</text>
+    <rect x="159" y="294" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="194.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">K₁</text>
+    <rect x="159" y="348" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="194.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">V₁</text>
+    <text x="271" y="276" text-anchor="middle" font-size="26" font-weight="650" fill="#192f43">am</text>
+    <rect x="235" y="294" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="270.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">K₂</text>
+    <rect x="235" y="348" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="270.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">V₂</text>
+    <text x="347" y="276" text-anchor="middle" font-size="26" font-weight="650" fill="#192f43">sure</text>
+    <rect x="311" y="294" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="346.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">K₃</text>
+    <rect x="311" y="348" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="346.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">V₃</text>
+    <text x="423" y="276" text-anchor="middle" font-size="26" font-weight="650" fill="#192f43">this</text>
+    <rect x="387" y="294" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="422.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">K₄</text>
+    <rect x="387" y="348" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="422.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">V₄</text>
+    <text x="499" y="276" text-anchor="middle" font-size="26" font-weight="650" fill="#192f43">pro</text>
+    <rect x="463" y="294" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="498.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">K₅</text>
+    <rect x="463" y="348" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="498.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">V₅</text>
+    <text x="575" y="276" text-anchor="middle" font-size="26" font-weight="650" fill="#192f43">ject</text>
+    <rect x="539" y="294" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="574.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">K₆</text>
+    <rect x="539" y="348" width="71" height="48" rx="7" fill="#e0ecfb"/>
+    <text x="574.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">V₆</text>
+    <text x="651" y="276" text-anchor="middle" font-size="26" font-weight="650" fill="#a7401f">will</text>
+    <rect x="615" y="294" width="71" height="48" rx="7" fill="#ffe4cf"/>
+    <text x="650.5" y="327" text-anchor="middle" font-size="27" font-weight="650" fill="#a7401f">K₇</text>
+    <rect x="615" y="348" width="71" height="48" rx="7" fill="#ffe4cf"/>
+    <text x="650.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#a7401f">V₇</text>
+    <text x="30" y="450" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">②  用 will 的 Query 计算 8 个位置的注意力权重</text>
+    <rect x="30" y="480" width="660" height="158" rx="8" fill="#d6f0e7"/>
+    <text x="360" y="529" text-anchor="middle" font-size="32" font-weight="650" fill="#09685f">α = softmax(Q Kᵀ / √dₕ)</text>
+    <text x="360" y="577" text-anchor="middle" font-size="24" font-weight="600" fill="#09685f">Q 的形状为 [1, 1, dₕ]，K 和 V 的形状均为 [1, 8, dₕ]。</text>
+    <text x="360" y="614" text-anchor="middle" font-size="22" font-weight="550" fill="#09685f">将 8 个权重分别乘以对应的 V 并求和，得到注意力输出 αV。</text>
+    <text x="30" y="696" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">③  模型根据当前位置的输出预测下一个 token</text>
+    <rect x="30" y="720" width="114" height="64" rx="8" fill="#ffe4cf"/>
+    <text x="87" y="762" text-anchor="middle" font-size="29" font-weight="700" fill="#a7401f">will</text>
+    <path d="M158 752H224L214 744M224 752L214 760" stroke="#466074" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="238" y="720" width="114" height="64" rx="8" fill="#d6f0e7"/>
+    <text x="295" y="762" text-anchor="middle" font-size="29" font-weight="700" fill="#09685f">be</text>
+    <text x="378" y="744" text-anchor="start" font-size="23" font-weight="500" fill="#192f43">下一轮输入 be 时，模型才会</text>
+    <text x="378" y="782" text-anchor="start" font-size="23" font-weight="500" fill="#192f43">计算并缓存它的 K 和 V。</text>
+  </g>
+</svg>

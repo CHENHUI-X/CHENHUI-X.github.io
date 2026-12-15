@@ -1,7 +1,7 @@
 ---
-title: 用 PyTorch 写一个 Transformer 文本生成器
+title: 用 PyTorch 实现基于 Transformer Decoder 的字符级文本生成器
 published: 2024-04-13
-description: 用 Python 和 PyTorch 实现字符级文本生成器，介绍训练样本、因果掩码、Padding 处理、位置嵌入，以及训练和自回归生成代码。
+description: 从字符序列构造训练样本，用 PyTorch 实现多头自注意力和因果掩码，逐步说明填充位置如何影响标签对齐、交叉熵损失与自回归生成。
 category: Deep Learning
 tags:
 - deep learning
@@ -14,45 +14,53 @@ draft: false
 
 <span id="0-字符级文本生成器的实现目标"></span>
 
-## 0. 这个生成器要做什么
+<span id="0-这个生成器要做什么"></span>
 
-给模型看 `cats rule the world`，再输入 `cat`，它是怎么学会接一个 `s` 的？训练时整句话明明都摆在眼前，怎么防止它偷看答案？
+## 0. 字符级语言模型的预测目标
 
-我们用 PyTorch 写一个字符级生成器，拿十几句英文做训练。模型采用 decoder-only 架构，每层用因果自注意力读前文，再用前馈网络处理各个位置的特征。
+以 `cats rule the world` 这句话为例，字符级语言模型需要根据 `c` 预测 `a`，根据 `ca` 预测 `t`，再根据 `cat` 预测 `s`。训练时，我们希望在一次前向计算中完成这些预测，同时保证每个位置只能利用截至当前位置的输入。否则，模型预测 `t` 时就能直接从输入的下一个位置读到 `t`。
+
+本文用 PyTorch 实现一个小型的 Transformer 文本生成器。模型采用 decoder-only 架构，每层通过因果自注意力汇总当前字符及其前文的信息，再由前馈网络更新各个位置的特征。我们将用 13 句英文构造训练样本，结合具体的输入和标签，说明如何在并行训练中实现上述限制。
 
 :::note
-读代码时先记住一个形状。`(B, T, d)` 是一个三维数组，一批有 `B` 条文本，每条有 `T` 个位置，每个位置存 `d` 个数。这里一个普通字符就是一个 token，其他切分方式见[文字如何变成 token](/posts/2026-05-16-llm-tokenization-guide/)。
+下文用 `(B, T, d)` 表示一批文本的特征张量。`B` 是批次中的序列数，`T` 是每条序列补齐后的长度，`d` 是每个位置的特征维度。本文将每个普通字符视为一个 token，其他切分方式见[文字如何变成 token](/posts/2026-05-16-llm-tokenization-guide/)。
 :::
 
 <span id="1-准备先看完整流程"></span>
 
 <span id="1-数据模型训练与生成流程"></span>
 
-## 1. 从训练数据到生成文本
+<span id="1-从训练数据到生成文本"></span>
 
-- 数据：把文字转成 token ID，用每个位置后面的字符做标签
-- 模型：token embedding + 位置信息 → 多层 Decoder → 词表中各个候选的 logits
-- 训练：每个有效位置预测下一个 token，PAD 位置不计入 loss
-- 生成：选出一个新 token，接到输入末尾，再预测下一步
+## 1. 从训练样本到自回归生成的完整流程
 
-这里容易混淆两个数字。模型用 64 个数描述一个位置的特征，这组数叫隐藏向量。输出层再把它转换成 41 个分数，每个分数对应词表中的一个候选。这 41 个分数就是 logits。
+1. **构造样本**。分词器将字符序列转换成 token ID 序列。构造训练样本时，每个位置的标签取下一个字符的 ID。
+2. **计算预测分数**。模型将字符嵌入与位置嵌入相加，经过多层 Decoder 后，由输出层计算词表中每个候选的分数（logit）。
+3. **更新参数**。训练时，根据有效位置的预测分数和目标标签计算交叉熵损失，再通过反向传播和优化器更新模型参数。
+4. **生成文本**。给定提示词，模型根据最后一个有效位置的分数选出下一个 token。程序将它追加到输入序列末尾，作为下一轮预测的上下文。
 
-训练时，模型可以一口气算出 `c`、`ca`、`cat` 各自的下一个字符。因果掩码（causal mask）挡住每个位置右边的输入，让预测 `s` 的位置最多看到 `cat`。真正续写时，我们得等模型选出 `s`，才能把 `cats` 送进去预测下一个字符。
+模型的隐藏维度和词表大小分别决定了输出层的输入、输出维度。在本文的实现中，Decoder 为每个位置生成一个 64 维的隐藏向量。由于词表中有 41 个候选，输出层需要将这个向量映射为 41 个分数。
+
+训练与生成的关键区别在于，训练样本已经包含完整的字符序列。以 `cat` 为输入时，模型借助因果掩码（causal mask），可以并行计算前缀 `c`、`ca` 和 `cat` 对应的预测结果。生成时，后续字符尚未确定，只有在本轮选出 `s` 后，下一轮才能以 `cats` 为前缀继续预测。这种将生成结果作为后续输入的方式称为自回归生成。
 
 <span id="2-数据构造"></span>
 
-## 2. 准备训练数据
+<span id="2-准备训练数据"></span>
 
-### 2.1 字符、token ID 和 embedding
+## 2. 字符编码与训练样本的构造
 
-先给每个字符编个号。比如把 `cat` 变成 `[13, 11, 30]`，模型就能用这三个编号去查表。
+<span id="21-字符token-id-和-embedding"></span>
 
-本文使用字符级 tokenizer。词表包含 26 个小写英文字母、10 个数字、空格、逗号、句号，再加两个特殊 token：
+### 2.1 从字符编号到可学习的嵌入向量
 
-- `<pad>`：把短序列补到指定长度，训练时跳过补齐的位置
-- `<bos>`：表示序列开始，让空提示词也有一个有效位置来预测首字符
+字符编码分为两步。分词器先为每个字符分配一个整数编号，模型再根据编号查找对应的嵌入向量。例如，`cat` 的编码是 `[13, 11, 30]`，这三个编号分别对应嵌入表中的三行。
 
-词表一共有 **26 + 10 + 3 + 2 = 41** 项。按下面的顺序从 0 编号，PAD 是 0，`a` 是 11，`c` 是 13，空格是 39，BOS 是 40。添加 BOS 时，直接把 `bos_id` 放在序列开头就行。
+本文使用的字符级分词器支持 26 个小写英文字母、10 个数字，以及空格、逗号和句号。除此之外，词表中还包含两个特殊 token。
+
+- `<pad>` 用于将长度不足的序列补齐到指定长度，补齐的位置不参与损失计算。
+- `<bos>` 标记序列的起点。即使提示词为空，模型也能根据这个标记预测第一个字符。
+
+因此，词表大小为 **26 + 10 + 3 + 2 = 41**。按下列代码中的顺序从 0 开始编号，PAD、`a`、`c`、空格和 BOS 的 ID 分别是 0、11、13、39 和 40。构造输入时，我们通过 `bos_id` 引用起始标记。
 
 ```python
 class Tokenizer:
@@ -84,21 +92,23 @@ class Tokenizer:
         return len(self.dictionary)
 ```
 
-编号只管查表。比如 `a` 的 ID 是 11，模型就从 embedding 表里取出第 11 行（从 0 算起）。假设一行只有三个数，取出来的向量可能是 `[0.2, -0.1, 0.7]`。训练会逐步更新表里的数。后面我们把每一行的宽度 $d_{\text{model}}$ 设成 64。
+字符的 ID 决定了模型从嵌入表（embedding）中读取哪一行，而这行向量的具体取值由训练决定。例如，字符 `a` 对应索引 11。假设每个字符用三维向量表示，索引 11 处的向量可能是 `[0.2, -0.1, 0.7]`。后面的模型将向量维度 $d_{\text{model}}$ 设为 64，嵌入表的形状也就相应地变为 $41\times64$。
 
-### 2.2 输入和标签错开一位
+<span id="22-输入和标签错开一位"></span>
 
-语料由下面这些简单句子组成。它们用句号和空格连接成一个连续文本，因此模型也会学习句子之间的连接。这里不加入 EOS，生成长度稍后由程序限制。
+### 2.2 利用滑动窗口构造输入序列和下一字符标签
 
-假设输入长度 $L=3$，从 `cats` 中可以构造 `cat → ats`。这意味着：
+我们用句号和空格将 13 句英文连接成一段连续的文本。这样，模型除了学习句子内部的字符组合，也会学习句号、空格与下一句首字符之间的关系。本例没有在句末插入结束符 EOS，生成阶段由程序限制输出长度。
 
-- 看到 `c`，预测 `a`
-- 看到 `ca`，预测 `t`
-- 看到 `cat`，预测 `s`
+设输入长度为 $L=3$。对于连续的四个字符 `cats`，取前三个字符 `cat` 作为输入，取后三个字符 `ats` 作为标签。由于标签相对输入向后错开一位，三个位置分别对应以下预测任务。
 
-三个位置都能提供训练信号。比如只训练最后一个位置，模型在这个窗口里就只学到了 `cat → s`。
+- 第一个位置以 `c` 为前缀，目标字符是 `a`。
+- 第二个位置以 `ca` 为前缀，目标字符是 `t`。
+- 第三个位置以 `cat` 为前缀，目标字符是 `s`。
 
-为了从 BOS 开始学习，在语料前放 **$L-1$ 个 PAD + 1 个 BOS**，然后取所有长度为 $L+1$ 的窗口。每个窗口的前 $L$ 个 token 是输入，后 $L$ 个是原始标签。
+如果只对最后一个位置计算损失，这个窗口就只能提供 `cat → s` 这一条训练信号。对三个位置分别计算损失，模型还可以利用前两个较短的前缀学习预测。
+
+为了让模型也能学习如何预测语料的第一个字符，我们在语料开头依次添加 **$L-1$ 个 PAD 和 1 个 BOS**，再以步长 1 滑动长度为 $L+1$ 的窗口。每个窗口的前 $L$ 个 token 构成输入，后 $L$ 个 token 构成原始标签。
 
 ```python
 def tokenize_and_pad_training_data(max_sequence_length, tokenizer, training_data):
@@ -154,15 +164,17 @@ sequences = create_training_sequences(max_sequence_length, stream)
 input_rows, label_rows = split_inputs_and_labels(sequences, tokenizer.pad_id)
 ```
 
-从长度为 $N$ 的序列里取 $L+1$ 个连续 token，最后一个起点是 $N-L-1$。算上从 0 开始的第一组，共有 $\max(0,N-L)$ 个窗口。上面的语料有 301 个字符，前面又补了 19 个 PAD 和 1 个 BOS，所以能取出 $321-20=301$ 个窗口。
+对于长度为 $N$ 的序列，长度为 $L+1$ 的窗口最晚可以从索引 $N-L-1$ 开始。由于起始索引从 0 开始计数，合法窗口的数量为 $\max(0,N-L)$。上述语料共有 301 个字符，添加 19 个 PAD 和 1 个 BOS 后，总长度为 321。取 $L=20$，最终得到 $321-20=301$ 个训练窗口。
 
 <span id="23-把第一组和最后一组摊开看"></span>
 
 <span id="23-滑动窗口与标签对齐示例"></span>
 
-### 2.3 用 cats 检查每个位置的输入和标签
+<span id="23-用-cats-检查每个位置的输入和标签"></span>
 
-用更短的 `cats` 和 $L=3$ 展示完整过程。符号 `PAD`、`BOS` 在表中各代表一个 token：
+### 2.3 以 cats 为例说明填充位置与训练标签的对齐
+
+将语料缩短为 `cats`，并取 $L=3$，可以得到下表中的四个窗口。表中的 `PAD` 和 `BOS` 各占一个 token。
 
 | 滑动窗口 | 输入 `x` | 原始标签 | 实际训练标签 `y` |
 | --- | --- | --- | --- |
@@ -171,40 +183,44 @@ input_rows, label_rows = split_inputs_and_labels(sequences, tokenizer.pad_id)
 | `BOS c a t` | `BOS c a` | `c a t` | `c a t` |
 | `c a t s` | `c a t` | `a t s` | `a t s` |
 
-重点看第一行输入的第二个位置。它是 PAD，往后挪一位却正好对着 BOS。要是直接用原始标签，模型就得学着从一个填充符预测开头标记。所以只要输入是 PAD，就把对应标签也改成 PAD，稍后用 `ignore_index` 跳过。第一行最后只剩下 `BOS → c` 这一项。
+第一行的第二个输入是 PAD，对应的原始标签却是 BOS。如果直接使用原始标签，模型就会收到一项额外的训练任务，即根据填充符预测序列起点。为避免这种情况，`split_inputs_and_labels` 将所有 PAD 输入对应的标签改为 PAD，后续再通过 `ignore_index` 忽略这些位置。因此，第一行只有 `BOS → c` 参与损失计算。
 
-右侧 padding 也遵守同样原则。例如输入 `BOS c a PAD PAD` 可以配标签 `c a t PAD PAD`。padding 的方向可以不同，但输入、标签和有效位置必须始终对齐。
+同样的规则也适用于右侧填充。例如，输入 `BOS c a PAD PAD` 对应的标签可以是 `c a t PAD PAD`。只要输入与标签在同一侧补齐，三个有效位置的预测目标就保持不变。
 
 <span id="3-mask-attention"></span>
 
-## 3. 带掩码的自注意力
+<span id="3-带掩码的自注意力"></span>
+
+## 3. 多头自注意力与 Decoder 的实现
 
 <span id="31-先把-qkv-和维度讲清楚"></span>
 
 <span id="31-qkv-的计算与张量维度"></span>
 
-### 3.1 怎样算出 Q、K、V，它们有多大
+<span id="31-怎样算出-qkv它们有多大"></span>
 
-下面看模型如何根据前文更新每个位置的特征。把送进注意力层的向量排成张量 $X\in\mathbb{R}^{B\times T\times d_{\text{model}}}$，再对每个位置做三次线性变换，得到 Q、K、V：
+### 3.1 Q、K、V 的线性投影与多头注意力计算
+
+自注意力层需要为每个位置计算两类信息，即当前位置与其他位置的相关程度，以及从这些位置汇总的特征。设输入张量为 $X\in\mathbb{R}^{B\times T\times d_{\text{model}}}$，通过三组线性变换可以分别得到查询向量（Query）、键向量（Key）和值向量（Value）：
 
 $$
 Q=XW_Q,\qquad K=XW_K,\qquad V=XW_V.
 $$
 
-三个权重矩阵的形状都是 $d_{\text{model}}\times d_{\text{model}}$，各个位置共用这三组权重。公式省略了偏置，代码里用一个 `nn.Linear` 一次算出这三组结果。
+这三个权重矩阵的形状均为 $d_{\text{model}}\times d_{\text{model}}$，序列中的各个位置共享同一组投影参数。为简洁起见，公式中省略了偏置项。实现时，可以用一个 `nn.Linear` 同时计算三组投影。
 
-可以把 Q 理解成“我要找什么”，K 是“我能提供哪些线索”。Q 和 K 匹配得越好，对应位置的 V 就在汇总时占越大的权重。
+对于一个给定的查询位置，模型将其 Q 向量与各个可见位置的 K 向量做点积，再将缩放后的分数转换为注意力权重。匹配分数越高，对应位置的 V 向量在加权求和时所占的权重就越大。
 
-先不考虑批处理和多个头，只看一个 query 怎样读取两个位置的信息。设当前 query 是 $q=(1,0)$，两个可见位置的 key 分别为 $k_0=(1,0)$、$k_1=(0,1)$，value 分别为 $v_0=(2,0)$、$v_1=(0,4)$。所有数值都是教学用的已投影向量。
+以单个注意力头为例，设当前查询向量为 $q=(1,0)$，两个可见位置的键向量分别为 $k_0=(1,0)$、$k_1=(0,1)$，值向量分别为 $v_0=(2,0)$、$v_1=(0,4)$。下面从投影后的向量开始计算。
 
 1. **匹配**：点积是对应坐标乘积的和，所以 $q\cdot k_0=1$，$q\cdot k_1=0$。
 2. **缩放**：每个向量有两维，把点积除以 $\sqrt 2$，得到 $(1/\sqrt 2,0)$。这样可以控制维度增大时点积的波动。
 3. **转成权重**：softmax 先取指数，再除以两项的和。第一个位置的权重是 $a=e^{1/\sqrt 2}/(e^{1/\sqrt 2}+1)\approx0.6698$，另一个是 $1-a\approx0.3302$。
 4. **汇总**：输出为 $av_0+(1-a)v_1=(2a,4(1-a))\approx(1.3395,1.3210)$。
 
-这两个权重回答的是“从每个位置读多少信息”。把所有 query 摞成矩阵，就能同时算出每个位置读到的特征。等最后一层处理完，输出层才会给词表里的字符打分。
+这个例子只计算了一个查询位置的输出。将所有查询向量按行排列成矩阵，就可以通过矩阵乘法并行计算各个位置的注意力输出。此时得到的仍然是特征向量，词表中各字符的分数由最后的输出层计算。
 
-采用 $H$ 个 attention head，即让多组较小的 Q/K/V 各自计算一套匹配和汇总，并令 $d_h=d_{\text{model}}/H$。本文令每个 head 的 Q、K、V 维度都为 $d_h$。例如 $d_{\text{model}}=64,H=4$，每个 head 宽度就是 16。这里的 $S$ 表示分数矩阵，$A$ 表示权重矩阵，$M$ 表示后面要构造的加性 mask。拆分后形状如下：
+多头注意力将 Q、K、V 各自沿特征维度等分为 $H$ 组，每组独立计算注意力权重和加权结果。每个头的维度为 $d_h=d_{\text{model}}/H$。例如，$d_{\text{model}}=64,H=4$ 时，每个头的维度为 16。下表列出了拆分后各张量的形状，其中 $S$ 为分数矩阵，$A$ 为权重矩阵，$M$ 为下一节介绍的加性掩码。
 
 | 张量 | 形状 | 含义 |
 | --- | --- | --- |
@@ -213,26 +229,28 @@ $$
 | $A=\operatorname{softmax}(S+M)$ | $B\times H\times T\times T$ | 沿最后一个维度归一化的权重 |
 | $AV$ | $B\times H\times T\times d_h$ | 加权汇总的结果 |
 
-读这张表时，先看分数矩阵的最后两维。**一行对应一个 query，一列对应一个 key**。$K^\mathsf{T}$ 只交换 K 的最后两个维度。每个头算完 $AV$ 后，把各头的特征拼回 $B\times T\times d_{\text{model}}$，再做输出投影。[Transformer 原论文](https://arxiv.org/html/1706.03762v7#S3.SS2)给出了对应公式。
+矩阵 $S$ 的最后两个维度分别对应查询位置和键的位置。由于 $K^\mathsf{T}$ 只交换 K 的最后两个维度，$S$ 中的第 $i$ 行第 $j$ 列就表示位置 $i$ 对位置 $j$ 的匹配分数。各个注意力头分别算出 $AV$ 后，模型沿特征维度拼接这些结果，得到形状为 $B\times T\times d_{\text{model}}$ 的张量，再进行输出投影。对应公式见 [Transformer 原论文](https://arxiv.org/html/1706.03762v7#S3.SS2)。
 
-![Jay Alammar 的注意力矩阵原图：紫色 Q 乘橙色 K 的转置，缩放与 softmax 后乘蓝色 V，得到粉色 Z](/images/llm-series/annotated/foundation-attention-matrix-zh.webp)
+![两个查询位置的单头注意力计算。权重矩阵 A 的第一行与值矩阵 V 相乘，得到位置 0 的输出向量，约为 (1.3395, 1.3210)](/images/llm-series/foundation-attention-matrix-zh.svg)
 
-图里紫色的 Q 有两行，橙色的 Kᵀ 有两列，所以两者相乘得到一个 $2\times2$ 的矩阵。沿其中一行往右看，先除以 $\sqrt{d_h}$（图里写作 $\sqrt{d_k}$），再做 softmax，得到两个权重。用这两个权重把蓝色 V 的两行加权求和，就得到粉色 Z 的一行。
+沿用前面的算例，将查询向量 $q=(1,0)$ 记作 $q_0$，再令第二个位置的查询向量为 $q_1=(0,1)$。如图所示，将两个查询向量按行排列成矩阵 $Q$，与 $K^\mathsf{T}$ 相乘并除以 $\sqrt{2}$，就得到 $2\times2$ 的分数矩阵 $S$。对 $S$ 逐行应用 softmax，得到权重矩阵 $A$。每一行的两个权重分别对应 $v_0$ 和 $v_1$。按这两个权重对值向量加权求和，得到的就是该查询位置的输出。图中 $AV$ 的第一行与前面的手算结果一致，第二行则是位置 1 的输出，约为 $(0.6605,2.6790)$。
 
-如果第一个位置读到了第二个位置的 V，它就已经看到了要预测的字符。下一节要加的掩码 $M$ 就用来堵住这条路。
+图中的两个位置可以互相访问。对于字符预测任务，第二个位置的字符正是第一个位置的预测目标。如果第一个位置能直接利用第二个位置的值向量，模型就会提前获得目标字符的信息。因此，Decoder 还需要在计算 softmax 前加入掩码 $M$，限制每个位置可以访问的上下文。
 
-我们还得告诉模型每个字符排在哪里。这里直接把一个可学习的位置向量加到字符向量上。另一种做法是在算出 Q 和 K 后按位置旋转它们，详见 [RoPE 位置编码](/posts/2026-05-16-llm-rope-rotary-position-embedding/)。
+此外，模型还需要区分字符在序列中的位置。本文在输入层将可学习的位置嵌入与字符嵌入相加。另一种方案是在得到 Q 和 K 后，根据位置对这两个向量进行旋转，详见 [RoPE 位置编码](/posts/2026-05-16-llm-rope-rotary-position-embedding/)。
 
 <span id="32-两类-mask-各管什么"></span>
 
-### 3.2 因果掩码与 Padding 掩码
+<span id="32-因果掩码与-padding-掩码"></span>
 
-先只考虑有效 query：
+### 3.2 因果掩码与填充掩码如何限制可见范围
 
-1. **Causal mask**：位置 $i$ 只能看到 $j\le i$ 的 key，包括自己。当前输入 token 已知，而它要预测的是下一个 token，所以允许看自己不会泄漏答案
-2. **Key padding mask**：不能把 PAD 位置当作有效 key。在注意力矩阵中，它屏蔽 PAD 对应的列，而 PAD query 对应的行仍需单独处理
+对于任意一个有效的查询位置，模型需要同时满足两项约束。
 
-本文用 `1 / True` 表示允许 attention，`0 / False` 表示禁止。无 padding 时，$T=4$ 的 causal allow-mask 是：
+1. **因果掩码（causal mask）** 将位置 $i$ 的可见范围限制在 $j\le i$。由于目标是第 $i+1$ 个 token，当前位置的输入可以参与预测。
+2. **填充掩码（key padding mask）** 屏蔽注意力矩阵中所有 PAD 对应的列，避免有效位置从填充符中读取信息。PAD 自身作为查询位置时对应的是矩阵的行，需要单独处理。
+
+下表以长度 $T=4$、不含填充符的序列为例，展示因果掩码的结构。`1 / True` 表示允许访问，`0 / False` 表示屏蔽。
 
 | query \ key | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
@@ -243,31 +261,35 @@ $$
 
 <!-- concept-figure:causal-mask -->
 
-![Jay Alammar 的因果 attention mask 原图：左侧为四个位置的 softmax 前分数，右侧将主对角线上方的未来位置设为负无穷](/images/llm-series/annotated/foundation-attention-mask-zh.webp)
+![四个位置的注意力分数在应用因果掩码前后的变化。位置 1 只能访问位置 0 和 1，位置 2 和 3 的权重均为 0](/images/llm-series/foundation-attention-mask-zh.svg)
 
-看右表里主对角线上方的格子。把这些分数设成 0，做 softmax 时就会得到 $e^0=1$，未来的字符仍会分到权重。要让它们的权重为 0，得在 softmax **之前**把分数设为 $-\infty$。写成前面的加性掩码 $M$，就是能读的位置加 0，要挡住的位置加 $-\infty$。
+如图所示，左侧矩阵是应用掩码前的分数 $S$，右侧矩阵是加入因果掩码后的分数 $S+M$。以蓝框中的查询位置 1 为例，模型保留位置 0 和 1 的分数，将未来位置 2 和 3 的分数设为 $-\infty$。对这一行应用 softmax 后，四个位置的权重约为 $(0.4231,0.5769,0,0)$。
+
+这里需要区分掩码值与加上掩码后的分数。主对角线及其下方的掩码值为 0，因此原始分数保持不变。主对角线上方对应未来位置，掩码值为 $-\infty$，使这些位置的指数项为 0。如果直接将未来位置的分数设为 0，由于 $e^0=1$，它们在归一化后仍会获得正的权重。
 
 <!-- /concept-figure:causal-mask -->
 
 :::warning
-PyTorch 里有两种相反的写法。本文调用的 [scaled_dot_product_attention](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html) 用 `True` 表示允许读取。[MultiheadAttention](https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html) 的布尔 `attn_mask` 和 `key_padding_mask` 则用 `True` 表示屏蔽。换接口时，记得一起检查掩码的含义和形状。
+PyTorch 的不同接口对布尔掩码有不同的约定。本文使用的 [scaled_dot_product_attention](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html)（SDPA）用 `True` 表示允许访问，而 [MultiheadAttention](https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html) 的布尔 `attn_mask` 和 `key_padding_mask` 均用 `True` 表示屏蔽。切换接口时，需要同时调整掩码的取值和形状。
 :::
 
 <span id="33-pad-query-不能只靠遮-key-处理"></span>
 
 <span id="33-pad-query-的全屏蔽行处理"></span>
 
-### 3.3 PAD 这一行全部被屏蔽时怎么办
+<span id="33-pad-这一行全部被屏蔽时怎么办"></span>
 
-输入 `PAD PAD BOS c a` 时，第一行按因果规则只能看自己，偏偏自己又是 PAD。第二行能看到的也全是 PAD。要是把这两行的分数都设成 $-\infty$，直接做 softmax 就会遇到分子、分母都是 0 的情况，结果可能是 NaN。
+### 3.3 避免填充位置的注意力分数被整行屏蔽
 
-我们给 PAD 行单独留一个位置：
+以左侧填充后的序列 `PAD PAD BOS c a` 为例。根据因果掩码，第一个位置只能访问自身，第二个位置只能访问前两个位置。由于这两个位置恰好都是 PAD，再叠加填充掩码后，前两行就没有任何可见的键了。直接对全为 $-\infty$ 的一行计算 softmax，分子与分母都会变成 0，结果可能为 NaN。
 
-- 有效 query：只允许因果范围内的非 PAD key
-- PAD query：**整行改为只允许自身位置**，为数值计算保留一个有限 score
-- attention 计算后：把 PAD query 的输出清零；它的标签也不计入 loss
+我们可以将有效位置和填充位置分开处理，保证每一行至少有一个有限的注意力分数。
 
-于是左 padding 的最终 allow-mask 是：
+- 对于有效的查询位置，只允许访问当前位置及之前的非 PAD 位置。
+- 对于 PAD 对应的查询位置，将整行替换为单位矩阵的对应行，使其只能访问自身。
+- 在注意力输出投影后将 PAD 对应的特征清零，并在计算损失时忽略相应的标签。
+
+应用这套规则后，左侧填充序列的布尔掩码如下。
 
 | query \ key | PAD₀ | PAD₁ | BOS | c | a |
 | --- | --- | --- | --- | --- | --- |
@@ -277,7 +299,7 @@ PyTorch 里有两种相反的写法。本文调用的 [scaled_dot_product_attent
 | c | 0 | 0 | 1 | 1 | 0 |
 | a | 0 | 0 | 1 | 1 | 1 |
 
-再把 PAD 放到右边看。最后两行原本能读到 `BOS c a`，所以这里直接把 PAD 行换成单位矩阵的对应行，让左右两种填充方式遵守同一条规则。
+对于右侧填充的输入 `BOS c a PAD PAD`，最后两个 PAD 原本都能访问前面的有效字符。如果只把主对角线上的元素设为 1，这些连接仍然存在。为了让两种填充方式采用一致的处理逻辑，我们同样替换整个 PAD 行，结果如下。
 
 | query \ key | BOS | c | a | PAD₃ | PAD₄ |
 | --- | --- | --- | --- | --- | --- |
@@ -287,7 +309,7 @@ PyTorch 里有两种相反的写法。本文调用的 [scaled_dot_product_attent
 | PAD₃ | 0 | 0 | 0 | 1 | 0 |
 | PAD₄ | 0 | 0 | 0 | 0 | 1 |
 
-下面直接构造这一规则。输入为 `(B, T)`，返回 `(B, 1, T, T)` 的 mask，沿 head 维广播：
+下面的函数接收形状为 `(B, T)` 的 token ID 张量，返回形状为 `(B, 1, T, T)` 的布尔掩码和有效位置标记 `valid`。掩码的第二维为 1，因此所有注意力头可以通过广播共享同一份掩码。
 
 ```python
 import torch
@@ -308,27 +330,29 @@ def make_safe_allow_mask(token_ids, pad_id):
     return allowed[:, None, :, :], valid
 ```
 
-这里的 `None` 用来插入一个维度。比如一个批次只有一条序列，`valid=[[False, True, True]]`，`valid[:, :, None]` 把有效标记排成一列，管 query 行，`valid[:, None, :]` 把它排成一行，管 key 列。两者做逻辑与（`&`），再和 `tril()` 生成的下三角取交集，就得到有效位置能读的范围。
+以只包含一条序列的批次为例，假设 `valid=[[False, True, True]]`。索引中的 `None` 用于插入一个维度，使 `valid[:, :, None]` 和 `valid[:, None, :]` 的形状分别为 `(1, 3, 1)` 和 `(1, 1, 3)`。前者标记有效的查询行，后者标记有效的键列。通过广播对二者做逻辑与（`&`），再与 `tril()` 生成的下三角矩阵取交集，就得到有效查询位置对应的可见范围。
 
-`pad_rows` 从 `torch.eye` 生成的单位矩阵中选出 PAD 行。两部分用 `|` 合并，三行依次是 `[1,0,0]`、`[0,1,0]`、`[0,1,1]`。每行至少有一个能读的位置。即使整条序列都是 PAD，这条规则也成立，只是这样的样本没有可学的目标，准备数据时可以直接过滤掉。
+对于剩余的 PAD 行，`pad_rows` 从 `torch.eye` 生成的单位矩阵中选出相应的行。两部分通过逻辑或（`|`）合并后，掩码的三行分别为 `[1,0,0]`、`[0,1,0]`、`[0,1,1]`。即使整条序列都是 PAD，掩码的每一行也至少保留一个可见位置。不过，这类样本没有有效的预测目标，构造训练数据时可以直接过滤。
 
 <span id="34-把-attention-放回-decoder"></span>
 
 <span id="34-decoder-block-与完整模型"></span>
 
-### 3.4 把注意力、前馈网络和残差接成模型
+<span id="34-把注意力前馈网络和残差接成模型"></span>
 
-一个 Decoder Block 除了 attention，还包含归一化、残差连接和前馈网络。下面列出单层的计算过程：
+### 3.4 组合多头自注意力、前馈网络与残差连接
 
-1. `norm1(hidden)`：LayerNorm 在每个位置内部，把各特征按均值、方差规范化，再用可学习的缩放和平移调整。它不把不同 token 混在一起。
-2. `qkv(...)` → attention → `out(...)`：由当前特征产生 Q/K/V，汇总可见位置，再把多头结果投影回原宽度。
-3. `hidden + attended`：残差连接，保留旧特征，再加上这层新算出的更新；两边形状必须相同。
-4. `ffn(norm2(hidden))`：前馈网络（FFN）分别处理每个位置的特征。本文先由 64 维扩到 256 维，经过 GELU 非线性函数，再压回 64 维。它不直接读别的位置，跨位置的信息已经由 attention 传来。
-5. 再做一次残差相加，输出交给下一个 block。
+一个 Decoder Block 包含多头自注意力和前馈网络两个子层。本文采用 pre-norm 结构，在进入每个子层之前先进行层归一化（LayerNorm），再通过残差连接将归一化前的隐藏状态与子层的输出相加。具体计算过程如下。
 
-为什么要在两层线性变换中间加 GELU？把两次线性变换直接串起来，仍然可以合并成一次。GELU 给中间层加了一步非线性变换，扩到 256 维的这一步才有机会学到更复杂的关系。
+1. `norm1(hidden)` 对每个位置的特征向量分别计算均值和方差，完成标准化后再进行可学习的缩放和平移。
+2. `qkv` 根据归一化后的特征计算 Q、K、V。各个注意力头汇总可见位置的信息后，`out` 将拼接结果投影回原来的隐藏维度。
+3. `hidden + attended` 将注意力子层的输出与原始隐藏状态相加，得到更新后的特征。
+4. `ffn(norm2(hidden))` 先对更新后的特征进行归一化，再由前馈网络（FFN）独立处理每个位置的特征。前馈网络先将 64 维向量映射到 256 维，经过 GELU 激活函数后，再映射回 64 维。
+5. 将前馈网络的输出与第 3 步得到的隐藏状态相加，作为当前 Decoder Block 的输出。
 
-下面用两个这样的 block 组成 Decoder。每次做 attention 和 FFN 前都先做 LayerNorm，这个顺序叫 pre-norm。最后的 `lm_head` 把每个位置的特征映射成词表里的 41 个分数。
+前馈网络中的两次线性变换如果直接串联，仍然可以合并为一次线性变换。因此，仅增加中间层的维度并不能增强网络的表达能力。GELU 在两次变换之间引入了非线性，使网络能够学习更复杂的特征组合。
+
+下面的 `TinyDecoder` 默认包含两个这样的 Decoder Block。最后一层输出经过 LayerNorm 后，由 `lm_head` 映射为每个位置对应的 41 个词表分数。
 
 ```python
 class DecoderBlock(nn.Module):
@@ -391,7 +415,7 @@ class TinyDecoder(nn.Module):
         return self.lm_head(self.final_norm(hidden))  # (B, T, vocab_size), logits
 ```
 
-`DecoderBlock.forward` 中，Q/K/V 的张量形状经过以下几步变化。取 `d_model=64`、`num_heads=4`，每个 head 有 16 个数：
+在 `DecoderBlock.forward` 中，设 `d_model=64`、`num_heads=4`，则每个头的查询、键和值向量均为 16 维。下表展示了从隐藏状态到多头 Q、K、V 的形状变化。
 
 ```text
 hidden                         (B, T, 64)
@@ -401,23 +425,29 @@ hidden                         (B, T, 64)
 → unbind(0)                    Q、K、V 各为 (B, 4, T, 16)
 ```
 
-`qkv` 输出的 192 个数可以拆成 3 组，每组再分 4 个头，每头 16 维。`reshape` 负责把这几层结构拆出来，`permute` 把长度为 3 的轴移到最前面，最后 `unbind(0)` 沿这条轴拆出 `q, k, v`。
+对于每个位置，`qkv` 输出的 192 个数依次对应 Q、K、V 三组投影。`reshape` 将最后一维拆成 `(3, 4, 16)`，分别表示投影组数、注意力头数和每个头的维度。随后，`permute` 将表示投影组的维度移到最前面，`unbind(0)` 再沿该维度拆分出 `q, k, v`。
 
-再看位置编号。输入 `PAD PAD BOS c a` 时，`valid.long()` 是 `[0, 0, 1, 1, 1]`。累加得到 `[0, 0, 1, 2, 3]`，减 1 再把负数截到 0，得到 `[0, 0, 0, 1, 2]`。前两个位置的隐藏状态随后会被清零。这样无论左边补几个 PAD，`BOS c a` 用的始终是位置 0、1、2。
+`TinyDecoder.forward` 根据有效 token 的累计数量计算位置编号。例如，输入 `PAD PAD BOS c a` 时，`valid.long()` 为 `[0, 0, 1, 1, 1]`。沿序列维度累加后得到 `[0, 0, 1, 2, 3]`，将各项减 1 并把负数截断为 0，最终得到 `[0, 0, 0, 1, 2]`。前两个位置的隐藏状态随后会被清零。这样，无论左侧补齐多少个 PAD，有效序列 `BOS c a` 的位置编号始终为 0、1、2。
 
-注意力调用里写着 `is_causal=False`，因果限制已经放进了 `allowed`。每个 block 在注意力输出投影后和整个 block 结束时，都会把 PAD 对应的特征清零。最后的 `lm_head` 带偏置，PAD 位置仍可能产生非零分数，所以计算 loss 时还要跳过这些位置。
+由于布尔掩码 `allowed` 已经包含因果约束，调用 SDPA 时使用 `is_causal=False`。每个 Decoder Block 都会在注意力输出投影后和第二次残差相加后，将 PAD 对应的特征清零。最后的 `lm_head` 带有偏置，仍可能在 PAD 位置产生非零分数，因此还需要在损失函数中过滤这些位置。
 
-这里把 `dropout_p` 固定为 0。如果训练时要启用 dropout，记得在调用 SDPA 时传入 `dropout_p=p if self.training else 0.0`。这个函数只看传入的概率。
+本例将 `dropout_p` 固定为 0。若希望仅在训练时启用 dropout，需要在调用 SDPA 时显式传入 `dropout_p=p if self.training else 0.0`，因为该函数直接使用传入的概率。
 
-## 4. 训练与文本生成
+<span id="4-训练与文本生成"></span>
+
+## 4. 模型训练与自回归文本生成
 
 <span id="41-只在有效标签上计算-loss"></span>
 
 <span id="41-有效标签的交叉熵与参数更新"></span>
 
-### 4.1 计算 loss，再更新模型参数
+<span id="41-计算-loss再更新模型参数"></span>
 
-模型输出的是未归一化的 logits，形状为 $(B,T,41)$。每个有效标签都是一个类别 ID。训练损失根据模型给真实下一个字符分配的概率计算。设该概率为 $p$，单个目标的损失为 $-\ln p$。例如真实答案为 `a`，模型给它 0.5，损失约 0.693；若只给 0.1，损失约 2.303，惩罚更大。对有效目标取平均，就是这里的交叉熵损失。下面将 logits 的前两维展平，再直接传入 cross entropy；这个接口接收未经 softmax 的分数。
+### 4.1 在有效预测位置上计算交叉熵并更新参数
+
+模型输出的 logits 形状为 $(B,T,41)$，每个有效位置的标签是下一个字符在词表中的 ID。设模型为这个字符分配的概率为 $p$，则该位置的交叉熵损失为 $-\ln p$。例如，当目标字符为 `a` 时，如果模型预测 `a` 的概率为 0.5，损失约为 0.693。如果概率降到 0.1，损失就会增大到约 2.303。
+
+对所有有效位置的损失取平均，就得到本批次的训练损失。由于 `F.cross_entropy` 内部已经包含对数概率的计算，代码中只需将 logits 的前两维展平，将形状为 `(B*T, 41)` 的原始分数和展平后的标签一起传入函数。
 
 ```python
 def next_token_loss(logits, labels, token_ids, pad_id):
@@ -449,17 +479,19 @@ loss.backward()
 optimizer.step()
 ```
 
-每次训练先用 `zero_grad` 清掉上一步的梯度，再算出当前的 loss。`loss.backward()` 会从损失往回推，算出每个参数的梯度。最后，`optimizer.step()` 根据这些梯度更新参数。
+每次更新参数前，优化器先通过 `zero_grad` 清除上一步累积的梯度。模型完成前向计算后，`loss.backward()` 通过反向传播计算损失对各参数的梯度，最后由 `optimizer.step()` 根据这些梯度更新参数。
 
-这里该除以多少？301 个窗口各有 20 个位置，一共 6020 个。第一个窗口左边有 19 个 PAD，接下来是 18 个、17 个，一直减到 0。扣掉 $19+18+\cdots+1=190$ 个填充位置，分母就是 **5830**。一个字符可能出现在多个重叠窗口中，每次都算一次预测。
+损失函数中的 `count` 是参与预测的有效标签数。以上述训练数据为例，301 个窗口各有 20 个位置，共计 6020 个位置。第一个窗口左侧有 19 个 PAD，此后窗口每向右滑动一位，PAD 的数量就减少一个，直至为 0。因此，填充位置共有 $19+18+\cdots+1=190$ 个，计算平均损失时的分母为 **6020 − 190 = 5830**。同一字符作为标签出现在多个重叠窗口中时，每次出现都计入分母。
 
 [PyTorch 的 `ignore_index`](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html) 会跳过标签为 PAD 的位置。在其余位置上，softmax 仍然对词表中的全部 41 类做归一化。
 
-训练和评估都可能计算目标 token 的负对数概率，但用途不同：这里用训练数据上的 loss 更新参数；评估时通常固定模型，用未参与训练的数据衡量表现。同一批有效目标的平均负对数损失取指数，可以得到对应的困惑度，具体计算和比较条件见[困惑度](/posts/2024-04-10-perplexity/#3-和交叉熵的关系)。对指令数据，还要决定 prompt 和回答哪些位置参与 loss，见 [SFT 的标签与掩码](/posts/2026-06-16-llm-mem-opt-5-sft/#13-shiftpadding-mask-和-response-mask-各管什么)。
+训练阶段用损失更新参数，评估阶段则固定参数，在未参与训练的数据上计算损失。对同一批有效目标的平均负对数概率取指数，就得到相应的[困惑度](/posts/2024-04-10-perplexity/#3-和交叉熵的关系)。如果训练语料由指令和回答组成，还需要决定哪些位置参与损失计算，详见 [SFT 的标签与掩码](/posts/2026-06-16-llm-mem-opt-5-sft/#13-shiftpadding-mask-和-response-mask-各管什么)。
 
-### 4.2 从一次预测到自回归生成
+<span id="42-从一次预测到自回归生成"></span>
 
-假设提示词是 `cat`，窗口最多放 5 个 token。我们手动走三步，让模型依次选中 `s`、空格和 `r`：
+### 4.2 根据最后一个有效位置的预测结果逐字符生成文本
+
+假设提示词为 `cat`，为便于展示，将输入窗口的最大长度设为 5。下表以模型连续选出 `s`、空格和 `r` 为例，说明每轮预测如何改变下一轮的输入。
 
 | 步骤 | 送入模型的 token | 读取哪个位置的 logits | 假设选出的字符 |
 | --- | --- | --- | --- |
@@ -467,13 +499,13 @@ optimizer.step()
 | 2 | `BOS c a t s` | `s` | 空格 |
 | 3 | `c a t s 空格` | 空格 | `r` |
 
-一次前向会给每个位置打分，续写只取**最后一个有效位置**的结果。第二步的窗口已经满了。把新选出的空格放进去，第三步就得挤掉最左边的 BOS，剩下五个位置重新从 0 编号。
+一次前向计算会输出所有位置的 logits，但续写时只使用**最后一个有效位置**的结果。第二轮的输入已经占满整个窗口，因此在末尾追加空格后，程序需要移除最左侧的 BOS，保留最近的五个 token，并从 0 开始重新为它们编号。
 
-![Jay Alammar 的 GPT-2 自回归原动画：顶部输出依次增加 A robot may not，生成的 token 回填到底部输入的末尾](/images/llm-series/sourced/jay-alammar-autoregression.gif)
+![GPT-2 依次生成 A robot may not，每次生成的 token 都会成为下一步的输入。](/images/llm-series/sourced/jay-alammar-autoregression.gif)
 
-动画里，顶部 Output 每多一个 token，底部 Input 就跟着变长。下面的代码每次都会把当前窗口重新算一遍。
+如动画所示，模型每生成一个 token，程序就将顶部 Output 中新增的 token 追加到底部 Input 的末尾。下面的实现没有使用 KV Cache，每轮都会对当前窗口内的全部 token 重新计算注意力。
 
-我们只处理一条提示词，短了就往左补 PAD。这样最后一列 `-1` 总是有效的，连空提示词也会在这一列放一个 BOS。换成右侧填充的批量输入时，就得分别找到每条文本最后一个有效位置。
+`generate_greedy` 每次处理一条提示词，并在左侧补齐 PAD。因此，索引 `-1` 始终对应最后一个有效位置。即使提示词为空，该位置也包含 BOS，可以用于预测首字符。若改用右侧填充的批量输入，则需要根据每条序列的有效长度分别确定最后一个有效位置。
 
 ```python
 @torch.no_grad()
@@ -495,25 +527,27 @@ def generate_greedy(model, tokenizer, prompt, max_new_tokens=30):
     return ''.join(tokenizer.token_to_character(i) for i in token_ids[1:])
 ```
 
-这个函数用的是**贪心解码（greedy decoding）**。先排除 PAD 和 BOS，再从剩下的字符里选分数最高的。softmax 保持分数的大小顺序，所以这里可以直接对 logits 取 `argmax`。
+`generate_greedy` 采用**贪心解码（greedy decoding）**。函数先屏蔽 PAD 和 BOS，再从剩余的字符中选择分数最高的一项。由于 softmax 保持分数的大小顺序，直接对 logits 取 `argmax` 与选择概率最高的字符等价。
 
-如果想让同一个开头有机会接出不同的句子，可以改成随机采样。先把允许生成的字符分数换成概率，再按概率抽取。两者的区别可参见 [Hugging Face 生成策略文档](https://huggingface.co/docs/transformers/v4.45.2/en/generation_strategies#decoding-strategies)。Temperature、Top-K、Top-P 等留到[生成时如何选下一个 token](/posts/2026-05-16-llm-decoding-strategies/)中展开。
+如果希望同一个提示词产生多种续写结果，可以将候选字符的分数转换为概率，再根据这个分布随机采样。贪心解码与随机采样的区别可参见 [Hugging Face 生成策略文档](https://huggingface.co/docs/transformers/v4.45.2/en/generation_strategies#decoding-strategies)。关于 Temperature、Top-K 和 Top-P 对候选分布的影响，详见[生成时如何选下一个 token](/posts/2026-05-16-llm-decoding-strategies/)。
 
-函数保留原提示词，接着生成 `max_new_tokens` 个字符。想让模型自己决定在哪儿停，就得把结束符 EOS 加入词表，在训练时把它放到应该结束的位置当标签，生成时遇到它就跳出循环。
+当前函数生成 `max_new_tokens` 个字符后停止，并返回包含原提示词的完整文本。若希望模型根据上下文决定何时结束，需要在词表中加入结束符 EOS，将它作为训练序列末尾的预测目标，并在生成阶段检测到 EOS 时终止循环。
 
 <span id="5-代码与验证边界"></span>
 
 <span id="5-运行条件与测试情况"></span>
 
-## 5. 怎样运行示例，还有哪些测试未做
+<span id="5-怎样运行示例还有哪些测试未做"></span>
 
-安装 PyTorch 后，把上面的六段 Python 代码按顺序放进同一个文件，最后加上 `print(generate_greedy(model, tokenizer, "cat", max_new_tokens=30))`。输出应该以 `cat` 开头，总长为 33 个字符。
+## 5. 运行示例与验证不同填充方式下的预测结果
 
-这套代码已在 CPU 上跑过前向计算、反向传播、参数更新和生成。还有一个很实用的检查方法：把 `BOS c a` 分别补成 `PAD PAD BOS c a` 和 `BOS c a PAD PAD`，比较三个有效位置的 logits。它们在浮点误差范围内应该一致。如果差得很远，先查位置编号，再查 PAD 列有没有被挡住。
+安装 PyTorch 后，按顺序将上述六段 Python 代码保存到同一个文件中，并在末尾调用 `print(generate_greedy(model, tokenizer, "cat", max_new_tokens=30))`。由于返回值包含提示词和续写内容，输出应以 `cat` 开头，总长度为 33 个字符。
 
-示例只更新一次参数，续写出来很可能是一串杂乱的字符。想看模型怎样逐渐学会续写，可以重复第 4.1 节从 `zero_grad` 到 `optimizer.step()` 的四行，每隔几步记录一次 loss 和同一提示词的输出。这里还没测 GPU 和生成质量。
+除了检查输出长度，还可以验证填充方向是否影响预测。将 `BOS c a` 分别补齐为 `PAD PAD BOS c a` 和 `BOS c a PAD PAD`，用同一个模型比较三个有效位置的 logits。由于这三个位置的编号和可见范围相同，两组结果应在浮点误差范围内一致。如果差异明显，可以从位置编号和填充掩码两处排查。
 
-相关实验仓库 [Text-Generator-With-Decoder](https://github.com/CHENHUI-X/Text-Generator-With-Decoder/tree/main) 采用了另一套实现。运行本文示例时，请把数据构造、BOS 和 mask 的代码配套使用。
+上述示例已在 CPU 上验证前向计算、反向传播、参数更新和文本生成，尚未测试 GPU 执行情况或评估生成质量。示例只更新了一次参数，因此初始输出可能还无法组成完整的单词。要观察模型如何学习续写，可以重复执行第 4.1 节中从 `zero_grad` 到 `optimizer.step()` 的四行代码，每隔几步记录训练损失，并比较同一提示词下的生成结果。
+
+相关实验仓库 [Text-Generator-With-Decoder](https://github.com/CHENHUI-X/Text-Generator-With-Decoder/tree/main) 使用了另一套实现。复现本文示例时，建议配套使用文中的数据构造、BOS 编号和掩码逻辑。
 
 <span id="reference"></span>
 
@@ -529,8 +563,8 @@ def generate_greedy(model, tokenizer, prompt, max_new_tokens=30):
 <details class="image-credits" data-pagefind-ignore>
 <summary>配图来源与许可</summary>
 
-1. Jay Alammar，[The Illustrated Transformer — Matrix Calculation of Self-Attention](https://jalammar.github.io/illustrated-transformer/#matrix-calculation-of-self-attention)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，添加中文标注。[原图](/images/llm-series/sourced/jay-alammar-attention-matrix.png)。
-2. Jay Alammar，[The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，添加中文标注，[原图](/images/llm-series/sourced/jay-alammar-attention-mask.png)。
+1. 注意力矩阵的计算原理参考 Jay Alammar 的[The Illustrated Transformer — Matrix Calculation of Self-Attention](https://jalammar.github.io/illustrated-transformer/#matrix-calculation-of-self-attention)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本文根据二维向量算例重新绘制。[原图](/images/llm-series/sourced/jay-alammar-attention-matrix.png)。
+2. 因果掩码算例的分数来自 Jay Alammar 的[The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本文重新绘制矩阵，并补充归一化后的权重。[原图](/images/llm-series/sourced/jay-alammar-attention-mask.png)。
 3. [Jay Alammar，The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/)（[原动画](https://jalammar.github.io/images/xlnet/gpt-2-autoregression-2.gif)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)）。
 
 </details>

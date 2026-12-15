@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="752" viewBox="0 0 720 752" role="img" aria-labelledby="title desc">
+  <title id="title">单头自注意力如何计算两个位置的输出</title>
+  <desc id="desc">两个查询向量分别为 (1,0) 和 (0,1)，两个位置均可互相访问。注意力权重矩阵每行分别与两个值向量相乘并求和，得到各自的输出向量。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="752" rx="0" fill="#faf9f5" stroke="none" stroke-width="2"/>
+    <rect x="29" y="28" width="6" height="28" rx="3" fill="#09685f" stroke="none" stroke-width="2"/>
+    <text x="49" y="53" font-size="29" fill="#192f43" font-weight="700" text-anchor="start">单头自注意力如何计算两个位置的输出</text>
+    <text x="30" y="99" font-size="23" fill="#415c70" font-weight="500" text-anchor="start">设每个向量的维度为 2，两个位置可以相互访问。</text>
+    <rect x="30" y="129" width="34" height="34" rx="17" fill="#09685f" stroke="none" stroke-width="2"/>
+    <text x="47" y="154" font-size="22" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+    <text x="78" y="154" font-size="24" fill="#192f43" font-weight="600" text-anchor="start">计算查询向量与键向量的点积，并除以 √2。</text>
+    <text x="101" y="202" font-size="25" fill="#09685f" font-weight="650" text-anchor="middle">查询 Q</text>
+    <rect x="32" y="222" width="67" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="65.5" y="252" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1</text>
+    <rect x="104" y="222" width="67" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="137.5" y="252" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="32" y="271" width="67" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="65.5" y="301" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="104" y="271" width="67" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="137.5" y="301" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1</text>
+    <text x="200" y="279" font-size="34" fill="#192f43" font-weight="500" text-anchor="middle">×</text>
+    <text x="297" y="202" font-size="25" fill="#a3431d" font-weight="650" text-anchor="middle">键的转置 Kᵀ</text>
+    <rect x="228" y="222" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="261.5" y="252" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1</text>
+    <rect x="300" y="222" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="333.5" y="252" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="228" y="271" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="261.5" y="301" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="300" y="271" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="333.5" y="301" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1</text>
+    <text x="429" y="277" font-size="28" fill="#192f43" font-weight="500" text-anchor="middle">÷ √2  =</text>
+    <text x="589.5" y="202" font-size="25" fill="#255999" font-weight="650" text-anchor="middle">分数 S</text>
+    <rect x="492" y="222" width="95.5" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="539.75" y="252" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1/√2</text>
+    <rect x="592.5" y="222" width="95.5" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="640.25" y="252" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="492" y="271" width="95.5" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="539.75" y="301" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="592.5" y="271" width="95.5" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="640.25" y="301" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1/√2</text>
+    <path d="M30 345H690" fill="none" stroke="#ccd8dc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="30" y="370" width="34" height="34" rx="17" fill="#09685f" stroke="none" stroke-width="2"/>
+    <text x="47" y="395" font-size="22" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+    <text x="78" y="395" font-size="24" fill="#192f43" font-weight="600" text-anchor="start">对 S 逐行计算 softmax，再对值向量加权求和。</text>
+    <text x="131" y="445" font-size="25" fill="#255999" font-weight="650" text-anchor="middle">权重 A</text>
+    <rect x="30" y="465" width="99" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="79.5" y="495" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.6698</text>
+    <rect x="134" y="465" width="99" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="183.5" y="495" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.3302</text>
+    <rect x="30" y="514" width="99" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="79.5" y="544" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.3302</text>
+    <rect x="134" y="514" width="99" height="44" rx="6" fill="#e0ecfb" stroke="none" stroke-width="2"/>
+    <text x="183.5" y="544" font-size="24" fill="#255999" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.6698</text>
+    <text x="257" y="522" font-size="34" fill="#192f43" font-weight="500" text-anchor="middle">×</text>
+    <text x="351" y="445" font-size="25" fill="#a3431d" font-weight="650" text-anchor="middle">值 V</text>
+    <rect x="282" y="465" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="315.5" y="495" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">2</text>
+    <rect x="354" y="465" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="387.5" y="495" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="282" y="514" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="315.5" y="544" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <rect x="354" y="514" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="387.5" y="544" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">4</text>
+    <text x="449" y="520" font-size="34" fill="#192f43" font-weight="500" text-anchor="middle">≈</text>
+    <text x="583" y="445" font-size="25" fill="#09685f" font-weight="650" text-anchor="middle">输出 AV</text>
+    <rect x="478" y="465" width="103" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="529.5" y="495" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1.3395</text>
+    <rect x="586" y="465" width="103" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="637.5" y="495" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1.3210</text>
+    <rect x="478" y="514" width="103" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="529.5" y="544" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.6605</text>
+    <rect x="586" y="514" width="103" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="637.5" y="544" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">2.6790</text>
+    <rect x="25" y="461" width="213" height="52" rx="9" fill="none" stroke="#255999" stroke-width="3"/>
+    <rect x="473" y="461" width="221" height="52" rx="9" fill="none" stroke="#09685f" stroke-width="3"/>
+    <text x="30" y="614" font-size="25" fill="#09685f" font-weight="700" text-anchor="start">以位置 0 为例</text>
+    <text x="30" y="655" font-size="24" fill="#192f43" font-weight="500" text-anchor="start">模型按照 A 第一行的权重，对 V 的两个值向量加权求和，</text>
+    <text x="30" y="691" font-size="24" fill="#192f43" font-weight="500" text-anchor="start">得到位置 0 的输出向量，约为 (1.3395, 1.3210)。</text>
+    <text x="30" y="731" font-size="22" fill="#415c70" font-weight="500" text-anchor="start">图中小数均保留四位，计算时使用未舍入的权重。</text>
+  </g>
+</svg>

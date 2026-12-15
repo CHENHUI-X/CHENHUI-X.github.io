@@ -11,37 +11,38 @@ export const articleTopics: readonly ArticleTopic[] = [
 		id: "llm-start",
 		title: "LLM 入门主线",
 		description:
-			"文本分词、模型结构与解码入门；完整 9 步路线还串联下方显存子系列与量化专题。",
+			"先了解分词、模型结构和解码，再学习显存估算、量化与微调。学习路线按这九篇文章的阅读顺序编排。",
 		articles: [
 			{
 				slug: "2026-05-16-llm-tokenization-guide",
-				title: "Tokenization：文字怎样变成 token，分词器怎样训练",
-				purpose: "介绍分词算法、词表训练，以及文本与 Token ID 之间的转换。",
+				title: "大语言模型如何分词？词表训练与文本编码",
+				purpose: "介绍分词算法、词表训练，以及文本与 token ID 之间的转换。",
 			},
 			{
 				slug: "2024-04-10-perplexity",
-				title: "困惑度 Perplexity：怎么算，怎样比较语言模型",
+				title: "如何用困惑度（Perplexity）评估语言模型？",
 				purpose: "解释困惑度的计算方法，以及比较不同模型时需要统一的评估条件。",
 			},
 			{
 				slug: "2024-04-13-text-generator-with-transformer-decoder",
-				title: "用 PyTorch 写一个 Transformer 文本生成器",
+				title: "用 PyTorch 实现基于 Transformer Decoder 的字符级文本生成器",
 				purpose:
 					"从注意力计算开始，实现一个能够训练和生成文本的 Decoder 示例。",
 			},
 			{
 				slug: "2026-05-16-llm-rope-rotary-position-embedding",
-				title: "RoPE 旋转位置编码：为什么旋转 Q 和 K 就能表示相对位置",
-				purpose: "推导旋转位置编码的相对位置性质，并给出实现与计算示例。",
+				title: "RoPE 如何将相对位置信息引入注意力计算？",
+				purpose:
+					"用二维旋转解释相对位置如何改变 query 和 key 的点积，再用 PyTorch 实现 RoPE。",
 			},
 			{
 				slug: "2026-05-16-llm-decoding-strategies",
-				title: "大模型怎样选下一个 token：Greedy、Top-K、Top-P 与 Beam Search",
-				purpose: "介绍温度采样、Top-K、Top-P 和束搜索如何选择下一个 Token。",
+				title: "大模型如何选择下一个 token？贪心解码、采样与束搜索",
+				purpose: "介绍温度采样、Top-K、Top-P 和束搜索如何选择下一个 token。",
 			},
 			{
 				slug: "2026-05-16-llm-quantization-guide",
-				title: "大模型量化：从 INT4 编码到 GPTQ、AWQ",
+				title: "大模型权重量化：INT4 编码、GPTQ 误差补偿与 AWQ 通道缩放",
 				purpose: "解释量化编码、量化误差和分组方式，进一步推导 GPTQ 与 AWQ。",
 			},
 		],
@@ -54,55 +55,56 @@ export const articleTopics: readonly ArticleTopic[] = [
 		articles: [
 			{
 				slug: "2026-06-12-llm-mem-opt-1-fundamentals",
-				title: "大模型显存（一）：模型运行时要存什么",
+				title: "大模型显存（一）：如何估算推理与训练的显存占用",
 				purpose:
-					"先认清权重、梯度、优化器状态、激活和缓存，说明它们为什么占用显存、怎样计算大小。",
+					"根据张量的形状和精度，估算权重、梯度、优化器状态、激活和缓存各占多少显存。",
 			},
 			{
 				slug: "2026-06-15-llm-mem-opt-4-zero",
-				title: "大模型显存（二）：ZeRO 如何分摊训练显存",
-				purpose: "多卡选读：沿训练状态的分片方式理解 ZeRO-1/2/3 与通信代价。",
+				title: "大模型显存（二）：ZeRO 如何通过状态分片降低单卡显存占用",
+				purpose:
+					"比较 ZeRO 三个阶段如何在多张 GPU 之间分配训练状态，以及每种方式能节省多少显存、需要传输多少数据。",
 			},
 			{
 				slug: "2026-06-16-llm-mem-opt-5-sft",
-				title: "大模型显存（三）：微调时怎样节省显存",
+				title: "大模型显存（三）：监督微调中的显存开销与优化方法",
 				purpose:
-					"回到微调任务，结合 LoRA、QLoRA、激活检查点和梯度累积选择方案。",
+					"结合监督微调的实际开销，分析 LoRA、QLoRA、激活检查点和梯度累积各能解决哪些显存问题。",
 			},
 			{
 				slug: "2026-06-13-llm-mem-opt-2-inference",
-				title: "大模型显存（四）：从 Prefill、Decode 到 KV Cache",
+				title: "大模型显存（四）：如何估算推理显存并排查显存不足",
 				purpose:
-					"沿一次生成过程区分 Prefill 与 Decode，计算权重和 KV 占用，排查推理中的显存不足。",
+					"分别估算预填充和解码阶段的显存需求，结合权重与 KV Cache 的大小排查显存不足的原因。",
 			},
 			{
 				slug: "2026-06-14-llm-mem-opt-3-flashattention",
-				title: "大模型显存（五）：FlashAttention 为什么能省显存",
+				title: "大模型显存（五）：FlashAttention 为什么能节省显存？",
 				purpose:
-					"深入选读：从注意力中间矩阵到分块与在线 softmax，理解临时显存为何减少。",
+					"通过分块计算和在线 softmax 的算例，说明如何避免在显存中保存完整的注意力矩阵。",
 			},
 		],
 	},
 	{
 		id: "llm-deep",
 		title: "LLM 进阶专题",
-		description:
-			"进一步学习长上下文、优化器、多卡训练和偏好对齐，可按需求选择专题。",
+		description: "这三篇文章分别讨论上下文扩展、优化器和偏好对齐。",
 		articles: [
 			{
 				slug: "2026-05-16-llm-long-context-yarn",
-				title: "怎样扩展大模型上下文：PI、NTK-aware 和 YaRN",
+				title: "大模型如何扩展上下文窗口？位置插值、NTK-aware 与 YaRN",
 				purpose: "比较 PI、NTK-aware 和 YaRN 的位置编码调整方法与适用条件。",
 			},
 			{
 				slug: "2024-04-20-weight-decay-and-l2-regularization",
-				title: "AdamW：权重衰减与 L2 正则化的区别",
+				title: "为什么 AdamW 的权重衰减与 L2 正则化效果不同？",
 				purpose:
 					"比较不同优化器中的 L2 正则化与权重衰减，解释 AdamW 的更新规则。",
 			},
 			{
 				slug: "2025-12-05-a-series-on-llm-training-i",
-				title: "LLM 对齐入门：RLHF、PPO 与 DPO",
+				title:
+					"大语言模型对齐入门：RLHF 中的奖励建模、PPO 与直接偏好优化（DPO）",
 				purpose: "介绍奖励模型、PPO 和 DPO，解释语言模型如何从偏好数据中学习。",
 			},
 		],
@@ -115,13 +117,13 @@ export const articleTopics: readonly ArticleTopic[] = [
 		articles: [
 			{
 				slug: "2024-04-24-lang-chain-series",
-				title: "LangChain 应用开发：Prompt、检索、工具与 Agent",
+				title: "用 LangChain 开发文档问答助手：提示词、检索与工具调用",
 				purpose:
 					"以文档问答为例，介绍提示模板、检索、工具调用和 Agent 执行流程。",
 			},
 			{
 				slug: "2026-05-15-hermes-agent-wsl-setup",
-				title: "在 WSL 上部署 Hermes Agent：接入微信、配置后台服务和浏览器",
+				title: "在 WSL2 上部署 Hermes Agent：接入微信、配置浏览器和后台服务",
 				purpose: "介绍 WSL 环境下的安装、消息网关、后台服务和故障定位。",
 			},
 		],
@@ -134,44 +136,45 @@ export const articleTopics: readonly ArticleTopic[] = [
 		articles: [
 			{
 				slug: "2024-04-19-kullback-leibler-divergence",
-				title: "KL 散度是什么，怎么计算",
+				title: "KL 散度与交叉熵有什么关系？以高斯分布为例推导计算公式",
 				purpose:
 					"解释 KL 散度与熵、交叉熵的关系，并推导高斯分布之间的 KL 散度。",
 			},
 			{
 				slug: "2024-04-11-sampling-method",
-				title: "怎么从概率分布中采样：逆变换、拒绝采样和 Thompson Sampling",
-				purpose: "介绍逆变换采样、拒绝采样和它们的计算原理。",
+				title: "从概率分布中采样：逆变换、拒绝采样与后验采样",
+				purpose:
+					"推导逆变换采样和拒绝采样的原理，再用后验采样解决多臂老虎机问题。",
 			},
 			{
 				slug: "2024-04-10-gama-beta-dirichlet",
-				title: "Gamma、Beta 和 Dirichlet 分布怎么理解",
+				title: "从抛硬币到多分类：理解 Gamma、Beta 与 Dirichlet 分布",
 				purpose: "介绍三种分布的定义、相互关系，以及如何用它们表示概率。",
 			},
 			{
 				slug: "2024-04-20-l1-and-l2-regularization",
-				title: "L1 和 L2 正则化有什么区别",
+				title: "为什么 L1 正则化比 L2 更容易得到稀疏解？",
 				purpose: "从优化目标、几何约束和概率先验解释 L1、L2 正则化。",
 			},
 			{
 				slug: "2024-04-30-deep-reinforcement-learning",
-				title: "深度强化学习：策略梯度、PPO 与价值学习",
+				title: "深度强化学习中的策略梯度、价值估计与 PPO",
 				purpose:
 					"介绍智能体如何根据奖励学习动作，推导策略梯度、PPO 和 Q-learning。",
 			},
 			{
 				slug: "2024-04-10-probability-calibration",
-				title: "分类模型的概率准不准，怎么校准",
+				title: "分类模型的概率校准：从校准曲线到 sigmoid 和保序回归",
 				purpose: "解释概率校准的含义、常用方法，以及它与排序指标的区别。",
 			},
 			{
 				slug: "2024-04-12-auc-gauc",
-				title: "AUC 和 GAUC 怎么理解、怎么算",
+				title: "如何计算 AUC？为什么推荐系统还要看 GAUC？",
 				purpose: "解释 ROC 曲线、AUC 的计算方法，以及 GAUC 如何按组汇总结果。",
 			},
 			{
 				slug: "2024-04-11-gan-loss-derivation",
-				title: "GAN 的损失函数是怎么推出来的",
+				title: "GAN 损失函数是怎么推导出来的？",
 				purpose: "推导生成器与判别器的损失函数，解释它们各自优化什么。",
 			},
 		],
@@ -184,12 +187,12 @@ export const articleTopics: readonly ArticleTopic[] = [
 		articles: [
 			{
 				slug: "2024-04-26-introduction-to-causal-inference-i",
-				title: "因果推断（一）：为什么分组看和合起来看，结论会相反？",
+				title: "因果推断（一）：从辛普森悖论到平均处理效应的调整公式",
 				purpose: "从辛普森悖论出发，解释潜在结果和平均处理效应。",
 			},
 			{
 				slug: "2025-02-05-introduction-to-causal-inference-ii",
-				title: "因果推断（二）：ITE、ATE、ATT 和 CATE 有什么区别",
+				title: "因果推断（二）：ITE、ATE、ATT 与 CATE 的定义和计算",
 				purpose:
 					"区分不同人群的处理效应，介绍从观测数据识别这些效应所需的假设。",
 			},
@@ -207,7 +210,7 @@ export const articleTopics: readonly ArticleTopic[] = [
 			},
 			{
 				slug: "2026-05-06-recommendations",
-				title: "机场与大模型 API 中转服务推荐",
+				title: "XMRth 机场与 PackyAPI 大模型 API 中转服务推荐",
 				purpose: "介绍 XMRth 机场和 PackyAPI 大模型 API 中转服务。",
 			},
 		],

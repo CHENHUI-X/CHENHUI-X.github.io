@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="438" viewBox="0 0 720 438" role="img" aria-labelledby="title">
-  <title id="title">从微信收消息，到把网页小标题发回来</title>
+  <title id="title">Hermes 如何接收微信消息并提取网页小标题？</title>
   <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
     <rect x="0" y="0" width="720" height="438" rx="0" fill="#faf9f5"/>
     <rect x="29" y="28" width="6" height="26" rx="3" fill="#09685f"/>
-    <text x="49" y="51" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">从微信收消息，到把网页小标题发回来</text>
+    <text x="49" y="51" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">Hermes 如何接收微信消息并提取网页小标题？</text>
     <rect x="26" y="102" width="180" height="95" rx="9" fill="#e0ecfb"/>
     <text x="116" y="141" text-anchor="middle" font-size="24" font-weight="700" fill="#255999">微信</text>
     <text x="116" y="175" text-anchor="middle" font-size="20" font-weight="500" fill="#192f43">发送问题</text>
     <rect x="270" y="102" width="180" height="95" rx="9" fill="#d6f0e7"/>
     <text x="360" y="141" text-anchor="middle" font-size="24" font-weight="700" fill="#09685f">Gateway</text>
-    <text x="360" y="175" text-anchor="middle" font-size="20" font-weight="500" fill="#192f43">检查发送者</text>
+    <text x="360" y="175" text-anchor="middle" font-size="20" font-weight="500" fill="#192f43">核验发送者身份</text>
     <rect x="514" y="102" width="180" height="95" rx="9" fill="#d6f0e7"/>
     <text x="604" y="141" text-anchor="middle" font-size="24" font-weight="700" fill="#09685f">Agent</text>
     <text x="604" y="175" text-anchor="middle" font-size="20" font-weight="500" fill="#192f43">调用模型</text>
@@ -25,10 +25,10 @@
     <text x="556" y="257" text-anchor="end" font-size="20" font-weight="600" fill="#ac4723">请求</text>
     <text x="654" y="257" text-anchor="start" font-size="20" font-weight="600" fill="#ac4723">正文</text>
     <path d="M38 289H82" stroke="#09685f" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="99" y="297" text-anchor="start" font-size="22" font-weight="500" fill="#192f43">提问经网关交给 Agent</text>
+    <text x="99" y="297" text-anchor="start" font-size="22" font-weight="500" fill="#192f43">网关将用户的问题转给 Agent</text>
     <path d="M38 337H82" stroke="#ac4723" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="99" y="345" text-anchor="start" font-size="22" font-weight="500" fill="#192f43">读网页才需要调用浏览器</text>
+    <text x="99" y="345" text-anchor="start" font-size="22" font-weight="500" fill="#192f43">Agent 调用浏览器读取网页</text>
     <path d="M38 385H82" stroke="#255999" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="99" y="393" text-anchor="start" font-size="22" font-weight="500" fill="#192f43">整理好答案后原路返回</text>
+    <text x="99" y="393" text-anchor="start" font-size="22" font-weight="500" fill="#192f43">网关将答案发回微信</text>
   </g>
 </svg>

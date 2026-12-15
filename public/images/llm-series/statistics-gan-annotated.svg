@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="620" viewBox="0 0 720 620" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">GAN 中两类样本的来源与判别器的训练目标</title>
+  <desc id="desc">生成器 G 将随机噪声 z 转换成图像 G(z)。同一个判别器 D 对生成图像和真实图像分别评分。训练判别器时，生成图像的目标标签为 0，真实图像的目标标签为 1。</desc>
+  <style>
+    text { font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #192f43; font-size: 24px; text-anchor: middle; }
+    .heading { font-size: 29px; font-weight: 700; text-anchor: start; }
+    .strong { font-size: 27px; font-weight: 650; }
+    .generated { fill: #255999; }
+    .real { fill: #09685f; }
+    .arrow { stroke-width: 3.5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .math { font-family: Georgia, "Times New Roman", serif; font-size: 33px; font-style: italic; }
+  </style>
+  <rect width="720" height="620" fill="#faf9f5"/>
+  <rect x="29" y="28" width="6" height="28" rx="3" fill="#09685f"/>
+  <text class="heading" x="50" y="52">GAN 判别器的输入与训练目标</text>
+
+  <g class="arrow" stroke="#255999">
+    <path d="M186 131v30m-8 -10 8 10 8 -10 M186 227v24m-8 -10 8 10 8 -10 M186 301v26m-8 -10 8 10 8 -10"/>
+    <path d="M186 443v29m-8 -10 8 10 8 -10"/>
+  </g>
+  <g class="arrow" stroke="#09685f">
+    <path d="M534 131v120m-8 -10 8 10 8 -10 M534 301v26m-8 -10 8 10 8 -10"/>
+    <path d="M534 443v29m-8 -10 8 10 8 -10"/>
+  </g>
+
+  <text x="186" y="117" class="generated strong">① 随机噪声 z</text>
+  <rect x="30" y="169" width="312" height="58" rx="10" fill="#dfeafb" stroke="#255999" stroke-width="2"/>
+  <text x="186" y="208" class="generated strong">② 生成器 G</text>
+  <text x="186" y="288" class="generated strong">生成图像 G(z)</text>
+
+  <text x="534" y="117" class="real strong">训练集</text>
+  <rect x="467" y="170" width="134" height="55" fill="#faf9f5"/>
+  <text x="534" y="206" class="real">随机抽取</text>
+  <text x="534" y="288" class="real strong">③ 真实图像 x</text>
+
+  <rect x="30" y="335" width="660" height="108" rx="13" fill="#192f43"/>
+  <text x="360" y="380" class="strong" style="fill:white">④ 判别器 D</text>
+  <text x="360" y="418" style="fill:#e5edf4">估计每张输入图像来自真实数据集的概率</text>
+
+  <rect x="30" y="480" width="312" height="112" rx="12" fill="#e0ecfb"/>
+  <text x="186" y="524" class="math generated">D(G(z))</text>
+  <text x="186" y="568" class="generated">目标标签为 0</text>
+  <rect x="378" y="480" width="312" height="112" rx="12" fill="#d6f0e7"/>
+  <text x="534" y="524" class="math real">D(x)</text>
+  <text x="534" y="568" class="real">目标标签为 1</text>
+</svg>

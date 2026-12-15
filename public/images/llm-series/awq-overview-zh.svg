@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="876" viewBox="0 0 720 876" role="img" aria-labelledby="title desc">
+  <title id="title">AWQ 如何降低重要通道的量化误差</title>
+  <desc id="desc">权重矩阵 W 的第二列与输入矩阵 X 的第二行对应同一个输入通道。在 OPT-6.7B 的实验中，直接舍入、保留部分 FP16 权重与 AWQ 的困惑度分别为 43.2、13.0 和 13.0。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="876" fill="#faf9f5" rx="0"/>
+    <rect x="29" y="28" width="6" height="26" fill="#09685f" rx="3"/>
+    <text x="49" y="51" text-anchor="start" font-size="27" fill="#192f43" font-weight="700">AWQ 如何降低重要通道的量化误差</text>
+    <text x="30" y="97" text-anchor="start" font-size="23" fill="#466074" font-weight="500">在 Y = WX 中，W 的第 2 列与 X 的第 2 行相乘。</text>
+    <text x="250" y="142" text-anchor="middle" font-size="23" fill="#192f43" font-weight="650">权重矩阵 W（FP16）</text>
+    <text x="602" y="142" text-anchor="middle" font-size="23" fill="#192f43" font-weight="650">输入矩阵 X</text>
+    <rect x="30" y="171" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="56.5" y="201" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">1.2</text>
+    <rect x="30" y="217" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="56.5" y="247" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−0.2</text>
+    <rect x="30" y="263" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="56.5" y="293" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−2.4</text>
+    <rect x="30" y="309" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="56.5" y="339" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−3.4</text>
+    <rect x="85" y="171" width="53" height="44" fill="#ffe4cf" rx="3"/>
+    <text x="111.5" y="201" text-anchor="middle" font-size="21" fill="#ac4723" font-weight="680">−2.5</text>
+    <rect x="85" y="217" width="53" height="44" fill="#ffe4cf" rx="3"/>
+    <text x="111.5" y="247" text-anchor="middle" font-size="21" fill="#ac4723" font-weight="680">−3.5</text>
+    <rect x="85" y="263" width="53" height="44" fill="#ffe4cf" rx="3"/>
+    <text x="111.5" y="293" text-anchor="middle" font-size="21" fill="#ac4723" font-weight="680">1.9</text>
+    <rect x="85" y="309" width="53" height="44" fill="#ffe4cf" rx="3"/>
+    <text x="111.5" y="339" text-anchor="middle" font-size="21" fill="#ac4723" font-weight="680">1.4</text>
+    <rect x="140" y="171" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="166.5" y="201" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−0.9</text>
+    <rect x="140" y="217" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="166.5" y="247" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">1.6</text>
+    <rect x="140" y="263" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="166.5" y="293" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−2.5</text>
+    <rect x="140" y="309" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="166.5" y="339" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−1.9</text>
+    <rect x="195" y="171" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="221.5" y="201" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−3.5</text>
+    <rect x="195" y="217" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="221.5" y="247" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">1.5</text>
+    <rect x="195" y="263" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="221.5" y="293" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">0.5</text>
+    <rect x="195" y="309" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="221.5" y="339" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−0.1</text>
+    <rect x="250" y="171" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="276.5" y="201" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">1.8</text>
+    <rect x="250" y="217" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="276.5" y="247" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−1.6</text>
+    <rect x="250" y="263" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="276.5" y="293" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−3.2</text>
+    <rect x="250" y="309" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="276.5" y="339" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−3.4</text>
+    <rect x="305" y="171" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="331.5" y="201" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">2.4</text>
+    <rect x="305" y="217" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="331.5" y="247" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−3.5</text>
+    <rect x="305" y="263" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="331.5" y="293" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−2.8</text>
+    <rect x="305" y="309" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="331.5" y="339" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−3.9</text>
+    <rect x="360" y="171" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="386.5" y="201" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">0.1</text>
+    <rect x="360" y="217" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="386.5" y="247" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−3.8</text>
+    <rect x="360" y="263" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="386.5" y="293" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">2.4</text>
+    <rect x="360" y="309" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="386.5" y="339" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">3.4</text>
+    <rect x="415" y="171" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="441.5" y="201" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">0.9</text>
+    <rect x="415" y="217" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="441.5" y="247" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">3.3</text>
+    <rect x="415" y="263" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="441.5" y="293" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−1.9</text>
+    <rect x="415" y="309" width="53" height="44" fill="#e3e8eb" rx="3"/>
+    <text x="441.5" y="339" text-anchor="middle" font-size="21" fill="#192f43" font-weight="500">−2.3</text>
+    <rect x="85" y="171" width="53" height="182" fill="none" rx="4" stroke="#ac4723" stroke-width="3"/>
+    <text x="492" y="272" text-anchor="middle" font-size="32" fill="#192f43" font-weight="600">×</text>
+    <rect x="516" y="158" width="56" height="25" fill="#eceff1" rx="2"/>
+    <rect x="574" y="158" width="56" height="25" fill="#eceff1" rx="2"/>
+    <rect x="632" y="158" width="56" height="25" fill="#eceff1" rx="2"/>
+    <rect x="516" y="185" width="56" height="25" fill="#c9572a" rx="2"/>
+    <rect x="574" y="185" width="56" height="25" fill="#c9572a" rx="2"/>
+    <rect x="632" y="185" width="56" height="25" fill="#c9572a" rx="2"/>
+    <rect x="516" y="212" width="56" height="25" fill="#f9d3b6" rx="2"/>
+    <rect x="574" y="212" width="56" height="25" fill="#f9d3b6" rx="2"/>
+    <rect x="632" y="212" width="56" height="25" fill="#f9d3b6" rx="2"/>
+    <rect x="516" y="239" width="56" height="25" fill="#f3e7dd" rx="2"/>
+    <rect x="574" y="239" width="56" height="25" fill="#f3e7dd" rx="2"/>
+    <rect x="632" y="239" width="56" height="25" fill="#f3e7dd" rx="2"/>
+    <rect x="516" y="266" width="56" height="25" fill="#f1b68d" rx="2"/>
+    <rect x="574" y="266" width="56" height="25" fill="#f1b68d" rx="2"/>
+    <rect x="632" y="266" width="56" height="25" fill="#f1b68d" rx="2"/>
+    <rect x="516" y="293" width="56" height="25" fill="#f9d3b6" rx="2"/>
+    <rect x="574" y="293" width="56" height="25" fill="#f9d3b6" rx="2"/>
+    <rect x="632" y="293" width="56" height="25" fill="#f9d3b6" rx="2"/>
+    <rect x="516" y="320" width="56" height="25" fill="#eceff1" rx="2"/>
+    <rect x="574" y="320" width="56" height="25" fill="#eceff1" rx="2"/>
+    <rect x="632" y="320" width="56" height="25" fill="#eceff1" rx="2"/>
+    <rect x="516" y="347" width="56" height="25" fill="#f3e7dd" rx="2"/>
+    <rect x="574" y="347" width="56" height="25" fill="#f3e7dd" rx="2"/>
+    <rect x="632" y="347" width="56" height="25" fill="#f3e7dd" rx="2"/>
+    <rect x="515" y="184" width="174" height="27" fill="none" rx="3" stroke="#ac4723" stroke-width="3"/>
+    <path fill="none" d="M111 355v26h590V197h-10" stroke="#ac4723" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="417" text-anchor="start" font-size="23" fill="#192f43" font-weight="500">X 中颜色越深，平均激活幅度越大。对于同样大小的</text>
+    <text x="30" y="452" text-anchor="start" font-size="23" fill="#192f43" font-weight="500">权重误差，第 2 个通道对输出的影响更大。</text>
+    <path fill="none" d="M30 478H690" stroke="#c9d6db" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="521" text-anchor="start" font-size="25" fill="#192f43" font-weight="700">三种量化方案的困惑度（PPL）</text>
+    <text x="690" y="521" text-anchor="end" font-size="21" fill="#466074" font-weight="550">越低越好</text>
+    <text x="30" y="561" text-anchor="start" font-size="22" fill="#466074" font-weight="500">模型为 OPT-6.7B，采用 INT3 量化，每组 128 个权重。</text>
+    <text x="30" y="615" text-anchor="start" font-size="23" fill="#ac4723" font-weight="680">直接舍入（RTN）</text>
+    <rect x="430" y="600" width="180" height="13" fill="#e3e8eb" rx="6"/>
+    <rect x="430" y="600" width="180" height="13" fill="#ac4723" rx="6"/>
+    <text x="690" y="615" text-anchor="end" font-size="25" fill="#ac4723" font-weight="730">43.2</text>
+    <text x="30" y="649" text-anchor="start" font-size="22" fill="#192f43" font-weight="500">将全部权重舍入到最近的 INT3 量化刻度。</text>
+    <text x="30" y="710" text-anchor="start" font-size="23" fill="#255999" font-weight="680">保留 1% 的重要权重</text>
+    <rect x="430" y="695" width="180" height="13" fill="#e3e8eb" rx="6"/>
+    <rect x="430" y="695" width="54.166666666666664" height="13" fill="#255999" rx="6"/>
+    <text x="690" y="710" text-anchor="end" font-size="25" fill="#255999" font-weight="730">13.0</text>
+    <text x="30" y="744" text-anchor="start" font-size="22" fill="#192f43" font-weight="500">重要权重保留 FP16，其余权重量化为 INT3。</text>
+    <text x="30" y="805" text-anchor="start" font-size="23" fill="#09685f" font-weight="680">按通道缩放（AWQ）</text>
+    <rect x="430" y="790" width="180" height="13" fill="#e3e8eb" rx="6"/>
+    <rect x="430" y="790" width="54.166666666666664" height="13" fill="#09685f" rx="6"/>
+    <text x="690" y="805" text-anchor="end" font-size="25" fill="#09685f" font-weight="730">13.0</text>
+    <text x="30" y="839" text-anchor="start" font-size="22" fill="#192f43" font-weight="500">放大重要通道的权重，等比例缩小对应输入，再统一量化。</text>
+  </g>
+</svg>

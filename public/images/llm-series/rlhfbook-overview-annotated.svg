@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="945" viewBox="0 0 720 945" role="img" aria-labelledby="title desc">
+  <title id="title">PPO 如何根据回答评分调整生成概率？</title>
+  <desc id="desc">策略模型生成回答，参考模型给出相同 token 的条件概率。冻结的奖励模型对完整回答评分，Critic 估计各步的预期回报。根据各步奖励和估值计算优势，分别更新策略和 Critic。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="945" rx="0" fill="#faf9f5"/>
+    <rect x="29" y="27" width="6" height="30" rx="3" fill="#09685f"/>
+    <text x="50" y="52" text-anchor="start" font-size="30" font-weight="700" fill="#192f43">PPO 如何根据回答评分调整生成概率？</text>
+    <text x="30" y="101" text-anchor="start" font-size="27" font-weight="500" fill="#192f43">假设策略模型只用两个 token 生成回答 A。</text>
+    <rect x="30" y="128" width="660" height="55" rx="10" fill="#e7edee"/>
+    <text x="48" y="165" text-anchor="start" font-size="25" font-weight="650" fill="#466074">生成顺序</text>
+    <text x="392" y="165" text-anchor="middle" font-size="25" font-weight="700" fill="#192f43">① 回答内容</text>
+    <text x="588" y="165" text-anchor="middle" font-size="25" font-weight="700" fill="#192f43">② 结束标记</text>
+    <text x="48" y="224" text-anchor="start" font-size="26" font-weight="500" fill="#192f43">采样时的策略概率</text>
+    <text x="392" y="224" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">0.4</text>
+    <text x="588" y="224" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">0.3</text>
+    <text x="48" y="269" text-anchor="start" font-size="26" font-weight="500" fill="#192f43">参考模型的概率</text>
+    <text x="392" y="269" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">0.2</text>
+    <text x="588" y="269" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">0.6</text>
+    <path d="M30 289H690" stroke="#cddada" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="48" y="328" text-anchor="start" font-size="26" font-weight="650" fill="#255999">每步的偏移项</text>
+    <text x="392" y="328" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">−0.1386</text>
+    <text x="588" y="328" text-anchor="middle" font-size="27" font-weight="650" fill="#255999">+0.1386</text>
+    <text x="48" y="374" text-anchor="start" font-size="26" font-weight="650" fill="#a33c16">奖励模型的评分</text>
+    <text x="392" y="374" text-anchor="middle" font-size="27" font-weight="650" fill="#a33c16">—</text>
+    <text x="588" y="374" text-anchor="middle" font-size="27" font-weight="650" fill="#a33c16">+2</text>
+    <rect x="30" y="392" width="660" height="54" rx="10" fill="#d6f0e7"/>
+    <text x="48" y="429" text-anchor="start" font-size="26" font-weight="700" fill="#09685f">每步奖励</text>
+    <text x="392" y="429" text-anchor="middle" font-size="27" font-weight="700" fill="#09685f">−0.1386</text>
+    <text x="588" y="429" text-anchor="middle" font-size="27" font-weight="700" fill="#09685f">2.1386</text>
+    <text x="32" y="487" text-anchor="start" font-size="25" font-weight="600" fill="#255999">偏移项 = −0.2 × ln(策略概率 / 参考概率)</text>
+    <text x="32" y="526" text-anchor="start" font-size="25" font-weight="600" fill="#a33c16">整条回答的评分只加在最后一个有效位置。</text>
+    <path d="M30 551H690" stroke="#cddada" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="596" text-anchor="start" font-size="28" font-weight="700" fill="#192f43">从末尾向前计算优势</text>
+    <text x="687" y="595" text-anchor="end" font-size="26" font-weight="600" fill="#466074">γ = λ = 1</text>
+    <text x="48" y="649" text-anchor="start" font-size="26" font-weight="500" fill="#192f43">从该步起的总回报</text>
+    <text x="392" y="649" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">2</text>
+    <text x="588" y="649" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">2.1386</text>
+    <text x="48" y="695" text-anchor="start" font-size="26" font-weight="500" fill="#192f43">Critic 预测的回报</text>
+    <text x="392" y="695" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">0.5</text>
+    <text x="588" y="695" text-anchor="middle" font-size="27" font-weight="500" fill="#192f43">0.8</text>
+    <rect x="30" y="714" width="660" height="54" rx="10" fill="#d6f0e7"/>
+    <text x="48" y="751" text-anchor="start" font-size="26" font-weight="700" fill="#09685f">优势估计</text>
+    <text x="392" y="751" text-anchor="middle" font-size="27" font-weight="700" fill="#09685f">1.5</text>
+    <text x="588" y="751" text-anchor="middle" font-size="27" font-weight="700" fill="#09685f">1.3386</text>
+    <text x="32" y="812" text-anchor="start" font-size="26" font-weight="650" fill="#09685f">首步优势 = (−0.1386 + 2.1386) − 0.5 = 1.5</text>
+    <path d="M30 839H690" stroke="#cddada" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="32" y="884" text-anchor="start" font-size="25" font-weight="500" fill="#192f43">策略模型依据优势和新旧概率比调整生成概率。</text>
+    <text x="32" y="922" text-anchor="start" font-size="25" font-weight="500" fill="#192f43">Critic 则根据实际回报修正各个位置的估值。</text>
+  </g>
+</svg>

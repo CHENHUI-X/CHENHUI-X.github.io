@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="860" viewBox="0 0 720 860" role="img" aria-labelledby="title desc">
+  <title id="title">GPTQ 如何分块补偿量化误差</title>
+  <desc id="desc">上三角因子 R 的第 5 行决定如何补偿权重矩阵 W 的后续列。列编号从 0 开始，当前块包含第 4 至 7 列。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="860" fill="#faf9f5" rx="0"/>
+    <rect x="29" y="28" width="6" height="26" fill="#09685f" rx="3"/>
+    <text x="49" y="51" text-anchor="start" font-size="27" fill="#192f43" font-weight="700">GPTQ 如何分块补偿量化误差</text>
+    <text x="30" y="94" text-anchor="start" font-size="23" fill="#466074" font-weight="500">每块包含 4 列，行号和列号从 0 开始。当前量化第 5 列。</text>
+    <text x="168.5" y="139" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">0</text>
+    <rect x="142" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <text x="223.5" y="139" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">1</text>
+    <rect x="197" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="197" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <text x="278.5" y="139" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">2</text>
+    <rect x="252" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="252" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="252" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <text x="333.5" y="139" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">3</text>
+    <rect x="307" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="307" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="307" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="307" y="226" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <text x="388.5" y="139" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">4</text>
+    <rect x="362" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="362" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="362" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="362" y="226" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="362" y="251" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <text x="443.5" y="139" text-anchor="middle" font-size="22" fill="#ac4723" font-weight="650">5</text>
+    <rect x="417" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="417" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="417" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="417" y="226" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="417" y="251" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="417" y="276" width="53" height="23" fill="#ac4723" rx="2"/>
+    <text x="498.5" y="139" text-anchor="middle" font-size="22" fill="#09685f" font-weight="650">6</text>
+    <rect x="472" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="472" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="472" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="472" y="226" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="472" y="251" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="472" y="276" width="53" height="23" fill="#09685f" rx="2"/>
+    <rect x="472" y="301" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <text x="553.5" y="139" text-anchor="middle" font-size="22" fill="#09685f" font-weight="650">7</text>
+    <rect x="527" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="527" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="527" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="527" y="226" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="527" y="251" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="527" y="276" width="53" height="23" fill="#09685f" rx="2"/>
+    <rect x="527" y="301" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <rect x="527" y="326" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <text x="608.5" y="139" text-anchor="middle" font-size="22" fill="#255999" font-weight="650">8</text>
+    <rect x="582" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="582" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="582" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="582" y="226" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="582" y="251" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="582" y="276" width="53" height="23" fill="#255999" rx="2"/>
+    <rect x="582" y="301" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <rect x="582" y="326" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <rect x="582" y="351" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <text x="663.5" y="139" text-anchor="middle" font-size="22" fill="#255999" font-weight="650">9</text>
+    <rect x="637" y="151" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="637" y="176" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="637" y="201" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="637" y="226" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="637" y="251" width="53" height="23" fill="#dbe2e5" rx="2"/>
+    <rect x="637" y="276" width="53" height="23" fill="#255999" rx="2"/>
+    <rect x="637" y="301" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <rect x="637" y="326" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <rect x="637" y="351" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <rect x="637" y="376" width="53" height="23" fill="#cbd8de" rx="2"/>
+    <text x="30" y="175" text-anchor="start" font-size="23" fill="#192f43" font-weight="650">上三角</text>
+    <text x="30" y="207" text-anchor="start" font-size="23" fill="#192f43" font-weight="650">因子 R</text>
+    <text x="30" y="295" text-anchor="start" font-size="22" fill="#ac4723" font-weight="700">第 5 行</text>
+    <path fill="none" d="M116 287H404l-10 -7m10 7l-10 7" stroke="#ac4723" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="443.5" y="295" text-anchor="middle" font-size="20" fill="white" font-weight="700">R₅₅</text>
+    <rect x="472" y="276" width="108" height="23" fill="#09685f" rx="2"/>
+    <text x="526" y="294" text-anchor="middle" font-size="19" fill="white" font-weight="650">块内</text>
+    <rect x="582" y="276" width="108" height="23" fill="#255999" rx="2"/>
+    <text x="636" y="294" text-anchor="middle" font-size="19" fill="white" font-weight="650">块外</text>
+    <text x="141" y="349" text-anchor="start" font-size="22" fill="#466074" font-weight="500">对角线下方</text>
+    <text x="141" y="382" text-anchor="start" font-size="22" fill="#466074" font-weight="500">的元素均为 0</text>
+    <path fill="none" d="M30 420H690" stroke="#c9d6db" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="251" y="460" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">已完成的列块</text>
+    <text x="471" y="460" text-anchor="middle" font-size="22" fill="#192f43" font-weight="700">当前列块</text>
+    <text x="636" y="460" text-anchor="middle" font-size="22" fill="#255999" font-weight="650">后续列</text>
+    <text x="168.5" y="489" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">0</text>
+    <rect x="142" y="499" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="142" y="529" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="142" y="559" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="142" y="589" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <text x="223.5" y="489" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">1</text>
+    <rect x="197" y="499" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="197" y="529" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="197" y="559" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="197" y="589" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <text x="278.5" y="489" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">2</text>
+    <rect x="252" y="499" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="252" y="529" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="252" y="559" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="252" y="589" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <text x="333.5" y="489" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">3</text>
+    <rect x="307" y="499" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="307" y="529" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="307" y="559" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="307" y="589" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <text x="388.5" y="489" text-anchor="middle" font-size="22" fill="#466074" font-weight="650">4</text>
+    <rect x="362" y="499" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="362" y="529" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="362" y="559" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <rect x="362" y="589" width="53" height="28" fill="#e3e8eb" rx="3"/>
+    <text x="443.5" y="489" text-anchor="middle" font-size="22" fill="#ac4723" font-weight="650">5</text>
+    <rect x="417" y="499" width="53" height="28" fill="#ffe4cf" rx="3"/>
+    <rect x="417" y="529" width="53" height="28" fill="#ffe4cf" rx="3"/>
+    <rect x="417" y="559" width="53" height="28" fill="#ffe4cf" rx="3"/>
+    <rect x="417" y="589" width="53" height="28" fill="#ffe4cf" rx="3"/>
+    <text x="498.5" y="489" text-anchor="middle" font-size="22" fill="#09685f" font-weight="650">6</text>
+    <rect x="472" y="499" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <rect x="472" y="529" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <rect x="472" y="559" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <rect x="472" y="589" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <text x="553.5" y="489" text-anchor="middle" font-size="22" fill="#09685f" font-weight="650">7</text>
+    <rect x="527" y="499" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <rect x="527" y="529" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <rect x="527" y="559" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <rect x="527" y="589" width="53" height="28" fill="#d6f0e7" rx="3"/>
+    <text x="608.5" y="489" text-anchor="middle" font-size="22" fill="#255999" font-weight="650">8</text>
+    <rect x="582" y="499" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <rect x="582" y="529" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <rect x="582" y="559" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <rect x="582" y="589" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <text x="663.5" y="489" text-anchor="middle" font-size="22" fill="#255999" font-weight="650">9</text>
+    <rect x="637" y="499" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <rect x="637" y="529" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <rect x="637" y="559" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <rect x="637" y="589" width="53" height="28" fill="#e0ecfb" rx="3"/>
+    <rect x="359" y="496" width="224" height="124" fill="none" rx="4" stroke="#192f43" stroke-width="3"/>
+    <rect x="417" y="499" width="53" height="118" fill="none" rx="3" stroke="#ac4723" stroke-width="3"/>
+    <text x="30" y="547" text-anchor="start" font-size="23" fill="#192f43" font-weight="650">权重</text>
+    <text x="30" y="580" text-anchor="start" font-size="23" fill="#192f43" font-weight="650">矩阵 W</text>
+    <rect x="30" y="645" width="7" height="25" fill="#466074" rx="3"/>
+    <text x="50" y="666" text-anchor="start" font-size="22" fill="#466074" font-weight="700">第 0 至 4 列</text>
+    <text x="197" y="666" text-anchor="start" font-size="22" fill="#192f43" font-weight="500">这些列已完成量化，权重不再调整。</text>
+    <rect x="30" y="695" width="7" height="25" fill="#ac4723" rx="3"/>
+    <text x="50" y="716" text-anchor="start" font-size="22" fill="#ac4723" font-weight="700">第 5 列</text>
+    <text x="197" y="716" text-anchor="start" font-size="22" fill="#192f43" font-weight="500">将本列的舍入误差除以 R₅₅，得到归一化误差。</text>
+    <rect x="30" y="745" width="7" height="25" fill="#09685f" rx="3"/>
+    <text x="50" y="766" text-anchor="start" font-size="22" fill="#09685f" font-weight="700">第 6、7 列</text>
+    <text x="197" y="766" text-anchor="start" font-size="22" fill="#192f43" font-weight="500">用第 5 列的误差补偿这两列，再量化第 6 列。</text>
+    <rect x="30" y="795" width="7" height="25" fill="#255999" rx="3"/>
+    <text x="50" y="816" text-anchor="start" font-size="22" fill="#255999" font-weight="700">第 8、9 列</text>
+    <text x="197" y="816" text-anchor="start" font-size="22" fill="#192f43" font-weight="500">当前块量化完成后，统一补偿这两列的权重。</text>
+  </g>
+</svg>

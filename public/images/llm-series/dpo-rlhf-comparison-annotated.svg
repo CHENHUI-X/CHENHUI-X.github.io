@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="886" viewBox="0 0 720 886" role="img" aria-labelledby="title desc">
+  <title id="title">同一条偏好标注如何用于两种训练？</title>
+  <desc id="desc">标注者更喜欢回答 A。左侧展示 PPO 利用偏好数据训练的奖励模型给新回答评分，右侧展示离线 DPO 利用两个模型对同一组回答的概率比计算损失。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="886" rx="0" fill="#faf9f5"/>
+    <rect x="29" y="27" width="6" height="30" rx="3" fill="#09685f"/>
+    <text x="50" y="52" text-anchor="start" font-size="30" font-weight="700" fill="#192f43">同一条偏好标注如何用于两种训练？</text>
+    <text x="30" y="105" text-anchor="start" font-size="26" font-weight="700" fill="#466074">问题</text>
+    <text x="117" y="105" text-anchor="start" font-size="26" font-weight="500" fill="#192f43">用一句话解释雨是怎么形成的。</text>
+    <rect x="30" y="126" width="660" height="50" rx="10" fill="#d6f0e7"/>
+    <text x="47" y="161" text-anchor="start" font-size="27" font-weight="700" fill="#09685f">A</text>
+    <text x="90" y="160" text-anchor="start" font-size="25" font-weight="600" fill="#09685f">水汽遇冷凝结成水滴，水滴变大后落下来。</text>
+    <text x="47" y="213" text-anchor="start" font-size="27" font-weight="700" fill="#466074">B</text>
+    <text x="90" y="212" text-anchor="start" font-size="25" font-weight="500" fill="#192f43">云掉下来就是雨。</text>
+    <text x="360" y="277" text-anchor="middle" font-size="27" font-weight="700" fill="#192f43">标注者认为 A 的解释比 B 更准确</text>
+    <path d="M360 300V320H201 M360 320H531" stroke="#466074" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M201 320v22l-8 -9m8 9l8 -9" stroke="#466074" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M531 320v22l-8 -9m8 9l8 -9" stroke="#466074" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="201" y="384" text-anchor="middle" font-size="28" font-weight="700" fill="#09685f">基于 PPO 的 RLHF</text>
+    <path d="M201 540v22l-8 -9m8 9l8 -9" stroke="#09685f" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M201 704v22l-8 -9m8 9l8 -9" stroke="#09685f" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="531" y="384" text-anchor="middle" font-size="28" font-weight="700" fill="#255999">离线 DPO</text>
+    <path d="M531 540v22l-8 -9m8 9l8 -9" stroke="#255999" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M531 704v22l-8 -9m8 9l8 -9" stroke="#255999" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="53" y="404" width="296" height="130" rx="10" fill="#d6f0e7"/>
+    <text x="201" y="442" text-anchor="middle" font-size="27" font-weight="700" fill="#09685f">训练奖励模型</text>
+    <text x="201" y="483" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">模型学习给回答 A</text>
+    <text x="201" y="517" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">更高的评分</text>
+    <rect x="53" y="568" width="296" height="130" rx="10" fill="#d6f0e7"/>
+    <text x="201" y="606" text-anchor="middle" font-size="27" font-weight="700" fill="#09685f">评价新生成的回答</text>
+    <text x="201" y="647" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">从评分中扣除相对</text>
+    <text x="201" y="681" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">参考模型的 KL 惩罚</text>
+    <rect x="53" y="732" width="296" height="130" rx="10" fill="#d6f0e7"/>
+    <text x="201" y="770" text-anchor="middle" font-size="27" font-weight="700" fill="#09685f">更新策略与 Critic</text>
+    <text x="201" y="811" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">用优势更新策略，</text>
+    <text x="201" y="845" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">用回报训练 Critic</text>
+    <path d="M53 796H21V633H46l-9 -8m9 8l-9 8" stroke="#09685f" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="373" y="404" width="316" height="130" rx="10" fill="#e0ecfb"/>
+    <text x="531" y="442" text-anchor="middle" font-size="27" font-weight="700" fill="#255999">计算两条回答的概率</text>
+    <text x="531" y="483" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">当前策略与参考模型</text>
+    <text x="531" y="517" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">分别计算 A、B 的概率</text>
+    <rect x="373" y="568" width="316" height="130" rx="10" fill="#e0ecfb"/>
+    <text x="531" y="606" text-anchor="middle" font-size="27" font-weight="700" fill="#255999">比较 A 与 B 的概率比</text>
+    <text x="531" y="647" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">假设当前策略为 4 ∶ 1，</text>
+    <text x="531" y="681" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">参考模型为 2 ∶ 1</text>
+    <rect x="373" y="732" width="316" height="130" rx="10" fill="#e0ecfb"/>
+    <text x="531" y="770" text-anchor="middle" font-size="27" font-weight="700" fill="#255999">直接更新策略</text>
+    <text x="531" y="811" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">用 ln 4 − ln 2 计算</text>
+    <text x="531" y="845" text-anchor="middle" font-size="25" font-weight="500" fill="#192f43">这对回答的 DPO 损失</text>
+  </g>
+</svg>

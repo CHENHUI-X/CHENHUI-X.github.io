@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="title">
-  <title id="title">GPT-2 怎样拆开一行文字</title>
+  <title id="title">GPT-2 如何将算式拆分为 token？</title>
   <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
     <rect x="0" y="0" width="720" height="470" rx="0" fill="#faf9f5"/>
     <rect x="29" y="28" width="6" height="26" rx="3" fill="#09685f"/>
-    <text x="49" y="51" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">GPT-2 怎样拆开一行文字</text>
+    <text x="49" y="51" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">GPT-2 如何将算式拆分为 token？</text>
     <text x="30" y="102" text-anchor="start" font-size="28" font-weight="600" fill="#192f43" font-family="Menlo, Consolas, monospace">1275 + 6773 = 8048</text>
     <text x="689" y="101" text-anchor="end" font-size="22" font-weight="650" fill="#09685f">8 个 token</text>
     <rect x="30" y="125" width="77" height="50" rx="9" fill="#d6f0e7"/>
@@ -31,7 +31,7 @@
     <text x="649.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#255999" font-family="Menlo, Consolas, monospace">48</text>
     <text x="649.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">2780</text>
     <text x="30" y="246" text-anchor="start" font-size="21" font-weight="500" fill="#466074">每个色块是一个 token，下方是它的 ID。␣ 表示空格。</text>
-    <path d="M30 271H690" stroke="#ced9db" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="282" text-anchor="start" font-size="21" font-weight="600" fill="#192f43">单词前的空格和首字母的大小写都会影响分词结果。</text>
     <text x="30" y="316" text-anchor="start" font-size="26" font-weight="650" fill="#192f43" font-family="Menlo, Consolas, monospace">Egg</text>
     <rect x="30" y="336" width="92" height="49" rx="9" fill="#d6f0e7"/>
     <text x="76" y="369" text-anchor="middle" font-size="26" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">E</text>

@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="676" viewBox="0 0 720 676" role="img" aria-labelledby="title desc">
+  <title id="title">计算损失时，预测分数如何与标签对齐？</title>
+  <desc id="desc">在长度为 10 的序列中，位置 0 至 8 的预测分数分别对应位置 1 至 9 的标签。位置 9 的输出和位置 0 的标签不参与配对。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="676" rx="0" fill="#faf9f5"/>
+    <rect x="29" y="28" width="6" height="27" rx="3" fill="#09685f"/>
+    <text x="49" y="52" text-anchor="start" font-size="29" font-weight="700" fill="#192f43">计算损失时，预测分数如何与标签对齐？</text>
+    <text x="30" y="99" text-anchor="start" font-size="25" font-weight="650" fill="#192f43">输入序列的 10 个位置</text>
+    <rect x="30" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="60" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">0</text>
+    <rect x="96.5" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="126.5" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">1</text>
+    <rect x="163" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="193" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">2</text>
+    <rect x="229.5" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="259.5" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">3</text>
+    <rect x="296" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="326" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">4</text>
+    <rect x="362.5" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="392.5" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">5</text>
+    <rect x="429" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="459" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">6</text>
+    <rect x="495.5" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="525.5" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">7</text>
+    <rect x="562" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="592" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">8</text>
+    <rect x="628.5" y="119" width="60" height="48" rx="8" fill="#e0ecfb"/>
+    <text x="658.5" y="152" text-anchor="middle" font-size="25" font-weight="650" fill="#255999">9</text>
+    <path d="M360 176v26l-8 -9m8 9l8 -9" stroke="#466074" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="239" text-anchor="start" font-size="25" font-weight="650" fill="#192f43">模型输出的 logits</text>
+    <text x="689" y="239" text-anchor="end" font-size="25" font-weight="500" fill="#466074">列表示输入位置，行表示候选 token</text>
+    <rect x="30" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="96.5" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="163" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="229.5" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="296" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="362.5" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="429" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="495.5" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="562" y="257" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="628.5" y="257" width="62.5" height="17" rx="5" fill="#e5ebec"/>
+    <rect x="30" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="96.5" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="163" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="229.5" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="296" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="362.5" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="429" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="495.5" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="562" y="278" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="628.5" y="278" width="62.5" height="17" rx="5" fill="#e5ebec"/>
+    <rect x="30" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="96.5" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="163" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="229.5" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="296" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="362.5" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="429" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="495.5" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="562" y="299" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="628.5" y="299" width="62.5" height="17" rx="5" fill="#e5ebec"/>
+    <rect x="30" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="96.5" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="163" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="229.5" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="296" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="362.5" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="429" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="495.5" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="562" y="320" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="628.5" y="320" width="62.5" height="17" rx="5" fill="#e5ebec"/>
+    <rect x="30" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="96.5" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="163" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="229.5" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="296" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="362.5" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="429" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="495.5" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="562" y="341" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="628.5" y="341" width="62.5" height="17" rx="5" fill="#e5ebec"/>
+    <rect x="30" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="96.5" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="163" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="229.5" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="296" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="362.5" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="429" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="495.5" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="562" y="362" width="62.5" height="17" rx="5" fill="#ffe4cf"/>
+    <rect x="628.5" y="362" width="62.5" height="17" rx="5" fill="#e5ebec"/>
+    <path d="M60 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M126.5 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M193 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M259.5 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M326 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M392.5 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M459 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M525.5 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M592 390l61 56m-12 -1l12 1l-1 -12" stroke="#09685f" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M631 265l51 111 M682 265l-51 111" stroke="#a7401f" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="30" y="460" width="60" height="48" rx="8" fill="#e5ebec"/>
+    <text x="60" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#466074">0</text>
+    <rect x="96.5" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="126.5" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">1</text>
+    <rect x="163" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="193" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">2</text>
+    <rect x="229.5" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="259.5" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">3</text>
+    <rect x="296" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="326" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">4</text>
+    <rect x="362.5" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="392.5" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">5</text>
+    <rect x="429" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="459" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">6</text>
+    <rect x="495.5" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="525.5" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">7</text>
+    <rect x="562" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="592" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">8</text>
+    <rect x="628.5" y="460" width="60" height="48" rx="8" fill="#d6f0e7"/>
+    <text x="658.5" y="493" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">9</text>
+    <path d="M33 465l54 38" stroke="#a7401f" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="545" text-anchor="start" font-size="25" font-weight="650" fill="#192f43">目标标签的位置</text>
+    <text x="689" y="545" text-anchor="end" font-size="25" font-weight="500" fill="#466074">首个标签和最后一列分数不参与配对</text>
+    <path d="M30 568H690" stroke="#c3d2d6" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="609" text-anchor="start" font-size="25" font-weight="550" fill="#192f43">箭头表示当前位置的分数用于预测下一位置的 token。</text>
+    <text x="30" y="649" text-anchor="start" font-size="25" font-weight="650" fill="#09685f">计算交叉熵时，忽略标签值为 −100 的位置。</text>
+  </g>
+</svg>

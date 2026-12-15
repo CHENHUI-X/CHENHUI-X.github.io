@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="643" viewBox="0 0 720 643" role="img" aria-labelledby="title desc">
+  <title id="title">因果掩码如何限制每个位置的可见范围</title>
+  <desc id="desc">行表示查询位置，列表示键的位置。位置 1 只能访问位置 0 和 1，因此位置 2 和 3 的分数被设为负无穷，归一化后权重为零。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="643" rx="0" fill="#faf9f5" stroke="none" stroke-width="2"/>
+    <rect x="29" y="28" width="6" height="28" rx="3" fill="#09685f" stroke="none" stroke-width="2"/>
+    <text x="49" y="53" font-size="29" fill="#192f43" font-weight="700" text-anchor="start">因果掩码如何限制每个位置的可见范围</text>
+    <text x="30" y="101" font-size="23" fill="#415c70" font-weight="500" text-anchor="start">矩阵的每一行对应一个查询位置，每一列对应一个键的位置。</text>
+    <text x="201" y="158" font-size="25" fill="#192f43" font-weight="700" text-anchor="middle">掩码前的分数 S</text>
+    <text x="96" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">0</text>
+    <text x="46" y="249" font-size="23" fill="#415c70" font-weight="700" text-anchor="middle">0</text>
+    <rect x="64" y="218" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="96" y="248" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.11</text>
+    <rect x="133" y="218" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="165" y="248" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.00</text>
+    <rect x="202" y="218" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="234" y="248" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.81</text>
+    <rect x="271" y="218" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="303" y="248" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.79</text>
+    <text x="165" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">1</text>
+    <text x="46" y="298" font-size="23" fill="#255999" font-weight="700" text-anchor="middle">1</text>
+    <rect x="64" y="267" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="96" y="297" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.19</text>
+    <rect x="133" y="267" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="165" y="297" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.50</text>
+    <rect x="202" y="267" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="234" y="297" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.30</text>
+    <rect x="271" y="267" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="303" y="297" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.48</text>
+    <text x="234" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">2</text>
+    <text x="46" y="347" font-size="23" fill="#415c70" font-weight="700" text-anchor="middle">2</text>
+    <rect x="64" y="316" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="96" y="346" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.53</text>
+    <rect x="133" y="316" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="165" y="346" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.98</text>
+    <rect x="202" y="316" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="234" y="346" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.95</text>
+    <rect x="271" y="316" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="303" y="346" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.14</text>
+    <text x="303" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">3</text>
+    <text x="46" y="396" font-size="23" fill="#415c70" font-weight="700" text-anchor="middle">3</text>
+    <rect x="64" y="365" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="96" y="395" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.81</text>
+    <rect x="133" y="365" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="165" y="395" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.86</text>
+    <rect x="202" y="365" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="234" y="395" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.38</text>
+    <rect x="271" y="365" width="64" height="44" rx="6" fill="#e9edf0" stroke="none" stroke-width="2"/>
+    <text x="303" y="395" font-size="22" fill="#192f43" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.90</text>
+    <rect x="60" y="264" width="279" height="50" rx="8" fill="none" stroke="#255999" stroke-width="3"/>
+    <text x="555" y="158" font-size="25" fill="#192f43" font-weight="700" text-anchor="middle">掩码后的分数 S + M</text>
+    <text x="450" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">0</text>
+    <text x="400" y="249" font-size="23" fill="#415c70" font-weight="700" text-anchor="middle">0</text>
+    <rect x="418" y="218" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="450" y="248" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.11</text>
+    <rect x="487" y="218" width="64" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="519" y="248" font-size="27" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <rect x="556" y="218" width="64" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="588" y="248" font-size="27" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <rect x="625" y="218" width="64" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="657" y="248" font-size="27" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <text x="519" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">1</text>
+    <text x="400" y="298" font-size="23" fill="#255999" font-weight="700" text-anchor="middle">1</text>
+    <rect x="418" y="267" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="450" y="297" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.19</text>
+    <rect x="487" y="267" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="519" y="297" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.50</text>
+    <rect x="556" y="267" width="64" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="588" y="297" font-size="27" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <rect x="625" y="267" width="64" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="657" y="297" font-size="27" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <text x="588" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">2</text>
+    <text x="400" y="347" font-size="23" fill="#415c70" font-weight="700" text-anchor="middle">2</text>
+    <rect x="418" y="316" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="450" y="346" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.53</text>
+    <rect x="487" y="316" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="519" y="346" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.98</text>
+    <rect x="556" y="316" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="588" y="346" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.95</text>
+    <rect x="625" y="316" width="64" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="657" y="346" font-size="27" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <text x="657" y="202" font-size="23" fill="#415c70" font-weight="600" text-anchor="middle">3</text>
+    <text x="400" y="396" font-size="23" fill="#415c70" font-weight="700" text-anchor="middle">3</text>
+    <rect x="418" y="365" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="450" y="395" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.81</text>
+    <rect x="487" y="365" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="519" y="395" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.86</text>
+    <rect x="556" y="365" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="588" y="395" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.38</text>
+    <rect x="625" y="365" width="64" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="657" y="395" font-size="22" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.90</text>
+    <rect x="414" y="264" width="279" height="50" rx="8" fill="none" stroke="#255999" stroke-width="3"/>
+    <path d="M350 289H377l-9 -8m9 8l-9 8" fill="none" stroke="#255999" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="30" y="459" font-size="25" fill="#255999" font-weight="700" text-anchor="start">对查询位置 1 的分数应用 softmax</text>
+    <text x="30" y="501" font-size="24" fill="#192f43" font-weight="500" text-anchor="start">模型保留位置 0 和 1 的分数，将位置 2 和 3 的分数设为 −∞。</text>
+    <text x="30" y="554" font-size="23" fill="#415c70" font-weight="650" text-anchor="start">归一化前</text>
+    <text x="30" y="604" font-size="23" fill="#415c70" font-weight="650" text-anchor="start">注意力权重</text>
+    <text x="218" y="554" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.19</text>
+    <rect x="158" y="572" width="120" height="44" rx="7" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="218" y="603" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.4231</text>
+    <text x="349" y="554" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.50</text>
+    <rect x="289" y="572" width="120" height="44" rx="7" fill="#d6f0e7" stroke="none" stroke-width="2"/>
+    <text x="349" y="603" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0.5769</text>
+    <text x="480" y="554" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <rect x="420" y="572" width="120" height="44" rx="7" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="480" y="603" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+    <text x="611" y="554" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">−∞</text>
+    <rect x="551" y="572" width="120" height="44" rx="7" fill="#ffe4cf" stroke="none" stroke-width="2"/>
+    <text x="611" y="603" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+  </g>
+</svg>

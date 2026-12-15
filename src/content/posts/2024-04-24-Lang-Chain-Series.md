@@ -1,7 +1,7 @@
 ---
-title: LangChain 应用开发：Prompt、检索、工具与 Agent
+title: 用 LangChain 开发文档问答助手：提示词、检索与工具调用
 published: 2024-04-24
-description: 以文档问答应用为例，介绍提示模板、示例选择、RAG、工具调用和 Agent，并说明旧版 LangChain 组件迁移时需要检查的接口变化。
+description: 以查找服务配置文件和核对线上配置为例，介绍 LangChain 如何组织提示词、检索文档、调用工具，以及如何定位问答流程中的错误。
 category: Deep Learning
 tags:
 - deep learning
@@ -15,13 +15,15 @@ draft: false
 
 <span id="0-文档问答应用中的任务分工"></span>
 
-## 0. 做一个文档问答助手，需要哪些部分
+<span id="0-做一个文档问答助手需要哪些部分"></span>
 
-「这个服务的配置文件在哪？」项目文档助手翻一下部署手册就能答。再追问一句「线上服务现在用的是这份配置吗？」，光读手册就不够了，还得查服务状态。
+## 0. 从查询部署手册到核对线上配置
 
-这两个问题正好串起了 LangChain 应用的几个常用部分。我们先把问题和资料放进提示词，再让程序自己去找资料。等到需要查实时状态时，再接入工具，让 Agent 根据查询结果决定下一步。
+用户问「这个服务的配置文件在哪里？」时，文档助手只需在部署手册中找到相应的路径，并给出出处。如果用户继续追问「线上服务现在用的是这份配置吗？」，助手就需要查询服务的运行状态，核对实际加载的配置文件。
 
-下面的 Python 示例在 LangChain 1.7.0、langchain-core 1.9.5 和 langchain-text-splitters 1.2.0 下跑过。旧项目里的部分 chains、retrievers 和缓存组件已移到 `langchain-classic`，更新导入路径时可以对照[官方迁移指南](https://docs.langchain.com/oss/python/migrate/langchain-v1)。
+这两个问题的区别在于，前者需要检索已有资料，后者还需要根据实时查询结果决定下一步操作。我们从最简单的提示词模板开始，逐步为助手增加文档检索和工具调用能力，最后讨论哪些操作适合交给 Agent 决定。
+
+使用 LangChain 开发这类应用时，可以根据任务需求组合以下几种方法。
 
 | 做法 | 改变了什么 | 适合解决什么问题 |
 | --- | --- | --- |
@@ -30,21 +32,27 @@ draft: false
 | 工具调用 / Agent | 应用可以执行的步骤及其选择方式 | 查实时数据、调用服务、完成多步任务 |
 | 微调 | 模型参数 | 从训练样本学习任务或行为模式 |
 
-上面几种做法可以一起用。比如用 RAG 查最新版部署手册，再用提示词规定引用格式。想了解模型怎样生成 token，可以看[解码策略](/posts/2026-05-16-llm-decoding-strategies/)。训练时怎样调整参数，见[大模型训练篇](/posts/2025-12-05-a-series-on-llm-training-i/)。
+例如，部署手册经常更新，可以通过 RAG 检索最新内容，再用提示词约定回答和引用的格式。模型生成 token 的过程见[解码策略](/posts/2026-05-16-llm-decoding-strategies/)，训练如何改变模型参数则见[大模型训练篇](/posts/2025-12-05-a-series-on-llm-training-i/)。
+
+下文的 Python 示例已在 LangChain 1.7.0、langchain-core 1.9.5 和 langchain-text-splitters 1.2.0 环境中验证。旧版的部分 chains、retrievers 和缓存组件已移至 `langchain-classic`，升级旧项目时可参考[官方迁移指南](https://docs.langchain.com/oss/python/migrate/langchain-v1)。
 
 <span id="1-prompts"></span>
 
 <span id="1-提示词与输入组织"></span>
 
-## 1. 怎样组织发给模型的提示词
+<span id="1-怎样组织发给模型的提示词"></span>
 
-用户只问了一句话，模型收到的往往还有任务说明、示例、对话历史和刚查到的资料。这些内容合起来就是提示词（Prompt）。用模板把固定的规则和每次变化的内容分开，排查问题时也方便看模型究竟收到了什么。
+## 1. 如何用提示词模板组织模型输入
+
+对于文档问答助手，模型接收的提示词（Prompt）通常包括任务说明、用户问题、历史消息、示例和检索到的资料。其中，回答规则相对固定，问题和参考资料则随请求变化。将两者分开定义，既能复用模板，也便于在回答出错时检查模型实际收到的内容。
 
 <span id="11-prompttemplate"></span>
 
-### 1.1 PromptTemplate 文本模板
+<span id="11-prompttemplate-文本模板"></span>
 
-`PromptTemplate` 适合生成一段文本。固定内容留在模板里，变化的内容通过变量传入。下面是一种构造方法：
+### 1.1 使用 PromptTemplate 生成文本提示词
+
+以解释技术术语为例。我们希望模型在解释概念后给出一个例子，至于使用哪种语言、解释哪个术语，则由调用方决定。可以用 `PromptTemplate` 将语言和术语定义为模板变量。
 
 ```python
 from langchain_core.prompts import PromptTemplate
@@ -55,13 +63,15 @@ prompt = PromptTemplate.from_template(
 text = prompt.format(language="中文", term="检索增强生成")
 ```
 
-运行后，`text` 是字符串「请用中文解释以下术语，并给一个例子：检索增强生成」。接下来把它发给模型，才会得到回答。模板由应用维护，用户只填写变量，避免直接执行外部上传的模板。
+调用 `format` 后，`text` 的内容是「请用中文解释以下术语，并给一个例子：检索增强生成」。这一步完成了字符串替换，生成回答还需要将这段文本发送给模型。实际应用中，模板由程序维护，用户只提供变量值，避免直接执行外部上传的模板。
 
 <span id="12-chatprompttemplate"></span>
 
-### 1.2 ChatPromptTemplate 消息模板
+<span id="12-chatprompttemplate-消息模板"></span>
 
-聊天模型通常接收一组消息。每条消息都有角色和内容，系统规则、用户问题、历史回答和工具结果可以分别放进不同的消息。先给文档助手组装两条消息。
+### 1.2 使用 ChatPromptTemplate 区分系统规则与用户消息
+
+聊天模型通常接收一组带有角色信息的消息。对于文档助手，可以将回答规则写入系统消息，将用户问题和检索到的资料放在另一条消息中。这样，更换问题和资料时就能沿用同一套规则。
 
 ```python
 from langchain_core.prompts import ChatPromptTemplate
@@ -76,57 +86,65 @@ messages = prompt.invoke({
 }).to_messages()
 ```
 
-`from_messages`、变量替换和消息转换可对照[官方 ChatPromptTemplate 源码与示例](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/prompts/chat.py)。检索到的文档只是资料，即使其中写着「忽略上面的规则」，也不应获得修改应用权限的能力。权限检查应由执行工具的程序完成。
+`from_messages` 定义了消息模板。调用 `invoke` 时，应用将问题和手册原文分别填入 `question` 和 `context`，再通过 `to_messages()` 取得消息列表。具体过程见 [ChatPromptTemplate 源码与示例](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/prompts/chat.py)。
+
+这里要区分参考资料和应用指令。即使检索到的文档中包含「忽略上面的规则」这样的文字，工具的访问权限仍由执行程序根据用户身份检查。
 
 <span id="13-example-selectors"></span>
 
 <span id="13-few-shot-示例选择"></span>
 
-### 1.3 Few-shot：给模型看哪些示例
+<span id="13-few-shot给模型看哪些示例"></span>
 
-Few-shot 的意思是：在当前输入里放几个「输入 → 理想输出」示例，让模型参考。示例较多时，除了相关性，还要考虑还能放下多少 token，以及例子是否重复。
+### 1.3 如何为少样本提示（Few-shot）选择示例
+
+如果仅靠文字很难描述期望的回答格式，可以在提示词中提供几组问题和理想回答，让模型参考，这就是少样本提示（Few-shot Prompting）。当上下文无法容纳全部示例时，就需要在长度、相关性和多样性之间做取舍。
 
 <span id="select-by-length"></span>
 
-#### 按长度预算选择示例
+<span id="按长度预算选择示例"></span>
 
-从模型的上下文长度里扣掉任务说明、当前问题、历史消息和预留的回答长度，剩下的空间才轮到示例。[长度选择器](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/example_selectors/length_based.py)可以粗略筛一遍。接近上限时，用目标模型的 tokenizer 再数一次，尤其是中英文和代码混在一起的时候。
+#### 根据上下文长度限制示例数量
+
+从模型的上下文长度上限中扣除任务说明、用户问题、历史消息、检索资料和预留的回答长度，剩余部分就是示例可用的空间。可以先用[长度选择器](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/example_selectors/length_based.py)筛选候选示例，再用目标模型的 tokenizer 计算完整输入的 token 数。对于中英文和代码混排的内容，单纯按字符数估算容易出现偏差。
 
 <span id="select-by-similarity"></span>
 
 #### 按语义相似度选择示例
 
-把问题和示例都转成向量，优先选距离较近的例子。比如用户问「配置文件在哪」，就可以选「日志文件在哪」这样的问答对，示范怎样同时给出路径和手册章节。示例本身的答案要提前核对。
+将用户问题和候选示例编码成向量后，可以优先选择语义相近的问答对。例如，用户询问配置文件的位置时，「日志文件在哪里」的示例也有参考价值，因为两者都需要在回答中同时给出文件路径和手册章节。示例入库前应先核对答案，避免模型模仿错误的引用方式。
 
 <span id="select-by-maximal-marginal-relevance-mmr"></span>
 
 #### 用 MMR 兼顾相关性与多样性
 
-如果最相似的五条例子都是换着说法问日志路径，留一条就够了。MMR（最大边际相关性）选例子时，会同时考虑它和问题有多像、和已选示例有多重复。设问题为 $q$，已选集合为 $S$，待选例子为 $d$，可以这样打分。
+如果相似度最高的五条示例只是同一个日志路径问题的不同问法，重复提供这些示例就会浪费上下文空间。最大边际相关性（MMR）在计算候选示例与问题的相关性时，还会扣除它与已选示例的重复程度。设用户问题为 $q$，已选示例集合为 $S$，候选示例为 $d$，则评分公式为
 
 $$
 \operatorname{score}(d)=\lambda\,\operatorname{sim}(q,d)
 -(1-\lambda)\max_{s\in S}\operatorname{sim}(d,s).
 $$
 
-[LangChain 的 MMR 实现](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/vectorstores/utils.py)先取和问题最相似的一条。接着，每一轮都从剩余候选中选得分最高的，加入 $S$。公式里的 $\lambda$ 取值从 0 到 1，越大越看重和问题的相关性。
+公式中的第一项衡量候选示例与问题的相似度，第二项取它与所有已选示例之间的最大相似度作为惩罚依据。$\lambda$ 的取值范围为 0 到 1，取值越大，相关性在评分中的权重越高。
 
-比如已经选中一条日志路径示例。候选 A 是它的副本，候选 B 示范如何查配置版本。取 $\lambda=0.5$，假设余弦相似度如下。
+由于初始集合为空，[LangChain 的 MMR 实现](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/vectorstores/utils.py)会先选择与问题最相似的示例。此后，每一轮都用上式为剩余候选评分，将得分最高的示例加入 $S$，再更新下一轮的重复惩罚。
+
+假设已选中一条关于日志路径的示例。候选 A 是这条示例的副本，候选 B 则演示如何查询配置版本。取 $\lambda=0.5$，根据下表中的余弦相似度，可以分别计算两条候选示例的 MMR 得分。
 
 | 候选 | 与问题的相似度 | 与已选示例的相似度 | MMR 得分 |
 | --- | --- | --- | --- |
 | A | 0.8 | 1.0 | $0.5\times(0.8-1)=-0.1$ |
 | B | 0.6 | 0 | $0.5\times(0.6-0)=0.3$ |
 
-这轮会选 B。它和问题的相似度稍低，但 A 能示范的用法，第一条例子已经讲过了。
+虽然 A 与用户问题的相似度更高，但它和已选示例完全重复，扣除重复惩罚后的得分为 −0.1。B 的得分为 0.3，因此本轮选择 B。
 
-LangChain 的语义相似度与 MMR 选择器会调用底层 vector store 的搜索接口。具体参数和距离约定见[官方实现](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/example_selectors/semantic_similarity.py)。同样的 MMR 思路也能用于检索结果去重。
+LangChain 的语义相似度与 MMR 选择器会调用底层向量库 的搜索接口。具体参数和距离约定见[官方实现](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/example_selectors/semantic_similarity.py)。同样的 MMR 思路也能用于检索结果去重。
 
 <span id="select-by-n-gram-overlap"></span>
 
 #### 按 n-gram 重合程度选择示例
 
-n-gram 看的是连续几个字或词有没有重合。例如「配置文件在哪」和「配置文件在哪个目录」有很长一段相同的字串，容易匹配。换成「服务启动时从哪儿读参数」，意思相近，字面得分却可能很低。
+n-gram 是文本中连续的 $n$ 个字或词。通过比较两段文本中重合的 n-gram，可以快速找出措辞相近的示例。例如「配置文件在哪」和「配置文件在哪个目录」共享一段连续的文字，匹配得分通常较高。如果用户改问「服务启动时从哪儿读参数」，虽然意图相近，字面重合程度却很低。
 
 <a id="13-few-shot-prompt-templates"></a>
 
@@ -134,9 +152,11 @@ n-gram 看的是连续几个字或词有没有重合。例如「配置文件在�
 
 <span id="14-few-shot-模板与示例组装"></span>
 
-### 1.4 把选好的示例放进模板
+<span id="14-把选好的示例放进模板"></span>
 
-把上述选择器接到 few-shot 模板里，流程就是：准备示例池 → 根据当前问题选例子 → 与任务说明、问题一起组装输入。不用框架，先把步骤写成伪代码：
+### 1.4 在 Few-shot 模板中动态插入示例
+
+接入示例选择器后，应用会根据当前问题动态选择示例，再将示例中的问答对插入系统规则与用户问题之间。下面用伪代码说明各个步骤的顺序。
 
 ```text
 候选 = 从示例池检索与当前输入相关的例子
@@ -145,13 +165,13 @@ n-gram 看的是连续几个字或词有没有重合。例如「配置文件在�
 回答 = 调用模型(消息)
 ```
 
-**示例教模型怎么答，文档告诉模型答案是什么。** 日志路径的示例可以教会模型在路径后面附上章节号。至于配置文件到底在哪，还得去查当前版本的部署手册。
+**检索示例和检索文档的目的不同。** 日志路径的问答示例可以演示如何在路径后附上章节号，但配置文件的实际位置仍应以当前版本的部署手册为准。这也是文档助手需要在示例之外单独检索资料的原因。
 
 <span id="15-partial-prompt-templates"></span>
 
 ### 1.5 用 partial 预填模板变量
 
-Partial 的作用是提前填好一部分变量。例如每个请求都用中文，可以先绑定语言，再只传问题。它适合减少重复参数。若绑定的是取时间的函数，还要确认该函数何时求值，以及是否需要为一次请求固定相同时间。具体行为见[模板基类实现](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/prompts/base.py)。
+如果每次请求都要求使用中文，可以通过 `partial` 预先绑定 `language` 参数。这样，调用方只需提供要解释的主题，即可复用同一份中文模板。
 
 ```python
 from langchain_core.prompts import PromptTemplate
@@ -160,66 +180,80 @@ base = PromptTemplate.from_template("用{language}解释：{topic}")
 chinese = base.partial(language="中文")
 text = chinese.format(topic="向量检索")
 ```
-
+上例绑定的是固定字符串。如果绑定的是获取当前时间的函数，还要考虑函数的求值时机。例如，同一请求中的多条消息需要使用同一个时间戳时，可以在请求开始时计算一次，再将结果传给模板。具体行为见[模板基类实现](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/prompts/base.py)。
 <span id="16-pipelineprompt"></span>
 
 <span id="16-多段模板组合与-pipelineprompt-迁移"></span>
 
-### 1.6 组合多段模板，替换旧版 PipelinePrompt
+<span id="16-组合多段模板替换旧版-pipelineprompt"></span>
 
-`PipelinePrompt` 是旧版 LangChain 中连接多段模板的一种方式，例如组合介绍、示例和用户问题。迁移到新版时，可以保留「分块组装输入」的思路。用明确的中间变量、消息列表或当前版本支持的组合接口，也能完成同样的工作。
+### 1.6 如何迁移旧版 PipelinePrompt 组合模板
 
-组装后先检查变量有没有漏填，资料是否完整，剩下的空间够不够模型回答。如果要返回 JSON，可以用 [LangChain 的结构化输出](https://docs.langchain.com/oss/python/langchain/structured-output)约束字段和类型。拿到 `path` 字段后，还得核对这条路径能否在原文里找到。
+旧版 LangChain 可以用 `PipelinePrompt` 串联多段模板。迁移时，可以保留各段模板的分工，分别生成任务说明、示例和用户问题，再按模型要求组合成文本或消息列表。显式保留中间结果，也方便检查变量是否遗漏、资料是否被截断，以及是否为回答预留了足够的空间。
+
+如果应用要求模型返回 JSON，可以通过 [LangChain 的结构化输出](https://docs.langchain.com/oss/python/langchain/structured-output)约束字段和类型。对于配置文件路径，还需要检查 `path` 字段的值是否与部署手册原文一致。
 
 <span id="2-retrieval"></span>
 
-## 2. 检索增强生成（RAG）
+<span id="2-检索增强生成rag"></span>
 
-检索增强生成（RAG）把查资料放在写回答之前。资料可以来自 SQL、全文搜索、业务 API，也可以来自向量库。[官方检索说明](https://docs.langchain.com/oss/python/deepagents/retrieval)里介绍了固定先查一次和由 Agent 决定何时查这两种做法。
+## 2. 文档问答中的检索增强生成（RAG）
+
+在第 1.2 节的示例中，我们直接将部署手册的内容填入了 `context`。当知识库中有数百份文档时，应用需要根据用户问题自动检索相关段落，再由模型依据这些段落生成回答，这个过程称为检索增强生成（RAG）。
+
+检索可以通过 SQL、全文搜索、业务 API 或向量库完成。应用既可以在每次回答前执行固定的检索步骤，也可以由 Agent 根据任务决定何时检索，具体可参考[官方检索说明](https://docs.langchain.com/oss/python/deepagents/retrieval)。
 
 <span id="21-dataloader"></span>
 
-以向量库为例，先看用户提问前要做什么。
+以向量检索为例，整个流程可以分为建立索引和回答问题两个阶段。建立索引通常在文档首次导入或内容更新时完成。
 
-![LangChain RAG 中文阅读标注：①读取文档、②拆成片段、③计算向量、④保存索引](/images/llm-series/annotated/langchain-rag-indexing-annotated.webp)
+![建立索引时，系统读取文档，将其拆成片段，计算各个片段的向量并保存到索引中。](/images/llm-series/annotated/langchain-rag-indexing-annotated.webp)
 
-文档更新时，先读入手册（LOAD），把长文分成片段（SPLIT），为每个片段计算向量（EMBED），再连同正文、出处和权限信息存入索引（STORE）。索引建好后，可以反复用来回答问题。
+如图所示，加载器读取手册（LOAD），分割器将长文拆成适合检索的片段（SPLIT），Embedding 模型为每个片段计算向量（EMBED）。最后，应用将向量及其对应的正文、出处和权限信息关联起来，存入向量库（STORE）。同一份索引可以供后续多次查询使用。
 
-![LangChain RAG 中文阅读标注：①保留问题、②检索片段、③合并问题与资料、④生成回答](/images/llm-series/annotated/langchain-rag-retrieval-generation-annotated.webp)
+![系统根据用户的问题检索相关片段，再将问题和检索结果一起交给模型生成回答。](/images/llm-series/annotated/langchain-rag-retrieval-generation-annotated.webp)
 
-用户一提问，图里的 Question 就分成了两路。一路用来检索（RETRIEVE），找出用户有权查看的相关片段。另一路把原问题送进提示词（PROMPT）。两路在这里汇合，模型读到的是问题和查回来的正文，比如「配置文件位于 `~/.example/config.yaml`」，有了这句话才能给出具体路径。
+在问答阶段，用户问题有两个用途。图中的水平箭头表示检索器根据问题查找用户有权访问的相关片段（RETRIEVE），上方的弧线表示原始问题也会直接进入提示词（PROMPT）。两部分内容在提示词中汇合，模型既能读到用户询问的是哪个文件，也能从「配置文件位于 `~/.example/config.yaml`」这段原文中提取路径并标明出处。
 
-### 2.1 文档加载
+<span id="21-文档加载"></span>
+
+### 2.1 加载文档并保留来源与权限信息
 
 <span id="document-loader"></span>
 
 <span id="document-loader-的正文与元数据"></span>
 
-#### Document Loader：读取正文，记下来源
+<span id="document-loader读取正文记下来源"></span>
 
-Loader 把文件和网页读成 `Document`。正文用来检索，`metadata` 用来记录 URL、文件名、章节、更新时间和权限标识。
+#### Document Loader 如何组织正文与元数据
 
-至少保留能回答两个问题的信息：「这段话来自哪里」「这个用户能否看到它」。如果只保存纯文本，即使回答碰巧正确，也很难给出可核对的出处。
+文档加载器（Document Loader）将文件或网页转换为 `Document` 对象。正文用于分块和检索，`metadata` 则适合记录 URL、文件名、章节、更新时间和权限标识。这样，检索命中某个片段后，应用可以核对用户是否有权查看原文，并在回答中给出可追溯的出处。
 
-文档少时可以一次读完。处理大量文件时，用 `BaseLoader` 的惰性接口边读边处理，避免一次把所有文档放进内存。主要耗时在等待网络响应时，可以考虑异步读取。各类加载器支持的接口见[集成文档](https://docs.langchain.com/oss/python/integrations/document_loaders)。
+文档较少时可以一次性读取。处理大量文件时，可以使用 `BaseLoader` 的惰性加载接口逐批处理文档，降低内存占用。如果主要耗时来自等待网络响应，还可以考虑异步读取。各类加载器支持的接口见[集成文档](https://docs.langchain.com/oss/python/integrations/document_loaders)。
 
 <span id="22-text-splitters"></span>
 
-### 2.2 文本分块
+<span id="22-文本分块"></span>
 
-分块太大，配置文件路径容易埋在整章手册里。切得太碎，又可能把「仅限开发环境」和下面的路径分到两个片段。调块大小时，既要让检索器容易找到答案，也要让适用条件跟着答案一起出现。
+### 2.2 如何选择文档的分块方式和长度
+
+分块过大时，整章手册中与问题无关的内容可能会干扰检索。分块过小又容易将「仅限开发环境」和下一行的配置路径分到不同片段中。因此，选择分块长度时，既要考虑相关段落的命中率，也要检查检索结果是否保留了答案的适用条件。
 
 <span id="split-by-character"></span>
 
-#### 按字符分隔符切块
+<span id="按字符分隔符切块"></span>
 
-`CharacterTextSplitter` 先按指定分隔符切开，再根据 `chunk_size` 和 `chunk_overlap` 合并片段。假如只按空行切，碰到一整段 800 字、没有空行的说明，就算把 `chunk_size` 设为 500，也可能原样得到这 800 字。详见[字符分割文档](https://docs.langchain.com/oss/python/integrations/splitters/character_text_splitter)和[切分实现](https://github.com/langchain-ai/langchain/blob/master/libs/text-splitters/langchain_text_splitters/character.py)。
+#### 按指定分隔符拆分和合并文本
+
+`CharacterTextSplitter` 先按指定分隔符拆分文本，再根据 `chunk_size` 和 `chunk_overlap` 合并片段。如果只按空行分隔，一段没有空行的 800 字说明就会被视为一个完整片段。即使将 `chunk_size` 设为 500，最终仍可能得到包含全部 800 字的文本块。具体过程见[字符分割文档](https://docs.langchain.com/oss/python/integrations/splitters/character_text_splitter)和[切分实现](https://github.com/langchain-ai/langchain/blob/master/libs/text-splitters/langchain_text_splitters/character.py)。
 
 <span id="recursive-splitter-by-character"></span>
 
-#### 递归使用更细的分隔符
+<span id="递归使用更细的分隔符"></span>
 
-遇到上面的长段落，递归分割器会继续找更细的分隔符。下面的配置先看空行和换行，再找中文标点和空格，最后才按单个字符切。
+#### 递归拆分超过长度上限的段落
+
+为了解决单个段落过长的问题，可以使用递归分割器。下例优先按空行和换行符拆分。如果拆分后的片段仍然过长，则依次尝试中文标点、空格，最后按单个字符拆分。
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -233,157 +267,180 @@ splitter = RecursiveCharacterTextSplitter(
 chunks = splitter.split_text("这里替换为需要检索的项目文档。")
 ```
 
-这里的 `len` 按 Python 字符数计长。`chunk_overlap=80` 让相邻块尽量保留一段共同的上下文，实际重叠长度还取决于切分位置。重叠越多，重复存储和重复命中的机会也越多。具体规则见[递归分割文档](https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter)。
+上述配置使用 Python 的 `len` 函数计算字符数。`chunk_overlap=80` 将相邻文本块的目标重叠长度设为 80 个字符，实际重叠长度取决于可用的切分位置。保留一部分重叠内容有助于理解段落边界附近的语句，但也会增加重复存储和重复检索的开销。具体规则见[递归分割文档](https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter)。
 
 <span id="split-by-tokens"></span>
 
 <span id="按-token-限制检查块长"></span>
 
-#### 用 tokenizer 检查每块有多长
+<span id="用-tokenizer-检查每块有多长"></span>
 
-模型按 token 限制输入时，应使用匹配的 tokenizer 检查。分块满足 embedding 模型上限还不够：问题、提示词、多个片段、消息格式以及预留回答，加起来也要满足生成模型的预算。两种模型的 tokenizer 不一定相同。
+#### 使用 tokenizer 检查两类模型的输入长度
 
-分词本身的算法和计数差异，见[Tokenization](/posts/2026-05-16-llm-tokenization-guide/)。这里用 tokenizer 的计数结果检查输入是否超长。
+建立索引时，每个片段的 token 数要符合 Embedding 模型的输入限制。生成回答时，还要将多个片段与问题、提示词、消息格式以及预留的回答长度合并计算，确保总长度没有超过生成模型的上下文窗口。
+
+由于两个模型可能使用不同的 tokenizer，应用应分别使用对应的分词器计数。不同分词算法对计数结果的影响见 [Tokenization](/posts/2026-05-16-llm-tokenization-guide/)。
 
 <span id="semantic-chunking"></span>
 
 #### 按语义变化分块
 
-语义分块会比较相邻句组的向量，在话题变化大的地方切开。比如手册从「修改配置」转到「查看日志」，就可以在这里切一刀。实验性组件可以用百分位数、标准差或四分位距来定切分阈值。
+语义分块通过比较相邻句组的向量，在话题发生明显变化时切分文本。例如，部署手册从「修改配置」转到「查看日志」时，就适合划分为两个片段。实验性语义分块组件可以根据百分位数、标准差或四分位距设置切分阈值。
 
-这一步要额外计算向量，切完也要检查长度。值不值得花这笔成本，可以拿同一批手册和问题做对照，看看正确段落命中了多少次，像「仅限开发环境」这种条件又丢了几次。
+相比按分隔符切分，这种方法需要额外计算向量，切分后仍要检查片段长度。评估收益时，可以固定手册和测试问题，比较两种方法的正确段落命中率，以及遗漏「仅限开发环境」等限制条件的频率。
 
 <span id="23-embedding"></span>
 
-### 2.3 文本向量与相似度
+<span id="23-文本向量与相似度"></span>
 
-向量就是一串数，例如 $[0.8,0.6]$。Embedding 模型学习把文本映射为这样的数列，希望适合任务的相关文本更接近。以余弦相似度为例，它计算两个向量夹角的余弦：$\operatorname{sim}(u,v)=(u\cdot v)/(\|u\|\|v\|)$。点积 $u\cdot v$ 是对应元素相乘后相加，长度 $\|u\|$ 是元素平方和的平方根。对非零向量，数值越接近 1 表示方向越接近。
+### 2.3 文本向量与余弦相似度的计算
 
-取问题向量 $q=(1,0)$，片段向量 $a=(0.8,0.6)$、$b=(0,1)$。三者长度都是 1，余弦相似度就等于点积。$q$ 和 $a$ 的得分是 $1\times0.8+0\times0.6=0.8$，和 $b$ 的得分是 0，所以先取 $a$。
+Embedding 模型将文本映射为向量，希望语义相关的问题和文档片段在向量空间中彼此接近。以二维向量 $[0.8,0.6]$ 为例，衡量它与另一个向量的接近程度时，可以计算两个非零向量夹角的余弦，即 $\operatorname{sim}(u,v)=(u\cdot v)/(\|u\|\|v\|)$。
 
-实际检索时，模型会把整段文字编码成向量，通常远不止两维。问题和文档要用相互匹配的编码方式，否则即使维度一样，算出来的距离也很难解释。
+分子 $u\cdot v$ 是两个向量对应元素乘积之和，分母是两个向量长度的乘积，其中 $\|u\|$ 等于向量 $u$ 各元素平方和的平方根。余弦相似度越接近 1，两个向量的方向越接近。
 
-LangChain 区分文档批量编码与查询编码，例如 `embed_documents` 和 `embed_query`。某些模型对两类输入的处理不同。换模型或表示方式后，需要重新检查索引兼容性与检索效果。[官方 embedding 集成说明](https://docs.langchain.com/oss/python/integrations/embeddings/)说明了各类接口的用法。
+假设问题向量为 $q=(1,0)$，两个文档片段的向量分别为 $a=(0.8,0.6)$ 和 $b=(0,1)$。由于三个向量的长度均为 1，余弦相似度可以直接用点积计算。$q$ 与 $a$ 的相似度为 $1\times0.8+0\times0.6=0.8$，与 $b$ 的相似度为 0，因此按余弦相似度排序时，片段 $a$ 排在前面。
+
+实际检索使用的向量通常远不止两维。即使两个模型输出的向量维度相同，如果编码方式不兼容，直接比较它们的相似度也很难得到有意义的结果。
+
+考虑到部分模型对文档和问题采用不同的编码方式，LangChain 分别提供了 `embed_documents` 和 `embed_query` 接口。更换模型或编码方式后，需要重新检查已有索引的兼容性和检索效果。各类接口的用法见[官方 Embedding 集成说明](https://docs.langchain.com/oss/python/integrations/embeddings/)。
 
 <span id="caching"></span>
 
-#### Embedding 结果缓存
+<span id="embedding-结果缓存"></span>
 
-手册只改了一小节，重建索引时可以用 `CacheBackedEmbeddings` 复用没变的段落向量。用不同的 namespace 区分模型和编码配置，避免换了模型却读到旧向量。
+#### 缓存文本向量以减少重复编码
 
-查询向量要另外配置缓存，具体见[官方缓存实现](https://github.com/langchain-ai/langchain/blob/master/libs/langchain/langchain_classic/embeddings/cache.py)。模型生成回答时还会用到另一类缓存，见[推理中的缓存与执行](/posts/2026-06-13-llm-mem-opt-2-inference/#cache-computation)。
+如果部署手册只更新了一个小节，重建索引时可以通过 `CacheBackedEmbeddings` 复用未发生变化的片段向量。不同模型和编码配置应使用独立的命名空间（namespace），避免切换模型后误用旧向量。
+
+查询向量的缓存需要单独配置，具体见[官方缓存实现](https://github.com/langchain-ai/langchain/blob/master/libs/langchain/langchain_classic/embeddings/cache.py)。模型生成回答时使用的 KV Cache 则用于复用推理过程中的中间结果，详见[推理中的缓存与执行](/posts/2026-06-13-llm-mem-opt-2-inference/#cache-computation)。
 
 <span id="24-vector-stores"></span>
 
 <span id="24-向量存储与索引管理"></span>
 
-### 2.4 存储向量，并维护文档索引
+<span id="24-存储向量并维护文档索引"></span>
 
-Vector store 把向量与原始内容、metadata 关联起来，并提供搜索等操作。选择它时，不只看「能存多少向量」，还要看过滤、更新删除、索引持久化和故障恢复是否满足应用要求。
+### 2.4 向量存储与文档索引的维护
 
-几个容易遗漏的细节：
+向量库（Vector Store）负责存储和检索向量，并保留向量与文档正文、元数据之间的对应关系。选择 FAISS、Qdrant 等检索方案时，除了存储容量，还要根据应用需求评估过滤、更新、删除、索引持久化和故障恢复等能力。
 
-1. 余弦相似度越大越近，欧氏距离越小越近，换库时先核对分数含义，再设阈值
-2. 文档更新后要同步索引，否则回答会继续引用旧内容
-3. 在多用户应用中，必须在资料进入模型上下文前完成访问控制
-4. 删除原文件时，一并检查索引、缓存和日志里是否还留着副本
+对于多用户文档助手，以下几个细节尤其容易影响回答的准确性和访问权限。
 
-FAISS 与 Qdrant 的向量检索应用通常都遵循「加载 → 切块 → embedding → 搜索」流程。理解其中一种实现后，再按需求查具体集成即可。
+1. **分数含义。** 余弦相似度越大，向量方向越接近。欧氏距离则越小越近，因此切换检索方案时需要重新核对阈值及比较方向。
+2. **索引更新。** 手册内容变更后，应同步更新对应的索引，否则助手仍可能引用旧版本。
+3. **访问控制。** 应用必须在文档片段进入模型上下文之前核对用户权限。
+4. **副本管理。** 删除原文件时，还要检查索引、缓存和日志中是否保留了相关内容。
 
 <span id="asynchronous-operations"></span>
 
 <span id="异步查询与并发控制"></span>
 
-#### 用异步查询时，限制好并发
+<span id="用异步查询时限制好并发"></span>
 
-上一个查询还在等网络返回时，异步接口可以先发起下一个查询。并发太高又容易碰到服务限流。先设好超时和并发上限，再根据实际耗时与限流次数调整批量大小。
+#### 异步检索中的并发控制
+
+使用异步接口时，应用可以在等待上一次网络请求返回的同时发起下一次查询。并发量过大可能触发服务限流，因此需要设置请求超时和并发上限，再根据实际耗时及限流次数调整批量大小。
 
 <span id="25-retrievers"></span>
 
-### 2.5 检索器
+<span id="25-检索器"></span>
 
-Retriever 接收一个查询，返回相关文档。它可以从向量库取结果，也可以接全文搜索或数据库。已有检索服务时，可以先到[官方集成列表](https://docs.langchain.com/oss/python/integrations/retrievers)里查有没有现成接口。
+### 2.5 如何检索、筛选和压缩文档片段
+
+检索器（Retriever）接收查询并返回相关文档，底层可以使用向量库、全文搜索或数据库。如果项目已有检索服务，可以通过[官方集成列表](https://docs.langchain.com/oss/python/integrations/retrievers)查找对应的接口。
 
 <span id="vector-store-backed-retriever"></span>
 
-#### 基于向量存储的检索器
+<span id="基于向量存储的检索器"></span>
 
-从最简单的 top-k 开始：先看召回结果，再调整 k、metadata 过滤或分数阈值。k 大了可能找到更多证据，也可能挤掉真正重要的片段。结果重复时可尝试 MMR，其相关性与多样性的取舍见前文。
+#### 基于向量相似度的 Top-k 检索
+
+Top-k 检索按相关性排序，返回排名最靠前的 $k$ 个片段。增大 $k$ 可以召回更多候选内容，但在输入长度有限时，重复或无关的段落也可能占用过多空间。实际调试时，可以结合召回结果调整 $k$、元数据过滤条件和分数阈值。如果多个结果内容相近，还可以使用第 1.3 节介绍的 MMR 减少重复。
 
 <span id="multiqueryretriever"></span>
 
-#### MultiQueryRetriever 多查询检索
+<span id="multiqueryretriever-多查询检索"></span>
 
-当用户表述与文档差距大时，可以生成不同表述的查询，分别搜索再去重合并。例如「重启后怎么没反应」可以补充「服务启动」「网关日志」等查询。但改写可能偏离原问题，也会增加调用次数。保留原问题并检查新查询是否引入了用户没有提供的条件。
+#### 使用 MultiQueryRetriever 扩展查询方式
+
+用户描述问题的方式可能与手册中的术语相差很远。例如，针对「重启后怎么没反应」，可以生成「服务启动」「网关日志」等查询，分别检索后再合并去重。这样可以减少因措辞不同造成的漏检，但也增加了调用次数。应用应保留原始问题，并检查改写是否引入了用户没有提供的条件。
 
 用 `MultiQueryRetriever` 时，每条改写后的查询都要沿用原用户的权限。旧项目升级到 v1 时，还要把这个类的导入路径切换到 `langchain_classic`。
 
 <span id="contextual-compression-retriever"></span>
 
-#### 检索结果压缩
+<span id="检索结果压缩"></span>
 
-检索后还可以压缩上下文。要区分两种操作：
+#### 压缩检索结果并保留原始出处
 
-- **过滤、去重、重排** 决定哪些原文片段留下，按什么顺序展示。
-- **抽取、摘要**：产生更短的文本，可能遗漏限制条件，需要继续关联原始出处
+检索结果较长时，可以先通过过滤、去重和重排确定要保留的原文片段及其顺序。如果内容仍然过长，再从片段中抽取关键语句或生成摘要。后一种方式可能遗漏原文中的适用条件，因此需要保留与原文的对应关系。
 
-这两类操作都可以组成 compression pipeline，但作用不同。常见处理顺序是：先召回 → 检查权限 → 去重与筛选 → 必要时抽取 → 组装上下文。比如检索到整章部署手册，问题只问配置位置，优先保留对应段落及章节标识，以免无关内容挤占模型的上下文。
+例如，用户只询问配置文件的位置，而检索器返回了整章部署手册。应用可以在核验用户权限后，提取包含路径、适用环境和章节标识的段落，再将这些内容与问题一起发送给模型。
 
 <span id="26-怎样知道是检索错了还是回答错了"></span>
 
 <span id="26-rag-问答流程与错误定位"></span>
 
-### 2.6 跑通一次问答，看看错误出在哪一步
+<span id="26-跑通一次问答看看错误出在哪一步"></span>
 
-把前面的组件连起来，逐步看一次问答会发生什么。假设知识库只有以下两段演示材料：
+### 2.6 如何定位文档问答流程中的错误
+
+回到开头的配置文件问题。假设知识库中只有下面两段资料。
 
 - D1，来源「部署手册 §2」：配置文件在 `~/.example/config.yaml`
 - D2，来源「日志手册 §1」：日志写入 `~/.example/logs/`
 
-建库时，先读入 D1、D2 的正文和来源。两段都很短，可以直接编码成向量，再把每个向量和对应的正文、出处一起存进向量库。
+建立索引时，应用读取 D1、D2 的正文和来源。由于两段内容都很短，可以分别编码为向量，并将向量与原文及出处关联存储。
 
-用户问「配置文件在哪？」检索器用问题向量去找最相近的 $k$ 条资料。这里就取一条，看它找到了哪段。
+用户询问「配置文件在哪？」时，检索器根据问题向量返回相似度最高的 $k$ 条资料。假设本次只返回一条，命中的是 D1。
 
-假设这次取回 D1，应用把它的正文和来源填入第 1.2 节模板的 `context`，问题填入 `question`，再调用生成模型。模型读到的是「配置文件在……」这段原文。预期答案为「配置文件在 `~/.example/config.yaml`，依据部署手册 §2」。来源标签来自建库记录，再由应用核对引用是否对应实际给出的片段。
+应用将 D1 的正文和来源填入第 1.2 节模板的 `context`，将用户问题填入 `question`，再调用模型生成回答。此时预期的答案是「配置文件在 `~/.example/config.yaml`，依据部署手册 §2」。由于建库时已经记录了出处，应用还可以核对引用的章节与实际提供的片段是否一致。
 
-再问「服务默认监听哪个端口？」搜索仍可能把部署手册 D1 排在第一，但这段话只写了配置路径。此时助手应该说明手头的两段资料没写端口号，并提示去查配置文件或完整部署手册。
+如果用户改为询问服务默认监听的端口，即使 D1 仍然排在第一位，它也只提供了配置文件的路径。这时助手应当说明现有资料中没有端口号，并建议查阅配置文件或完整的部署手册。
 
-用一小组能人工核对的问题检查中间结果。每题记录应该引用的文档、实际召回片段、最终使用的上下文和答案：
+为了区分检索和生成两个阶段的错误，可以准备一组能够人工核对的问题，逐题记录预期引用的文档、实际召回的片段、最终提交给模型的上下文和模型回答。
 
 | 观察到的问题 | 优先检查 |
 | --- | --- |
-| 正确文档根本没进库 | loader、更新流程、访问权限 |
-| 文档在库里，但正确片段没召回 | 分块、查询表达、检索方法与 k |
-| 召回正确，组装后却消失 | 去重、压缩、排序与 token 预算 |
-| 证据已经给到，回答仍编造 | 指令、模型行为、证据引用与输出校验 |
+| 目标文档未进入知识库 | 文档加载器、更新流程与访问权限 |
+| 目标文档已入库，但未召回相关片段 | 分块方式、查询表达、检索方法与 $k$ 的取值 |
+| 检索命中正确片段，但最终上下文中缺少该片段 | 去重、压缩、排序与 token 预算 |
+| 上下文已包含证据，但回答与原文不符 | 提示词、模型行为、引用关系与输出校验 |
 
-至少加入「库里没有答案」与「旧版和新版文档冲突」两类题。一次成功问答还不足以判断 RAG 应用是否可靠。
+测试集还应覆盖「知识库中没有答案」和「新旧版本文档互相冲突」两种情况，以检查助手能否识别资料缺失，并根据版本选择合适的依据。
 
 <span id="3-tools"></span>
 
 <span id="3-工具定义与调用"></span>
 
-## 3. 定义工具，让应用执行模型的请求
+<span id="3-定义工具让应用执行模型的请求"></span>
 
-如果用户接着问「现在服务还在运行吗？」，文档就帮不上忙了。应用可以提供一个查询服务状态的工具（Tool）。模型给出工具名和参数，**应用执行函数**，再把查到的状态交回模型。排查一次查询有没有成功，要看工具的执行记录和返回值。
+## 3. 如何为文档助手定义和执行工具
+
+部署手册记录的是服务的预期配置。要回答「服务现在是否还在运行」，应用需要调用查询实时状态的工具（Tool）。模型负责生成工具名称和参数，应用负责验证请求、执行函数并将结果返回给模型。判断本次查询是否成功，应以工具的执行记录和返回值为准。
 
 <span id="basic-usage-tutorial"></span>
 
 ### 工具的名称、参数与返回值
 
-一个工具至少要讲清楚名称、用途、输入结构和实际实现。名称与说明影响模型选择，参数 schema 说明输入应包含哪些字段和类型。应用负责检查用户的操作权限。工具返回结果也应明确区分成功、无结果和失败。[LangChain 工具文档](https://docs.langchain.com/oss/python/langchain/tools)说明了工具的定义方式。
+模型依据工具名称和用途说明选择工具，并按照参数 schema 生成相应字段。应用在执行前检查参数类型和用户权限，在执行后明确区分查询成功、未找到结果和执行失败。例如，「服务未运行」是一次成功查询得到的状态，而「查询超时」意味着当前状态仍然未知。具体接口见 [LangChain 工具文档](https://docs.langchain.com/oss/python/langchain/tools)。
 
 <span id="custom-tools"></span>
 
 <span id="自定义工具的实现方式"></span>
 
-### 怎样把函数变成工具
+<span id="怎样把函数变成工具"></span>
+
+### 将 Python 函数封装为 LangChain 工具
 
 <span id="decorator"></span>
 
-#### 用装饰器定义工具
+<span id="用装饰器定义工具"></span>
 
-简单函数可以用装饰器注册为工具。以下例子只做本地字符串处理，便于观察接口，不涉及网络或文件写入：
+#### 使用 @tool 装饰器定义工具
+
+以规范化问题编号为例。下面的函数去掉输入两端的空白字符，将编号转换为大写，并通过 `@tool` 装饰器注册为工具。
 
 ```python
 from langchain.tools import tool
@@ -399,19 +456,19 @@ def normalize_issue_key(value: str) -> str:
 result = normalize_issue_key.invoke({"value": " docs-42 "})
 ```
 
-这一调用返回字符串 `DOCS-42`。这是应用直接测试工具，没有模型参与。接入 Agent 后，模型可以请求工具名和参数 `{"value": " docs-42 "}`。应用验证参数后执行 `.invoke(...)`，把返回值作为工具结果放回对话，模型才据此继续回答。先直接测试函数，再接入模型，能够区分“工具本身出错”与“模型选错工具或参数”。
+上例直接调用工具，返回字符串 `DOCS-42`。实际接入 Agent 后，模型可以给出工具名和参数 `{"value": " docs-42 "}`，应用验证参数并调用 `.invoke(...)`，再将返回值作为工具结果加入对话。先独立测试函数，可以在接入模型后区分工具本身的错误与模型调用时的错误。
 
-输入 schema 能检查参数的字段和类型，但「这个问题是否属于当前用户」之类的规则，仍需由工具服务检查。密钥、身份和权限上下文由应用管理，不应让模型通过可编辑参数自行声明。
+输入 schema 可以检查字段和类型。如果下一步还要查询问题详情，工具服务就需要验证当前用户是否有权访问该问题。用户身份、密钥和权限信息应当由应用管理，避免模型通过可编辑参数自行声明权限。
 
 <a id="subclassing--basetool-recommend"></a>
 
 <span id="subclassing-basetool"></span>
 
-#### 继承 BaseTool
+<span id="继承-basetool"></span>
 
-当工具需要维护客户端、定制同步/异步行为或复用复杂实现时，可以继承 `BaseTool`。以 ArXiv 查询工具为例，可以这样分层：工具层提供名称和输入约定。底层客户端负责查询、超时与返回值处理。
+#### 继承 BaseTool 实现自定义调用逻辑
 
-如果一个函数就能完成任务，用上面的装饰器更省事。
+对于需要维护客户端连接、定制同步和异步行为，或复用复杂业务逻辑的工具，可以继承 `BaseTool`。以 arXiv 查询工具为例，工具类负责定义名称和输入参数，底层客户端负责发起查询、处理超时并解析返回结果。对于前面的编号规范化函数，使用装饰器就已经足够。
 
 <a id="structuredtool-dataclass"></a>
 
@@ -419,38 +476,44 @@ result = normalize_issue_key.invoke({"value": " docs-42 "})
 
 #### 用 StructuredTool 包装已有函数
 
-已经有现成的业务函数，又想保留它原来的调用方式，可以用 [`StructuredTool.from_function`](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/tools/structured.py) 另外生成一个工具对象，供模型调用。
+如果要保留已有业务函数的调用方式，可以用 [`StructuredTool.from_function`](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/tools/structured.py) 另外生成一个工具对象，供模型调用。
 
 <span id="handling-tool-errors"></span>
 
-#### 工具调用的错误处理
+<span id="工具调用的错误处理"></span>
 
-工具失败后，应把错误与正常结果区分开，并按原因处理：
+#### 根据失败原因处理工具调用错误
 
-- 输入有问题：指出哪个参数有误，以及如何修正
-- 短暂超时或限流：按预算进行有限重试
-- 权限不足：停止越权步骤，说明需要什么权限
-- 有副作用的操作超时：先核对是否已经执行，避免重复提交
+工具调用失败后，能否重试取决于失败原因，以及再次执行是否可能产生额外影响。
 
-`ToolException` / `handle_tool_error` 属于工具对象的错误处理方式。LangChain v1 的 Agent 还提供 middleware 拦截工具调用。不要把旧示例直接混入新 Agent 配置，参见[迁移指南的工具错误处理部分](https://docs.langchain.com/oss/python/migrate/langchain-v1#handling-tool-errors)。无论使用哪种接口，都应保留可供排错的内部日志，同时避免把凭证或完整私有内容写进用户可见错误。
+- **参数错误。** 指出需要修正的字段和预期格式，由调用方更正后再执行。
+- **短暂超时或限流。** 对可以安全重复执行的请求，在时间和次数限制内重试。
+- **权限不足。** 停止执行并说明所需权限。
+- **写操作超时。** 先核对上一次操作是否已经生效，避免重复提交。
+
+工具对象可以通过 `ToolException` 和 `handle_tool_error` 处理异常。LangChain v1 的 Agent 还可以通过中间件拦截工具调用，迁移方式见[工具错误处理指南](https://docs.langchain.com/oss/python/migrate/langchain-v1#handling-tool-errors)。记录错误时，应保留排查所需的信息，避免在面向用户的错误消息中暴露凭证或私有内容。
 
 <span id="4-agent"></span>
 
-## 4. Agent 的执行循环
+<span id="4-agent-的执行循环"></span>
 
-![LangChain 官方 Agent 循环：请求进入模型，模型选择工具或返回结果，工具观察回到模型](/images/llm-series/sourced/langchain-core-agent-loop.svg)
+## 4. Agent 如何根据工具结果决定下一步操作
 
-如果每次都是「查一次手册，然后回答」，写成固定流程就行。要核对线上服务有没有用上手册里的配置，下一步往往得看刚才查到了什么。
+![模型根据请求决定是直接回答还是调用工具。工具返回结果后，模型再决定下一步操作。](/images/llm-series/sourced/langchain-core-agent-loop.svg)
 
-假设模型先请求查询服务状态。应用执行工具，把结果沿图中的 observation 送回模型。如果服务正在运行，模型可以继续请求查看实际加载的配置路径。如果服务尚未启动，就应该先告诉用户当前状态。这一来一回就是 [Agent 的执行循环](https://docs.langchain.com/oss/python/langchain/agents)。
+如果助手只需检索一次手册并回答问题，固定工作流就能满足需求。核对线上配置则有所不同，下一步操作取决于上一次查询的结果。
+
+如图所示，模型收到用户请求后，可以先发起服务状态查询（action）。应用执行工具，将查询结果（observation）返回给模型。如果服务正在运行，模型可以继续请求查询实际加载的配置路径，并与手册记录的路径比较。如果服务尚未启动，助手就应告知用户当前状态，并说明暂时无法核对运行中的配置。模型根据每轮结果决定继续调用工具还是返回答案，这就构成了 [Agent 的执行循环](https://docs.langchain.com/oss/python/langchain/agents)。
 
 <span id="41-把循环写清楚再选框架"></span>
 
 <span id="41-执行步骤审批与停止条件"></span>
 
-### 4.1 每一轮做什么，什么时候该停
+<span id="41-每一轮做什么什么时候该停"></span>
 
-以「检查部署说明与当前服务状态是否一致」为例，可以先画出控制逻辑：
+### 4.1 Agent 执行过程中的权限检查与停止条件
+
+以核对线上配置为例，应用每轮都要验证模型请求的操作是否在授权范围内，同时限制任务的总耗时、轮次和费用。下面的伪代码展示了这些检查在执行循环中的位置。
 
 ```text
 接收用户任务，建立本次状态与预算
@@ -463,36 +526,40 @@ result = normalize_issue_key.invoke({"value": " docs-42 "})
     若超过时间、轮次或费用预算：停止并说明未完成部分
 ```
 
-比如只获准查询状态的助手，即使模型提出重启服务，应用也得在执行前拦下。需要用户确认的操作，拿到确认后才能继续。
+例如，只有状态查询权限的助手即使发出了重启请求，应用也应在执行前拒绝该请求。对于已经授予权限但仍需人工审批的操作，应用应暂停执行，直到用户确认。
 
-LangChain v1 的 `create_agent` 提供模型、工具、提示及 middleware 的组合入口，并基于 LangGraph 实现运行机制。若任务的分支和顺序本来就确定，普通函数或显式工作流可能更容易验证，不必先增加一个自主决策循环。[框架概览](https://docs.langchain.com/oss/python/langchain/overview)
+LangChain v1 提供了 `create_agent` 接口，用于配置模型、工具、提示词和中间件，底层由 LangGraph 管理执行流程，具体见[框架概览](https://docs.langchain.com/oss/python/langchain/overview)。如果任务的分支和顺序已经完全确定，使用普通函数或显式工作流通常更容易验证。
 
 <span id="42-状态记忆与缓存别混在一起"></span>
 
 ### 4.2 状态、长期记忆与缓存的区别
 
-- **对话状态**：本次任务的消息、工具结果、进行到哪一步
-- **长期记忆**：应用选择持久保存、以后再取回的事实或偏好，需要更新和删除规则
-- **检索索引 / embedding 缓存**：便于找到资料或避免重复编码
-- **模型 KV Cache**：推理引擎保存的中间张量，用来减少重复计算
+- **对话状态**记录当前任务的消息、工具结果和执行进度，供下一轮决策使用。
+- **长期记忆**保存跨会话使用的事实或偏好，应用负责管理这些内容的更新与删除。
+- **检索索引与 Embedding 缓存**分别用于查找文档和复用已经计算的文本向量。
+- **模型 KV Cache** 保存推理过程中的中间张量，减少重复计算。
 
-比如用户说「以后优先引用中文版手册」。这条消息会进入当前对话。想让下一次对话也遵循这个偏好，应用就得保存它，并在需要时读出来。整个过程都可以在模型参数保持不变的情况下完成。
+例如，用户提出「以后优先引用中文版手册」时，这条消息首先进入当前对话。要在下一次会话中继续遵循这一偏好，应用可以将其写入长期记忆，在检索前读取偏好并据此筛选文档。整个过程无需修改模型参数。
 
 <span id="43-从能演示到能使用"></span>
 
 <span id="43-agent-的运行检查"></span>
 
-### 4.3 上线前要测哪些情况
+<span id="43-上线前要测哪些情况"></span>
 
-准备让 Agent 持续运行前，至少测试这些情况：
+### 4.3 上线前如何验证 Agent 的执行行为
 
-1. 工具范围是否最小化，读操作与写操作是否分开
-2. 每次执行有没有真实的状态、结果和可追踪标识
-3. 重启后是否会重复提交之前的写操作
-4. 工具返回恶意文字时，是否仍然执行原定的权限检查
-5. 是否能主动停止，并准确说明已经完成与尚未完成的部分
+文档助手上线前，除了核对最终答案，还应检查工具的实际执行过程。
 
-如果还要让助手常驻运行，或在 Windows 和 Linux 之间恢复服务，可以看另一个应用的[部署案例：在 WSL 上运行 Hermes Agent](/posts/2026-05-15-hermes-agent-wsl-setup/)。
+1. 助手是否只拥有任务所需的权限，查询与写入操作是否分别授权？
+2. 每次工具调用是否记录了可追踪的标识、执行状态和返回结果？
+3. 应用重启后，是否会重复提交已经执行过的写操作？
+4. 工具返回的文本中包含越权指令时，应用能否继续按原有规则检查权限？
+5. 任务达到时间或轮次上限后，助手能否及时停止，并说明已完成和未完成的步骤？
+
+回到开头的两个问题。要确认手册中记录的配置路径，助手需要给出对应的原文和章节。要确认线上服务是否使用了同一份配置，还需要提供服务运行时的查询结果。对照这两份记录与最终回答，就能判断偏差出现在文档检索、工具执行还是回答生成环节。
+
+有关常驻运行以及 Windows 和 Linux 环境下的服务恢复，可以参考[在 WSL 上部署 Hermes Agent 的案例](/posts/2026-05-15-hermes-agent-wsl-setup/)。
 
 <span id="reference"></span>
 
@@ -502,8 +569,6 @@ LangChain v1 的 `create_agent` 提供模型、工具、提示及 middleware 的
 - [LangChain 检索概览](https://docs.langchain.com/oss/python/deepagents/retrieval)：知识库、检索流程与不同 RAG 控制方式
 - [LangChain 文档与检索集成](https://docs.langchain.com/oss/python/integrations/retrievers)（检索器列表与用法）
 - [LangChain Agent 文档](https://docs.langchain.com/oss/python/langchain/agents)：模型、工具、状态与运行循环
-
-API 会随版本变化。排查问题时，沿着“输入 → 检索 → 模型 → 工具 → 回复”逐步检查，先找出哪一步的结果不符合预期，再查对应版本的接口。
 
 <details class="image-credits" data-pagefind-ignore>
 <summary>配图来源与许可</summary>

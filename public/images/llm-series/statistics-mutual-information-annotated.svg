@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="692" viewBox="0 0 720 692" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">两个离散变量的熵、条件熵与互信息</title>
+  <desc id="desc">左圆表示 X 的熵，右圆表示 Y 的熵。两圆重叠的区域是互信息。已知 X 后，Y 的不确定性从 H(Y) 减少至 H(Y|X)。联合熵等于两个条件熵与互信息之和。</desc>
+  <style>
+    text { font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #192f43; font-size: 24px; text-anchor: middle; }
+    .heading { font-size: 29px; font-weight: 700; text-anchor: start; }
+    .strong { font-size: 27px; font-weight: 650; }
+    .left { fill: #255999; }
+    .right { fill: #09685f; }
+    .center { fill: #963d1d; }
+    .math { font-family: Georgia, "Times New Roman", serif; font-size: 32px; font-style: italic; }
+  </style>
+  <rect width="720" height="692" fill="#faf9f5"/>
+  <rect x="29" y="28" width="6" height="28" rx="3" fill="#09685f"/>
+  <text x="50" y="52" class="heading">已知 X 后，Y 的不确定性减少了多少？</text>
+  <text x="360" y="112" class="math"><tspan class="center">I(X; Y)</tspan> = <tspan class="right">H(Y) − H(Y | X)</tspan></text>
+  <g transform="translate(0 58)">
+  <text x="183" y="111" class="left strong">X 的熵 H(X)</text>
+  <text x="537" y="111" class="right strong">Y 的熵 H(Y)</text>
+  <path d="M183 123v25" stroke="#255999" stroke-width="3"/>
+  <path d="M537 123v25" stroke="#09685f" stroke-width="3"/>
+  <defs>
+    <clipPath id="left-circle"><circle cx="232" cy="336" r="196"/></clipPath>
+  </defs>
+  <circle cx="232" cy="336" r="196" fill="#e0ecfb"/>
+  <circle cx="488" cy="336" r="196" fill="#d6f0e7"/>
+  <circle cx="488" cy="336" r="196" clip-path="url(#left-circle)" fill="#ffe1bf"/>
+  <g fill="none" stroke-width="3">
+    <circle cx="232" cy="336" r="196" stroke="#255999"/>
+    <circle cx="488" cy="336" r="196" stroke="#09685f"/>
+  </g>
+  <text x="167" y="298" class="left strong">① 已知 Y 后</text>
+  <text x="167" y="336" class="left">X 的条件熵</text>
+  <text x="167" y="390" class="left math">H(X | Y)</text>
+  <text x="360" y="295" class="center strong">②</text>
+  <text x="360" y="337" class="center strong">互信息</text>
+  <text x="360" y="390" class="center math">I(X; Y)</text>
+  <text x="553" y="298" class="right strong">③ 已知 X 后</text>
+  <text x="553" y="336" class="right">Y 的条件熵</text>
+  <text x="553" y="390" class="right math">H(Y | X)</text>
+  <path d="M36 488v62h648v-62M360 550v18" stroke="#466074" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+  <text x="360" y="605" class="strong">④ 联合熵 H(X, Y) = <tspan class="left">①</tspan> + <tspan class="center">②</tspan> + <tspan class="right">③</tspan></text>
+  </g>
+</svg>

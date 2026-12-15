@@ -3,31 +3,33 @@ export const MEMORY_SERIES_ID = "llm-memory";
 export const memorySeriesEntries = [
 	{
 		slug: "2026-06-12-llm-mem-opt-1-fundamentals",
-		title: "大模型显存（一）：模型运行时要存什么",
+		title: "大模型显存（一）：如何估算推理与训练的显存占用",
 		purpose:
-			"先认清权重、梯度、优化器状态、激活和缓存，说明它们为什么占用显存、怎样计算大小。",
+			"根据张量的形状和精度，估算权重、梯度、优化器状态、激活和缓存各占多少显存。",
 	},
 	{
 		slug: "2026-06-15-llm-mem-opt-4-zero",
-		title: "大模型显存（二）：ZeRO 如何分摊训练显存",
-		purpose: "多卡选读：沿训练状态的分片方式理解 ZeRO-1/2/3 与通信代价。",
+		title: "大模型显存（二）：ZeRO 如何通过状态分片降低单卡显存占用",
+		purpose:
+			"比较 ZeRO 三个阶段如何在多张 GPU 之间分配训练状态，以及每种方式能节省多少显存、需要传输多少数据。",
 	},
 	{
 		slug: "2026-06-16-llm-mem-opt-5-sft",
-		title: "大模型显存（三）：微调时怎样节省显存",
-		purpose: "回到微调任务，结合 LoRA、QLoRA、激活检查点和梯度累积选择方案。",
+		title: "大模型显存（三）：监督微调中的显存开销与优化方法",
+		purpose:
+			"结合监督微调的实际开销，分析 LoRA、QLoRA、激活检查点和梯度累积各能解决哪些显存问题。",
 	},
 	{
 		slug: "2026-06-13-llm-mem-opt-2-inference",
-		title: "大模型显存（四）：从 Prefill、Decode 到 KV Cache",
+		title: "大模型显存（四）：如何估算推理显存并排查显存不足",
 		purpose:
-			"沿一次生成过程区分 Prefill 与 Decode，计算权重和 KV 占用，排查推理中的显存不足。",
+			"分别估算预填充和解码阶段的显存需求，结合权重与 KV Cache 的大小排查显存不足的原因。",
 	},
 	{
 		slug: "2026-06-14-llm-mem-opt-3-flashattention",
-		title: "大模型显存（五）：FlashAttention 为什么能省显存",
+		title: "大模型显存（五）：FlashAttention 为什么能节省显存？",
 		purpose:
-			"深入选读：从注意力中间矩阵到分块与在线 softmax，理解临时显存为何减少。",
+			"通过分块计算和在线 softmax 的算例，说明如何避免在显存中保存完整的注意力矩阵。",
 	},
 ] as const;
 

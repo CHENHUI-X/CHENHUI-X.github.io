@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="804" viewBox="0 0 720 804" role="img" aria-labelledby="title desc">
+  <title id="title">批内展平如何减少补齐开销？</title>
+  <desc id="desc">四个批次各有两条样本。常规补齐分别占 14、14、30 和 16 个位置。展平后分别占 12、13、19 和 14 个位置。</desc>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="804" rx="0" fill="#faf9f5"/>
+    <rect x="29" y="28" width="6" height="27" rx="3" fill="#09685f"/>
+    <text x="49" y="52" text-anchor="start" font-size="29" font-weight="700" fill="#192f43">批内展平如何减少补齐开销？</text>
+    <rect x="30" y="82" width="24" height="22" rx="4" fill="#ace4e6"/>
+    <text x="64" y="102" text-anchor="start" font-size="25" font-weight="500" fill="#466074">第一条样本</text>
+    <rect x="268" y="82" width="24" height="22" rx="4" fill="#b8d6f5"/>
+    <text x="302" y="102" text-anchor="start" font-size="25" font-weight="500" fill="#466074">第二条样本</text>
+    <rect x="526" y="82" width="24" height="22" rx="4" fill="#e5ebec"/>
+    <text x="560" y="102" text-anchor="start" font-size="25" font-weight="500" fill="#466074">补齐位置</text>
+    <text x="30" y="157" text-anchor="start" font-size="25" font-weight="650" fill="#192f43">第 1 批 · 两条样本分别有 7 和 5 个 token</text>
+    <text x="30" y="209" text-anchor="start" font-size="25" font-weight="500" fill="#466074">补齐</text>
+    <rect x="96" y="174" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="174" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="174" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="174" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="174" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="174" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="174" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="96" y="197" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="121" y="197" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="146" y="197" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="171" y="197" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="196" y="197" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="221" y="197" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="246" y="197" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <text x="689" y="209" text-anchor="end" font-size="25" font-weight="600" fill="#466074">14 个位置</text>
+    <text x="30" y="261" text-anchor="start" font-size="25" font-weight="600" fill="#09685f">展平</text>
+    <rect x="96" y="236" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="236" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="236" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="236" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="236" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="236" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="236" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="271" y="236" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="296" y="236" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="321" y="236" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="346" y="236" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="371" y="236" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <path d="M269 234v30" stroke="#192f43" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="689" y="261" text-anchor="end" font-size="25" font-weight="650" fill="#09685f">12 个位置</text>
+    <path d="M30 283H690" stroke="#c3d2d6" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="310" text-anchor="start" font-size="25" font-weight="650" fill="#192f43">第 2 批 · 两条样本分别有 7 和 6 个 token</text>
+    <text x="30" y="362" text-anchor="start" font-size="25" font-weight="500" fill="#466074">补齐</text>
+    <rect x="96" y="327" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="327" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="327" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="327" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="327" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="327" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="327" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="96" y="350" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="121" y="350" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="146" y="350" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="171" y="350" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="196" y="350" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="221" y="350" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="246" y="350" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <text x="689" y="362" text-anchor="end" font-size="25" font-weight="600" fill="#466074">14 个位置</text>
+    <text x="30" y="414" text-anchor="start" font-size="25" font-weight="600" fill="#09685f">展平</text>
+    <rect x="96" y="389" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="389" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="389" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="389" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="389" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="389" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="389" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="271" y="389" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="296" y="389" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="321" y="389" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="346" y="389" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="371" y="389" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="396" y="389" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <path d="M269 387v30" stroke="#192f43" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="689" y="414" text-anchor="end" font-size="25" font-weight="650" fill="#09685f">13 个位置</text>
+    <path d="M30 436H690" stroke="#c3d2d6" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="463" text-anchor="start" font-size="25" font-weight="650" fill="#192f43">第 3 批 · 两条样本分别有 15 和 4 个 token</text>
+    <text x="30" y="515" text-anchor="start" font-size="25" font-weight="500" fill="#466074">补齐</text>
+    <rect x="96" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="271" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="296" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="321" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="346" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="371" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="396" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="421" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="446" y="480" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="96" y="503" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="121" y="503" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="146" y="503" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="171" y="503" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="196" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="221" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="246" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="271" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="296" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="321" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="346" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="371" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="396" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="421" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="446" y="503" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <text x="689" y="515" text-anchor="end" font-size="25" font-weight="600" fill="#466074">30 个位置</text>
+    <text x="30" y="567" text-anchor="start" font-size="25" font-weight="600" fill="#09685f">展平</text>
+    <rect x="96" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="271" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="296" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="321" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="346" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="371" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="396" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="421" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="446" y="542" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="471" y="542" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="496" y="542" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="521" y="542" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="546" y="542" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <path d="M469 540v30" stroke="#192f43" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="689" y="567" text-anchor="end" font-size="25" font-weight="650" fill="#09685f">19 个位置</text>
+    <path d="M30 589H690" stroke="#c3d2d6" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="616" text-anchor="start" font-size="25" font-weight="650" fill="#192f43">第 4 批 · 两条样本分别有 6 和 8 个 token</text>
+    <text x="30" y="668" text-anchor="start" font-size="25" font-weight="500" fill="#466074">补齐</text>
+    <rect x="96" y="633" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="633" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="633" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="633" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="633" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="633" width="21" height="18" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="633" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="271" y="633" width="21" height="18" rx="5" fill="#e5ebec"/>
+    <rect x="96" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="121" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="146" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="171" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="196" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="221" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="246" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <rect x="271" y="656" width="21" height="18" rx="5" fill="#b8d6f5"/>
+    <text x="689" y="668" text-anchor="end" font-size="25" font-weight="600" fill="#466074">16 个位置</text>
+    <text x="30" y="720" text-anchor="start" font-size="25" font-weight="600" fill="#09685f">展平</text>
+    <rect x="96" y="695" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="121" y="695" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="146" y="695" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="171" y="695" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="196" y="695" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="221" y="695" width="21" height="26" rx="5" fill="#ace4e6"/>
+    <rect x="246" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="271" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="296" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="321" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="346" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="371" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="396" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <rect x="421" y="695" width="21" height="26" rx="5" fill="#b8d6f5"/>
+    <path d="M244 693v30" stroke="#192f43" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="689" y="720" text-anchor="end" font-size="25" font-weight="650" fill="#09685f">14 个位置</text>
+    <rect x="28" y="744" width="664" height="45" rx="8" fill="#d6f0e7"/>
+    <text x="360" y="775" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f">竖线表示样本边界。总位置数从 74 减少到 58。</text>
+  </g>
+</svg>
