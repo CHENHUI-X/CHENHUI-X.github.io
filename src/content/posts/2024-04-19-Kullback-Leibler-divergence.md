@@ -19,13 +19,27 @@ draft: false
 
 ## 0. 预测分布偏离真实分布时，平均损失会增加多少？
 
-假设某个事件发生的概率是 10%，模型却预测为 20%。如果事件恰好发生，模型为这个结果分配的概率比真实概率高，负对数损失反而更小。可是在另外 90% 的情况下，事件并未发生，模型为这一结果分配的概率只有 80%，低于真实的 90%，损失就会增加。
+假设某个事件发生的概率是 10%，模型却预测为 20%。如果事件恰好发生，模型给实际结果分配的概率比真实概率还高。按负对数损失计算，这一次模型反而表现得更好。
 
-评价模型时，我们更关心长期平均的结果。设真实分布为 $P$，模型预测的分布为 $Q$。对于一次观测 $x$，按真实分布预测的损失为 $-\ln P(x)$，按模型分布预测的损失为 $-\ln Q(x)$。两者相减，得到模型相对于真实分布增加的损失 $\ln[P(x)/Q(x)]$。
+问题在于，模型把事件发生的概率从 10% 提高到 20%，也就把事件不发生的概率从 90% 降到了 80%。要判断这个改动对整体预测的影响，得把两种结果都考虑进去。
 
-**按真实分布 $P$ 对这个差值求平均，得到的就是 KL 散度 $D_{\mathrm{KL}}(P\|Q)$。** 这里分布的顺序很重要。交换 $P$ 和 $Q$ 后，除了损失差值的符号会改变，计算平均值时的权重也会从 $P$ 变为 $Q$。第 2 节将用上面的例子具体计算这两个值。
+设真实分布为 $P=(0.1,0.9)$，模型预测的分布为 $Q=(0.2,0.8)$。观察到结果 $x$ 时，两种预测的损失分别为 $-\ln P(x)$ 和 $-\ln Q(x)$。用后者减去前者，就得到模型相对于真实分布多出的损失。
 
-本文使用自然对数 $\ln$，信息量的单位为 nat。若改用 $\log_2$，单位则为 bit，两种结果相差一个固定的换算系数。
+| 观测结果 | 真实概率 | 模型预测概率 | 损失变化 |
+| --- | ---: | ---: | ---: |
+| 事件发生 | 0.1 | 0.2 | $\ln(0.1/0.2)\approx-0.6931$ |
+| 事件未发生 | 0.9 | 0.8 | $\ln(0.9/0.8)\approx+0.1178$ |
+
+事件发生时，损失减少了约 0.6931。事件未发生时，损失只增加了约 0.1178，但这种情况出现的频率是前者的 9 倍。按照真实概率加权后，平均损失增加了
+
+$$
+0.1\ln\frac{0.1}{0.2}+0.9\ln\frac{0.9}{0.8}
+\approx 0.03669.
+$$
+
+**这个平均增量就是 KL 散度 $D_{\mathrm{KL}}(P\|Q)$。** 它回答的是，当数据来自 $P$ 时，用 $Q$ 代替 $P$ 进行预测，平均要多承担多少负对数损失。
+
+本文使用自然对数 $\ln$，单位为 nat。若改用 $\log_2$，单位则为 bit。
 
 <span id="1-定义"></span>
 
@@ -39,7 +53,7 @@ draft: false
 
 ### 1.1 离散分布中的零概率项
 
-设 $P$ 和 $Q$ 定义在同一个离散样本空间 $\mathcal X$ 上。将每种结果对应的损失差值乘以它在 $P$ 下出现的概率，再对所有结果求和，即可得到
+将上例推广到任意离散样本空间 $\mathcal X$。每种结果对应的损失变化都可以写成 $-\ln Q(x)+\ln P(x)=\ln[P(x)/Q(x)]$。按 $P(x)$ 加权求和，就得到 KL 散度的定义：
 
 $$
 \begin{aligned}
@@ -49,14 +63,14 @@ D_{\mathrm{KL}}(P\|Q)
 \end{aligned}
 $$
 
-第二行用期望 $\mathbb E_{X\sim P}$ 表示第一行的加权平均。计算时有两类零概率项需要分别处理。[1]
+这里的权重来自真实分布 $P$，因此分子或分母出现零概率时，处理方式也不同。[1]
 
-- 若 $P(x)=0$，结果 $x$ 在真实分布下不会出现，因此这一项按约定取 0，即使 $P(x)=Q(x)=0$ 也一样。实际计算时只需对 $P(x)>0$ 的结果求和。
-- 若 $P(x)>0$ 但 $Q(x)=0$，模型将一个可能发生的结果视为绝不可能。一旦观察到这个结果，负对数损失就为正无穷，因此 $D_{\mathrm{KL}}(P\|Q)=+\infty$。
+- 若 $P(x)=0$，结果 $x$ 不会出现，对平均损失的贡献为 0。计算时可以直接跳过这一项，即使 $Q(x)$ 也等于 0。
+- 若 $P(x)>0$ 而 $Q(x)=0$，模型认为一个可能发生的结果绝不可能发生。该结果对应的损失为正无穷，因此 $D_{\mathrm{KL}}(P\|Q)=+\infty$。
 
-由此可见，要使 KL 散度有限，所有满足 $P(x)>0$ 的结果都必须满足 $Q(x)>0$。在有限样本空间中，这已经是充分条件。在无限样本空间中，即使每个求和项都有限，整个级数仍可能发散。
+例如，取 $P=(1,0)$、$Q=(1/2,1/2)$。按 $P$ 求期望时，只有第一项参与计算，得到 $D_{\mathrm{KL}}(P\|Q)=\ln 2$。交换两个分布后，第二种结果有一半的概率发生，预测分布却给它分配了零概率，于是 $D_{\mathrm{KL}}(Q\|P)=+\infty$。
 
-例如，设 $P=(1,0)$、$Q=(1/2,1/2)$。按 $P$ 求期望时，只有第一项参与计算，因此 $D_{\mathrm{KL}}(P\|Q)=\ln2$。如果交换两个分布，第二种结果有一半的概率发生，预测分布却为它分配了零概率，于是 $D_{\mathrm{KL}}(Q\|P)=+\infty$。
+在有限样本空间中，只要 $P(x)>0$ 时都有 $Q(x)>0$，KL 散度就是有限的。如果样本空间无限，还要检查级数是否收敛。
 
 <span id="12-连续版本与绝对连续"></span>
 
@@ -73,9 +87,9 @@ D_{\mathrm{KL}}(P\|Q)
 =\int p(x)\ln\frac{p(x)}{q(x)}\,dx.
 $$
 
-这里要区分密度和概率。将密度 $q$ 在某一个点的取值改为零，并不会改变积分结果。但如果 $P$ 在某个区间上有正概率，而 $Q$ 在这个区间上的概率为零，那么 KL 散度就为 $+\infty$。
+连续情形下，判断零概率要考虑一个集合上的概率。单独改变密度 $q$ 在某个点的取值，不会影响积分。若某个区间在 $P$ 下有正概率，在 $Q$ 下的概率却为零，KL 散度就会变成正无穷。
 
-更一般地，KL 散度有限的必要条件是，对于任意可测集合 $A$，只要 $Q(A)=0$，就有 $P(A)=0$。这个条件称为 **$P$ 对 $Q$ 绝对连续**，记作 $P\ll Q$。满足这个条件之后，还需要检查积分是否收敛。
+把区间推广到任意可测集合 $A$，就得到 KL 散度有限的一个必要条件：只要 $Q(A)=0$，就有 $P(A)=0$。这称为 **$P$ 对 $Q$ 绝对连续**，记为 $P\ll Q$。和无穷级数一样，积分本身也需要收敛。
 
 <span id="2-它为什么不是距离"></span>
 
@@ -91,17 +105,20 @@ $$
 
 ### 2.1 非负性与取等条件
 
-开头的例子中，模型在某次观测上的损失可能低于按真实分布预测的损失。但只要按真实分布求平均，模型的损失就至少与真实分布下的损失一样大。也就是说，
+开头的例子里，两种结果对损失的影响一正一负，合起来却是正值。这是 KL 散度的一般性质。**在真实分布下求平均，直接使用真实分布预测，负对数损失最小。**
 
 $$
-D_{\mathrm{KL}}(P\|Q)\ge0,
-\qquad
-D_{\mathrm{KL}}(P\|Q)=0\iff P=Q.
+\begin{aligned}
+D_{\mathrm{KL}}(P\|Q)&\ge0,\\
+D_{\mathrm{KL}}(P\|Q)&=0\iff P=Q.
+\end{aligned}
 $$
 
 对于离散分布，$P=Q$ 意味着两者给每种结果分配的概率都相同。对于有密度的连续分布，只需 $p=q$ 几乎处处成立，即使密度在零测集上取值不同，它们仍定义同一个分布。[1]
 
-以有限离散分布为例，令 $S=\{x:P(x)>0\}$，并假设 $Q(x)>0$ 对所有 $x\in S$ 成立。证明的关键是将对数比写成 $-\ln [Q(x)/P(x)]$。由于 $-\ln$ 是严格凸函数，根据 Jensen 不等式，对函数值求加权平均，结果不小于先求加权平均再计算函数值：
+以有限离散分布为例，记 $S=\{x:P(x)>0\}$。若 $S$ 中有某个结果的 $Q(x)$ 为零，KL 散度就是正无穷。下面只需考虑 $S$ 中所有 $Q(x)$ 都大于零的情况。
+
+证明中有一个很有用的变换。将 $\ln[P(x)/Q(x)]$ 改写为 $-\ln[Q(x)/P(x)]$，就能利用 $-\ln$ 的严格凸性。根据 Jensen 不等式，先计算负对数再求平均，结果至少和先求平均再取负对数一样大：
 
 $$
 \begin{aligned}
@@ -112,43 +129,45 @@ D_{\mathrm{KL}}(P\|Q)
 \end{aligned}
 $$
 
-最后一步利用了 $\sum_{x\in S}Q(x)\le1$。若 $S$ 中存在某个 $x$ 使得 $Q(x)=0$，根据第 1 节的定义，KL 散度为 $+\infty$，非负性同样成立。
+第二行中，权重 $P(x)$ 恰好与分母抵消，于是对数里的量变成了 $Q$ 在集合 $S$ 上的总概率。这个概率最多为 1，取负对数后自然不小于 0。
 
-KL 散度等于 0 时，两处不等式必须同时取等号。第一处要求比值 $Q(x)/P(x)$ 在 $S$ 上为常数，第二处要求 $\sum_{x\in S}Q(x)=1$。由于 $P$ 在 $S$ 上的概率之和也是 1，这个常数只能是 1，且 $Q$ 在 $S$ 外的概率为零，所以 $P=Q$。反过来，将 $P=Q$ 代入定义就能得到 KL 散度为 0。
+要让 KL 散度等于 0，上面两处不等式必须同时取等号。第一处要求 $Q(x)/P(x)$ 在 $S$ 上为常数，第二处要求 $Q$ 在 $S$ 上的概率之和为 1。由于 $P$ 在 $S$ 上的概率之和也为 1，这个常数只能是 1。因此两个分布在 $S$ 内完全相同，在 $S$ 外的概率都为零。
 
 <span id="22-不对称"></span>
 
 ### 2.2 交换两个分布如何影响 KL 散度
 
-回到开头的例子，事件发生和未发生的真实概率为 $P=(0.1,0.9)$，模型预测的概率为 $Q=(0.2,0.8)$。分别按两个方向计算 KL 散度：
+KL 散度虽然非负，交换两个分布后却可能得到不同的数值。仍以开头的 $P=(0.1,0.9)$ 和 $Q=(0.2,0.8)$ 为例。交换分布时，每项损失差的符号会改变，求平均时使用的权重也要从 $P$ 换成 $Q$：
 
 $$
 \begin{aligned}
 D_{\mathrm{KL}}(P\|Q)
-&=0.1\ln\frac{0.1}{0.2}+0.9\ln\frac{0.9}{0.8}\approx0.036690,\\
+&=0.1\ln\frac{0.1}{0.2}+0.9\ln\frac{0.9}{0.8}\\
+&\approx0.036690,\\
 D_{\mathrm{KL}}(Q\|P)
-&=0.2\ln\frac{0.2}{0.1}+0.8\ln\frac{0.8}{0.9}\approx0.044403.
+&=0.2\ln\frac{0.2}{0.1}+0.8\ln\frac{0.8}{0.9}\\
+&\approx0.044403.
 \end{aligned}
 $$
 
-按真实分布 $P$ 加权时，第一项为负，第二项为正。由于事件未发生的概率更高，第二项增加的损失超过了第一项减少的损失，平均每次预测的损失增加约 $0.03669$ nat。交换两个分布后，平均损失的增量变为约 $0.04440$ nat。这就说明 KL 散度一般不具有对称性。
+第一个结果表示事件实际发生率为 10% 时，模型预测为 20% 所增加的平均损失。第二个结果表示实际发生率为 20% 时，模型预测为 10% 所增加的平均损失。两次预测与真实值都相差 10 个百分点，但对应的 KL 散度分别约为 0.03669 和 0.04440 nat。
 
 <span id="23-不满足三角不等式"></span>
 
 ### 2.3 KL 散度不满足三角不等式
 
-如果 KL 散度是一种距离，那么 $P$ 与 $R$ 之间的距离应当小于或等于 $P$ 与 $Q$、$Q$ 与 $R$ 之间的距离之和。沿用上面的 $P,Q$，再取 $R=(0.3,0.7)$，可以算出
+除了对称性，距离还必须满足三角不等式。沿用前面的 $P,Q$，再取 $R=(0.3,0.7)$，比较直接从 10% 偏离到 30% 和分两次各偏离 10 个百分点的结果：
 
 $$
 \begin{aligned}
-D_{\mathrm{KL}}(P\|R)&\approx0.116322,\\
-D_{\mathrm{KL}}(P\|Q)+D_{\mathrm{KL}}(Q\|R)
-&\approx0.036690+0.025732\\
-&\approx0.062422.
+&D_{\mathrm{KL}}(P\|R)\approx0.116322,\\
+&D_{\mathrm{KL}}(P\|Q)+D_{\mathrm{KL}}(Q\|R)\\
+&\quad\approx0.036690+0.025732\\
+&\quad\approx0.062422.
 \end{aligned}
 $$
 
-这里 $0.116322$ 大于 $0.062422$，恰好与三角不等式要求的方向相反。因此，虽然 KL 散度能衡量两个分布的差异，却不具备数学上距离的全部性质。
+由于 $0.116322>0.062422$，上述结果违反了三角不等式。因此，KL 散度可以衡量两个分布之间的差异，却不具备数学意义上距离的全部性质。
 
 <span id="3-与熵交叉熵和互信息的关系"></span>
 
@@ -160,29 +179,38 @@ $$
 
 ### 3.1 为什么可以用交叉熵代替 KL 散度训练模型
 
-对于离散分布，按照真实分布 $P$ 预测时的平均负对数损失称为熵 $H(P)$。如果数据仍来自 $P$，但改用 $Q$ 预测，平均损失就是交叉熵 $H(P,Q)$：
+回到开头的概率预测问题。这一次，我们分别计算两种预测的平均损失，再比较它们的差值。数据始终来自 $P$，只有预测时使用的分布不同。
+
+| 预测使用的分布 | 平均负对数损失 | 名称 |
+| --- | --- | --- |
+| 真实分布 $P$ | $-0.1\ln 0.1-0.9\ln 0.9\approx0.32508$ | 熵 $H(P)$ |
+| 模型分布 $Q$ | $-0.1\ln 0.2-0.9\ln 0.8\approx0.36177$ | 交叉熵 $H(P,Q)$ |
+
+用交叉熵减去熵，就得到 $0.36177-0.32508=0.03669$，与开头先求损失差再取平均的结果一致。对于一般的离散分布，熵和交叉熵分别定义为
 
 $$
-H(P)=-\sum_xP(x)\ln P(x),
-\qquad
-H(P,Q)=-\sum_xP(x)\ln Q(x).
+\begin{aligned}
+H(P)&=-\sum_xP(x)\ln P(x),\\
+H(P,Q)&=-\sum_xP(x)\ln Q(x).
+\end{aligned}
 $$
 
-当这两项都有限时，展开 KL 散度中的对数比即可得到
+只要这两个量有限，展开 KL 散度中的对数比就能看出两种算法为何等价：
 
 $$
 \begin{aligned}
 D_{\mathrm{KL}}(P\|Q)
-&=\sum_xP(x)\ln P(x)-\sum_xP(x)\ln Q(x)\\
+&=\sum_xP(x)\ln P(x)\\
+&\quad-\sum_xP(x)\ln Q(x)\\
 &=H(P,Q)-H(P).
 \end{aligned}
 $$
 
-训练时，数据分布 $P$ 固定，只有预测分布 $Q$ 随模型参数变化。由于 $H(P)$ 是常数，最小化交叉熵与最小化 $D_{\mathrm{KL}}(P\|Q)$ 等价。
+**当真实分布 $P$ 固定时，交叉熵与 KL 散度只相差一个常数 $H(P)$。** 如果模型参数的变化使交叉熵降低了 0.01 nat，$D_{\mathrm{KL}}(P\|Q)$ 也会随之降低 0.01 nat。两者对模型参数的梯度相同。
 
-这个等价关系的实际价值在于，我们通常只有从 $P$ 中抽取的样本 $x_1,\ldots,x_n$，并不知道完整的真实分布。此时可以直接用样本平均损失 $-\frac1n\sum_i\ln Q(x_i)$ 估计交叉熵，无需求出 $H(P)$。在分类任务中，模型根据输入 $x_i$ 预测标签 $y_i$，单条样本的损失就写成 $-\ln Q(y_i\mid x_i)$。
+这对训练很有用。我们通常只有从 $P$ 抽取的样本 $x_1,\ldots,x_n$，很难直接计算 $H(P)$。但交叉熵可以用样本平均损失 $-\frac1n\sum_i\ln Q(x_i)$ 估计。对于分类任务，模型根据输入 $x_i$ 预测标签 $y_i$，只需计算每条样本的 $-\ln Q(y_i\mid x_i)$，再对样本求平均。
 
-如果 $P$ 也随待优化的参数变化，推导时就需要保留 $H(P)$。对于连续分布，可以用微分熵作同样的推导，前提是相减的两项都有有限值。
+若 $P$ 本身也随待优化的参数变化，就需要保留 $H(P)$ 这一项。连续分布下也有相同的分解，只需将熵换成微分熵，并确保相减的两项均为有限值。
 
 :::note
 如果想先理解熵为什么采用负对数，可以看我在 B 站的[介绍视频](https://www.bilibili.com/video/BV1kg411u7RP)。语言模型中的交叉熵与困惑度，可接着阅读 [Perplexity](/posts/2024-04-10-perplexity/)。
@@ -192,9 +220,21 @@ $$
 
 ### 3.2 用 KL 散度表示互信息
 
-互信息衡量已知 $X$ 后，$Y$ 的不确定性平均减少了多少。为了单独考察两个变量的依赖关系，可以保留它们各自的边缘分布，同时假设它们相互独立。这样得到的联合分布是 $P_XP_Y$，实际联合分布 $P_{XY}$ 相对于它的 KL 散度就是互信息。[1]
+假设 $X$ 是一枚公平硬币的投掷结果，正面记为 1，反面记为 0。现在用两种方式生成 $Y$：
 
-在有限离散情形下，先把联合概率 $p(x,y)$ 分别按行、按列求和，得到边缘概率 $p(x)=\sum_y p(x,y)$ 和 $p(y)=\sum_x p(x,y)$。下面只对 $p(x,y)>0$ 的组合求和，利用 $p(x,y)=p(x)p(y\mid x)$ 约去 $p(x)$：
+- 直接令 $Y=X$。知道 $X$ 后，就能完全确定 $Y$。
+- 另投一枚独立的公平硬币，将结果记作 $Y$。此时知道 $X$ 对预测 $Y$ 没有帮助。
+
+两种情况下，单独观察 $X$ 或 $Y$，得到 0 和 1 的概率都各为一半。区别在于它们的**联合分布**。
+
+| 生成方式 | $(0,0)$ | $(0,1)$ | $(1,0)$ | $(1,1)$ |
+| --- | ---: | ---: | ---: | ---: |
+| $Y=X$ | 1/2 | 0 | 0 | 1/2 |
+| 两次投掷相互独立 | 1/4 | 1/4 | 1/4 | 1/4 |
+
+如果忽略两个变量的依赖关系，仅保留各自的边缘分布，就会用 $P_XP_Y$ 预测联合结果。真实联合分布 $P_{XY}$ 与这个独立模型之间的 KL 散度，就是互信息 $I(X;Y)$。[1]
+
+对于有限离散变量，两个边缘概率分别为 $p(x)=\sum_y p(x,y)$ 和 $p(y)=\sum_x p(x,y)$。在联合概率为正的项中，利用 $p(x,y)=p(x)p(y\mid x)$ 约去 $p(x)$，得到
 
 $$
 \begin{aligned}
@@ -206,124 +246,137 @@ I(X;Y)
 \end{aligned}
 $$
 
+最后一步将对数比展开为 $-\ln p(y)-[-\ln p(y\mid x)]$，前一项是只用 $Y$ 的边缘分布预测时的损失，后一项是已知 $X$ 后的预测损失。对联合分布求期望，两项分别得到熵 $H(Y)$ 和条件熵 $H(Y\mid X)$。因此，**互信息就是知道 $X$ 后，预测 $Y$ 平均能减少的损失。**
+
 ![两个圆的重叠部分表示互信息，联合熵等于两侧的条件熵与互信息之和](/images/llm-series/statistics-mutual-information-annotated.svg)
 
-右圆表示 $Y$ 的熵 $H(Y)$，其中绿色区域③表示已知 $X$ 后，$Y$ 仍然具有的不确定性。对每个给定的 $x$ 计算条件分布 $p(y\mid x)$ 的熵，再按 $p(x)$ 加权平均，就得到这部分对应的条件熵 $H(Y\mid X)$。从 $H(Y)$ 中减去它，剩下的橙色重叠区域②就表示互信息 $I(X;Y)$。
+右圆表示 $H(Y)$，绿色区域③是已知 $X$ 后仍然存在的不确定性 $H(Y\mid X)$。两者相减，得到橙色区域②表示的互信息。同样，从左圆中减去蓝色区域①表示的 $H(X\mid Y)$，也会得到相同的互信息。图中括号④表示联合熵 $H(X,Y)$，重叠部分只计算一次。
 
-同理，从左圆表示的 $H(X)$ 中减去蓝色区域①对应的条件熵 $H(X\mid Y)$，得到的也是 $I(X;Y)$。联合熵 $H(X,Y)$ 对应图中括号④所涵盖的全部区域，因此将①、②、③相加即可，重叠的互信息只计算一次。
-
-根据 KL 散度等于零的条件，互信息还可以用来判断两个变量是否独立：
-
-$$
-I(X;Y)=0
-\iff P_{XY}=P_XP_Y
-\iff X\text{ 与 }Y\text{ 独立}.
-$$
-
-例如，令 $X$ 等概率取 0 或 1，并令 $Y=X$。在实际联合分布下，只有 $(0,0)$ 和 $(1,1)$ 两种可能的结果，概率各为 $1/2$。在边缘分布保持不变、两个变量相互独立的假设下，四种组合的概率均为 $1/4$。代入公式可得
+用表中第一行计算互信息。令 $Y=X$ 时，仅有 $(0,0)$ 和 $(1,1)$ 两种组合的联合概率大于零，实际概率均为 $1/2$，独立模型给出的概率均为 $1/4$，所以
 
 $$
 I(X;Y)=\tfrac12\ln\frac{1/2}{1/4}+\tfrac12\ln\frac{1/2}{1/4}=\ln2.
 $$
 
-在已知 $X$ 之前，$Y$ 有两个等概率的取值。已知 $X$ 之后，$Y$ 的取值也随之确定，因此不确定性减少了 $\ln2$ nat，即 1 bit。作为对照，如果 $X$ 和 $Y$ 分别表示两枚独立公平硬币的投掷结果，观察 $X$ 不会改变 $Y$ 的概率分布，此时互信息为 0。
+这恰好等于 1 bit。原本 $Y$ 有两个等概率的取值，已知 $X$ 后只剩一个可能的取值。若改用表中第二行，真实联合分布与独立模型完全相同，互信息就等于 0。根据 KL 散度的取等条件，反过来也成立：
+
+$$
+\begin{aligned}
+I(X;Y)=0
+&\iff P_{XY}=P_XP_Y\\
+&\iff X\text{ 与 }Y\text{ 独立}.
+\end{aligned}
+$$
 
 <span id="4-两个多元高斯分布之间的-kl"></span>
 
 ## 4. 多元高斯分布之间的 KL 散度
 
-对于高斯分布，均值决定分布的中心位置，协方差决定各个方向上的离散程度。我们可以分别计算这两部分差异对 KL 散度的贡献。设两个高斯分布为
+对于一维高斯分布，可以从两方面理解预测损失为什么增加。模型估计的均值可能偏离真实中心，也可能把数据分布估计得过于集中或过于分散。
+
+设 $P=\mathcal N(\mu_p,\sigma_p^2)$、$Q=\mathcal N(\mu_q,\sigma_q^2)$，其中 $\sigma_p^2,\sigma_q^2>0$。这两部分误差在 KL 散度的公式中可以分开计算：
 
 $$
-P=\mathcal N(\boldsymbol\mu_p,\Sigma_p),
-\qquad
-Q=\mathcal N(\boldsymbol\mu_q,\Sigma_q),
-$$
-
-其中 $\boldsymbol\mu_p,\boldsymbol\mu_q\in\mathbb R^k$ 是均值列向量，$k$ 是维数。这里取对称正定的协方差矩阵 $\Sigma_p,\Sigma_q\in\mathbb R^{k\times k}$，这样两个矩阵都可逆，行列式也都为正。
-
-在推导多维公式之前，先考虑一维情形。设两个高斯分布的方差分别为 $\sigma_p^2,\sigma_q^2>0$，它们的 KL 散度为
-
-$$
-D_{\mathrm{KL}}(P\|Q)=\frac12\left[
+\begin{aligned}
+D_{\mathrm{KL}}(P\|Q)
+&=\underbrace{\frac12\left(
 \ln\frac{\sigma_q^2}{\sigma_p^2}-1
-+\frac{\sigma_p^2}{\sigma_q^2}
-+\frac{(\mu_p-\mu_q)^2}{\sigma_q^2}\right].
++\frac{\sigma_p^2}{\sigma_q^2}\right)}_{\text{方差差异}}\\
+&\quad+\underbrace{\frac{(\mu_p-\mu_q)^2}{2\sigma_q^2}}_{\text{均值偏移}}.
+\end{aligned}
 $$
 
-方括号中的前三项反映方差的差异，最后一项则衡量均值之差相对于第二个分布方差的大小。
+如果两者的方差都等于 1，第一项恰好为零。此时均值相差 1，KL 散度为 $1/2$。当均值差增至 2 时，KL 散度也增至 2，是原来的 4 倍。
 
 <span id="41-从密度展开"></span>
 
 ![两条高斯密度曲线及计算 KL 时需要积分的函数](/images/llm-series/sourced/kl-gaussian-mundhenk-original.png)
 
-左上图中的蓝线和紫线分别表示 $p(x)$ 和 $q(x)$，右上图画出了被积函数 $p(x)\ln[p(x)/q(x)]$。当蓝线高于紫线时，被积函数为正。当两条密度曲线相交时，被积函数恰好为零。因此，右上图横轴上方的面积减去下方的面积，就等于两个分布的 KL 散度。
+- **上排**展示了积分的含义。左图蓝线是 $p(x)$，紫线是 $q(x)$。蓝线高于紫线时，右图的被积函数 $p(x)\ln[p(x)/q(x)]$ 为正，反之为负。横轴上方的面积减去下方的面积，就得到 KL 散度。
+- **下排**固定了蓝色曲线对应的分布 $P$，并在方差相同的情况下逐渐增大 $Q$ 的均值。两条密度曲线的中心相距越远，右图中的积分值就越大。
 
-下排图固定了蓝色曲线对应的分布 $P$，逐渐增大分布 $Q$ 的均值。由于两个分布的方差都等于 $\sigma^2$，一维公式中的前三项恰好抵消，KL 散度简化为 $(\mu_p-\mu_q)^2/(2\sigma^2)$。这就解释了为什么两条曲线的中心相距越远，右图中的积分值就越大。等方差也是一个特殊情形，此时交换两个分布不会改变结果。
+接下来把这个结论推广到多维。推导的关键仍是区分两部分差异，只是现在要用协方差矩阵描述数据在不同方向上的离散程度。
 
 ### 4.1 展开高斯分布的对数密度
 
-这里 $|\Sigma|$ 表示行列式，$\Sigma^{-1}$ 表示逆矩阵，上标 $T$ 表示转置。多维公式中经常出现的二次型 $(\mathbf x-\boldsymbol\mu)^T\Sigma^{-1}(\mathbf x-\boldsymbol\mu)$，在一维时就是熟悉的 $(x-\mu)^2/\sigma^2$。
-
-$P$ 的密度为：
+设两个 $k$ 维高斯分布为
 
 $$
+P=\mathcal N(\boldsymbol\mu_p,\Sigma_p),
+\qquad
+Q=\mathcal N(\boldsymbol\mu_q,\Sigma_q).
+$$
+
+其中，$\boldsymbol\mu_p,\boldsymbol\mu_q$ 为均值列向量，$\Sigma_p,\Sigma_q$ 为对称正定的协方差矩阵。正定性保证了矩阵可逆且行列式为正。
+
+一维高斯密度的指数中有一项 $(x-\mu)^2/\sigma^2$，表示偏离均值的程度。推广到多维后，这一项变为二次型 $(\mathbf x-\boldsymbol\mu)^T\Sigma^{-1}(\mathbf x-\boldsymbol\mu)$。上标 $T$ 表示转置，$\Sigma^{-1}$ 是逆矩阵，$|\Sigma|$ 是行列式。将 $P$ 对应的二次型记为 $r_p(\mathbf x)$，密度公式就可以简写为
+
+$$
+\begin{aligned}
+r_p(\mathbf x)&=(\mathbf x-\boldsymbol\mu_p)^T\Sigma_p^{-1}(\mathbf x-\boldsymbol\mu_p),\\
 p(\mathbf x)
-=\frac{1}{(2\pi)^{k/2}|\Sigma_p|^{1/2}}
-\exp\left[-\frac12(\mathbf x-\boldsymbol\mu_p)^T\Sigma_p^{-1}(\mathbf x-\boldsymbol\mu_p)\right].
+&=\frac{\exp[-r_p(\mathbf x)/2]}{(2\pi)^{k/2}|\Sigma_p|^{1/2}}.
+\end{aligned}
 $$
 
-将上式中的均值和协方差替换为 $Q$ 的参数，就得到 $q(\mathbf x)$。对两个密度分别取对数后相减，公共项 $-\frac{k}{2}\ln(2\pi)$ 恰好抵消。再对 $\mathbf X\sim P$ 求期望，就得到
+将上式中的均值和协方差替换为 $Q$ 的参数，就得到相应的二次型 $r_q(\mathbf x)$ 和密度 $q(\mathbf x)$。对两个密度分别取对数后相减，公共项 $-\frac{k}{2}\ln(2\pi)$ 恰好抵消。再对 $\mathbf X\sim P$ 求期望，就得到
 
 $$
 \begin{aligned}
 D_{\mathrm{KL}}(P\|Q)
-={}&\frac12\ln\frac{|\Sigma_q|}{|\Sigma_p|}\\
-&-\frac12\mathbb E_P\left[(\mathbf X-\boldsymbol\mu_p)^T\Sigma_p^{-1}(\mathbf X-\boldsymbol\mu_p)\right]\\
-&+\frac12\mathbb E_P\left[(\mathbf X-\boldsymbol\mu_q)^T\Sigma_q^{-1}(\mathbf X-\boldsymbol\mu_q)\right].
+&=\frac12\ln\frac{|\Sigma_q|}{|\Sigma_p|}\\
+&\quad-\frac12\mathbb E_P[r_p(\mathbf X)]\\
+&\quad+\frac12\mathbb E_P[r_q(\mathbf X)].
 \end{aligned}
 $$
 
-这里的两个二次型都按 $P$ 求期望。最后一项虽然使用了 $Q$ 的均值和协方差，但随机变量 $\mathbf X$ 仍来自 $P$。这个区别正是下一步推导中出现均值差的原因。
+这里最容易出错的是最后一项。虽然它使用了 $Q$ 的均值和协方差，**两项期望中的随机变量 $\mathbf X$ 都来自 $P$**。因此，$\mathbf X-\boldsymbol\mu_p$ 的均值为零，而 $\mathbf X-\boldsymbol\mu_q$ 的均值是 $\boldsymbol\mu_p-\boldsymbol\mu_q$。
 
 <span id="42-怎样计算二次型的期望"></span>
 
 ### 4.2 利用均值与协方差计算二次型的期望
 
-上面两个二次型具有相同的结构，可以放在一起推导。设 $A$ 是固定的 $k\times k$ 矩阵，$\mathbf a$ 是固定向量。令 $\boldsymbol\delta=\boldsymbol\mu_p-\mathbf a$，则 $\mathbf X-\mathbf a$ 可以分解为随机偏差 $\mathbf X-\boldsymbol\mu_p$ 与固定偏移量 $\boldsymbol\delta$ 之和。
-
-将这个分解代入二次型并展开。由于 $\mathbb E_P[\mathbf X-\boldsymbol\mu_p]=0$，两个交叉项的期望都为 0，最终只需计算随机偏差和固定偏移量各自对应的二次型：
+先回忆一维情形。若 $X$ 的均值为 $\mu_p$、方差为 $\sigma_p^2$，它相对于任意固定点 $a$ 的平均平方偏差为
 
 $$
-\mathbb E_P\left[(\mathbf X-\mathbf a)^TA(\mathbf X-\mathbf a)\right]
-=\operatorname{tr}(A\Sigma_p)
-+(\boldsymbol\mu_p-\mathbf a)^TA(\boldsymbol\mu_p-\mathbf a).
+\mathbb E_P[(X-a)^2]=\sigma_p^2+(\mu_p-a)^2.
 $$
 
-其中 $\operatorname{tr}$ 表示矩阵对角线元素之和。协方差项的推导是：
+第一项反映数据本身的波动，第二项来自参照点与真实均值之间的偏移。多维情形下也可以这样拆分。
+
+设 $A$ 为固定的 $k\times k$ 矩阵，$\mathbf a$ 为固定向量。记 $\mathbf z=\mathbf X-\boldsymbol\mu_p$、$\boldsymbol\delta=\boldsymbol\mu_p-\mathbf a$，则 $\mathbf X-\mathbf a=\mathbf z+\boldsymbol\delta$。展开二次型时，两个交叉项都只含一次 $\mathbf z$，而 $\mathbb E_P[\mathbf z]=0$，因此它们的期望为零：
 
 $$
 \begin{aligned}
-\mathbb E_P\left[(\mathbf X-\boldsymbol\mu_p)^TA(\mathbf X-\boldsymbol\mu_p)\right]
-&=\operatorname{tr}\left(A\,\mathbb E_P[(\mathbf X-\boldsymbol\mu_p)(\mathbf X-\boldsymbol\mu_p)^T]\right)\\
+&\mathbb E_P[(\mathbf X-\mathbf a)^TA(\mathbf X-\mathbf a)]\\
+&\quad=\mathbb E_P[\mathbf z^TA\mathbf z]
++\boldsymbol\delta^TA\boldsymbol\delta.
+\end{aligned}
+$$
+
+右侧第二项已经是常数。要计算第一项，可以利用协方差的定义 $\mathbb E_P[\mathbf z\mathbf z^T]=\Sigma_p$。为此，需要将 $\mathbf z^TA\mathbf z$ 改写成包含 $\mathbf z\mathbf z^T$ 的形式。
+
+记 $\operatorname{tr}$ 为矩阵的迹，即对角线元素之和。将 $\mathbf z^TA\mathbf z$ 与 $\operatorname{tr}(A\mathbf z\mathbf z^T)$ 分别展开，两者都等于 $\sum_{i,j}A_{ij}z_i z_j$。于是
+
+$$
+\begin{aligned}
+\mathbb E_P[\mathbf z^TA\mathbf z]
+&=\operatorname{tr}\big(A\,\mathbb E_P[\mathbf z\mathbf z^T]\big)\\
 &=\operatorname{tr}(A\Sigma_p).
 \end{aligned}
 $$
 
-令 $z=\mathbf X-\boldsymbol\mu_p$。第一步使用了恒等式 $z^TAz=\operatorname{tr}(Azz^T)$，因为两边展开后都是 $\sum_{i,j}A_{ij}z_i z_j$。第二步利用期望的线性性质和协方差的定义 $\mathbb E[zz^T]=\Sigma_p$，将随机矩阵的期望替换为协方差矩阵。
-
-这个恒等式只需要均值和协方差存在，不依赖高斯假设。分别代入 $A=\Sigma_p^{-1},\mathbf a=\boldsymbol\mu_p$ 和 $A=\Sigma_q^{-1},\mathbf a=\boldsymbol\mu_q$，得到：
+这一步只用到了均值和协方差的定义，对其他具有有限二阶矩的分布也成立。现在回到第 4.1 节的两个二次型，分别代入 $A=\Sigma_p^{-1},\mathbf a=\boldsymbol\mu_p$ 和 $A=\Sigma_q^{-1},\mathbf a=\boldsymbol\mu_q$，得到
 
 $$
 \begin{aligned}
-\mathbb E_P[(\mathbf X-\boldsymbol\mu_p)^T\Sigma_p^{-1}(\mathbf X-\boldsymbol\mu_p)]&=k,\\
-\mathbb E_P[(\mathbf X-\boldsymbol\mu_q)^T\Sigma_q^{-1}(\mathbf X-\boldsymbol\mu_q)]
-&=\operatorname{tr}(\Sigma_q^{-1}\Sigma_p)
-+(\boldsymbol\mu_p-\boldsymbol\mu_q)^T\Sigma_q^{-1}(\boldsymbol\mu_p-\boldsymbol\mu_q).
+\mathbb E_P[r_p(\mathbf X)]&=k,\\
+\mathbb E_P[r_q(\mathbf X)]&=\operatorname{tr}(\Sigma_q^{-1}\Sigma_p)\\
+&\quad+(\boldsymbol\mu_p-\boldsymbol\mu_q)^T\Sigma_q^{-1}(\boldsymbol\mu_p-\boldsymbol\mu_q).
 \end{aligned}
 $$
 
-第一个二次型中，均值的偏移量为零，协方差项则为单位矩阵 $\Sigma_p^{-1}\Sigma_p=I_k$ 的迹。由于 $I_k$ 的对角线上有 $k$ 个 1，这一项的期望就是 $k$。
+第一个二次型的参照点就是 $\boldsymbol\mu_p$，偏移项为零，剩下的 $\operatorname{tr}(\Sigma_p^{-1}\Sigma_p)=\operatorname{tr}(I_k)=k$。第二个二次型以 $\boldsymbol\mu_q$ 为参照点，因此保留了均值差对应的那一项。
 
 <span id="43-最终公式与检查"></span>
 
@@ -338,32 +391,37 @@ $$
 $$
 \boxed{
 \begin{aligned}
-D_{\mathrm{KL}}(P\|Q)=\frac12\Bigl[&\ln\frac{|\Sigma_q|}{|\Sigma_p|}-k
+&D_{\mathrm{KL}}(P\|Q)\\
+&=\frac12\Bigl[\ln\frac{|\Sigma_q|}{|\Sigma_p|}-k
 +\operatorname{tr}(\Sigma_q^{-1}\Sigma_p)\\
-&+(\boldsymbol\mu_p-\boldsymbol\mu_q)^T\Sigma_q^{-1}(\boldsymbol\mu_p-\boldsymbol\mu_q)\Bigr].
+&\qquad+(\boldsymbol\mu_p-\boldsymbol\mu_q)^T\Sigma_q^{-1}(\boldsymbol\mu_p-\boldsymbol\mu_q)\Bigr].
 \end{aligned}
 }
 $$
 
-通过以下几种特殊情形，可以检验公式是否符合前面的结论。
+这个结果和一维公式有相同的结构。方括号内的前三项只与协方差有关，最后一项衡量均值偏移。当 $\Sigma_p=\Sigma_q=\Sigma$ 时，两个行列式的比值为 1，矩阵乘积的迹为 $k$。前三项抵消后，KL 散度就简化为 $\tfrac12(\boldsymbol\mu_p-\boldsymbol\mu_q)^T\Sigma^{-1}(\boldsymbol\mu_p-\boldsymbol\mu_q)$。若均值也相同，结果恰好为 0。
 
-- 当 $P=Q$ 时，两个行列式的比值为 1，矩阵乘积的迹为 $k$，均值差为 0，因此 KL 散度为 0。
-- 当 $\Sigma_p=\Sigma_q=\Sigma$ 时，KL 散度简化为 $\tfrac12(\boldsymbol\mu_p-\boldsymbol\mu_q)^T\Sigma^{-1}(\boldsymbol\mu_p-\boldsymbol\mu_q)$，与一维等方差的结果一致。
-- 当 $Q=\mathcal N(\mathbf0,I_k)$ 时，单位矩阵的行列式为 1，逆矩阵仍为自身，因此公式简化为
+另一种常见情形是以标准高斯分布 $Q=\mathcal N(\mathbf0,I_k)$ 为参照。单位矩阵的行列式为 1，逆矩阵仍为自身，代入通式可得
 
 $$
-D_{\mathrm{KL}}(P\|Q)
-=\frac12\left[\boldsymbol\mu_p^T\boldsymbol\mu_p
+\begin{aligned}
+&D_{\mathrm{KL}}(P\|Q)\\
+&\quad=\frac12\left[\boldsymbol\mu_p^T\boldsymbol\mu_p
 +\operatorname{tr}(\Sigma_p)-k-\ln|\Sigma_p|\right].
+\end{aligned}
 $$
 
-例如 $P=\mathcal N(1,4)$、$Q=\mathcal N(0,1)$，第二个参数表示方差：
+例如，取一维分布 $P=\mathcal N(1,4)$、$Q=\mathcal N(0,1)$，第二个参数表示方差。此时 $k=1$，均值平方为 1，协方差矩阵的迹和行列式均为 4，于是
 
 $$
+\begin{aligned}
 D_{\mathrm{KL}}(P\|Q)
-=\frac12(1+4-1-\ln4)
-\approx1.306853.
+&=\frac12(1+4-1-\ln4)\\
+&\approx1.306853.
+\end{aligned}
 $$
+
+用第 4 节开头的一维公式也可以验证这个结果。方差差异贡献 $\tfrac12(4-1-\ln4)\approx0.806853$，均值偏移贡献 $\tfrac12(1-0)^2=0.5$，两者之和同样约为 1.306853。
 
 <span id="44-二次型期望不是高斯熵"></span>
 
@@ -373,7 +431,7 @@ $$
 
 ### 4.4 由二次型的期望推导高斯分布的微分熵
 
-第 4.2 节的结果还可以用来计算高斯分布的微分熵。根据第 4.1 节的密度公式，$-\ln p(\mathbf X)$ 由归一化系数的负对数和二次型的一半组成。后者的期望已经求出，为 $k/2$，由此就能计算高斯分布的微分熵。[1]
+回到第 3.1 节的关系，KL 散度等于交叉熵减去熵。若只想计算 $P$ 自身的微分熵，就无需引入另一个分布 $Q$。对第 4.1 节的密度取负对数，归一化系数对应的部分是常数，而二次型的期望已经在第 4.2 节算出，等于 $k$。于是高斯分布的微分熵可以写成下式。[1]
 
 $$
 \begin{aligned}
@@ -384,7 +442,9 @@ h(P)
 \end{aligned}
 $$
 
-从公式中的 $\ln|\Sigma_p|$ 可以看到，微分熵会随坐标单位改变，取值也可能为负。若对两个分布同时进行相同的单位换算，密度比中的换算因子会相互抵消，因此 KL 散度保持不变。
+高斯分布的微分熵只取决于协方差，与均值无关。将分布整体平移时，数据的离散程度没有改变，所以微分熵保持不变。但如果只平移 $P$，仍然用原来的 $Q$ 做预测，两个分布之间的均值差就可能改变，预测损失也会随之变化。
+
+微分熵还会随坐标单位改变，取值也可能为负。对两个分布同时进行相同的单位换算时，密度比中的换算因子会相互抵消，因此 KL 散度保持不变。
 
 <span id="reference"></span>
 

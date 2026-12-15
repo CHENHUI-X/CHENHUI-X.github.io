@@ -19,25 +19,28 @@ draft: false
 
 ## 0. 部署目标与运行环境
 
-在 Ubuntu 终端里，Hermes 已经可以正常回答问题。接入微信之后，即使发送同一个问题，手机上也可能收不到回复。原因在于，终端测试只验证了 Agent 可以调用模型，微信对话还涉及网关接收消息、核验发送者和回传回复等环节。
+我希望在手机上给 Hermes 发一篇文章的链接，让它打开网页，把文中的小标题整理好发回微信。平时不必一直开着终端，电脑重启后，只要重新登录 Windows，就能继续使用。
 
-我在 Windows 11 的 WSL2 环境中安装了 Ubuntu，并将 Hermes Agent 部署在这个发行版里。我的目标是让它在关闭终端后仍能接收微信消息，按需调用浏览器读取网页，并在电脑重启、用户重新登录后恢复服务。关于 Agent 如何选择工具，可以参考[LangChain 应用开发篇](/posts/2024-04-24-lang-chain-series/)。
+我把 Hermes Agent 装在 Windows 11 的 WSL2 里，Linux 发行版选用 Ubuntu。这样既能沿用熟悉的 Linux 工具和路径，也可以直接在 Windows 上管理启动任务。关于 Agent 如何选择工具，可以参考[LangChain 应用开发篇](/posts/2024-04-24-lang-chain-series/)。
 
-这次部署参考了 2026 年 10 月 7 日的文档。此后，Hermes 将微信和 Camofox 的接入功能移到了插件中，第 3 节和第 5 节分别介绍对应的配置方式。WSL2 的好处是可以沿用 Linux 环境下的工具和路径。习惯使用 PowerShell 的读者也可以使用 Hermes 的[原生 Windows 版本](https://github.com/NousResearch/hermes-agent)。
+这次部署参考的是 2026 年 10 月 7 日的文档。此后，Hermes 将微信和 Camofox 浏览器的接入功能移到了插件中，第 3 节和第 5 节会分别介绍相应的配置。如果平时习惯使用 PowerShell，Hermes 也提供了[原生 Windows 版本](https://github.com/NousResearch/hermes-agent)。
 
 <span id="1-hermes-agent-是什么"></span>
 
 ## 1. Hermes Agent 如何处理微信发来的网页阅读请求
 
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) 是 Nous Research 开源的智能助手。假设我在微信里发送一篇文章的链接，请它列出文章中的小标题，整个过程涉及三个组件。
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) 是 Nous Research 开源的智能助手。为了区分聊天、消息收发和网页读取这三部分功能，我们可以对同一篇文章做两次测试。
 
-1. **网关（Gateway）** 接收微信消息，核对发送者的权限，再将获准执行的请求交给 Agent。
-2. **Agent** 将请求和可用工具的信息提交给模型，由模型选择浏览器工具，并将文章链接作为调用参数。
-3. **浏览器工具** 打开网页，将读取到的内容返回给 Agent。模型根据网页内容整理出小标题，最后由网关将回复发回微信。
+| 测试 | 在微信中发送的内容 | 验证的功能 |
+|---|---|---|
+| 根据正文提取小标题 | 粘贴一篇短文的正文，请 Hermes 按顺序列出小标题 | 微信收发、用户权限和模型调用 |
+| 根据链接提取小标题 | 只发送同一篇文章的链接，请 Hermes 用浏览器打开网页，按顺序列出小标题 | 在第一项的基础上增加浏览器调用与网页读取 |
 
-这三个组件的分工决定了排查故障的顺序。普通聊天正常、读取网页失败时，优先检查 Agent 是否调用了浏览器，以及浏览器返回了什么内容。如果网关日志里连入站消息都没有，就应先检查微信的登录和连接状态。
+两次请求都会经过**网关（Gateway）**。网关接收微信消息，核对发送者权限，再将允许执行的请求交给 Agent。对于第一条消息，模型可以直接根据正文作答。对于第二条消息，Agent 需要根据模型给出的工具调用参数打开链接，将浏览器读到的网页内容返回给模型，再由模型整理小标题。两次回复最终都通过网关发回微信。
 
-如果还启用了终端工具，获准发起任务的用户就可能通过 Agent 在这台电脑上执行命令。因此，在网关长期运行之前，要按照 [Hermes 安全文档](https://hermes-agent.nousresearch.com/docs/user-guide/security)限定允许访问的用户、可调用的工具和工作目录。
+测试时，建议分别在两个新会话中发送正文和链接，并核对第二次请求的工具调用记录。否则，模型可能直接沿用上一轮的答案，即使小标题全部正确，也无法确认它是否实际读取了网页。
+
+如果还启用了终端工具，获准发起任务的用户就可能通过 Agent 在这台电脑上执行命令。接入微信前，请按照 [Hermes 安全文档](https://hermes-agent.nousresearch.com/docs/user-guide/security)限定允许访问的用户、可调用的工具和工作目录。
 
 <span id="2-在-wsl-上安装"></span>
 
@@ -53,9 +56,7 @@ draft: false
 
 ![Windows 进程通过 WSL 服务与运行在虚拟机中的 Linux 发行版通信。](/images/llm-series/sourced/microsoft-wsl-architecture.png)
 
-如图所示，Windows 运行在宿主机上，Ubuntu 运行在 WSL2 的 Linux 虚拟机中，两者通过图中的 hvsocket 等机制通信。下文标记为 `powershell` 的命令在 Windows PowerShell 中执行，用于管理 WSL 实例。标记为 `bash` 的命令在 Ubuntu 终端中执行，用于安装和运行 Hermes。
-
-这一区别在配置后台服务时尤其重要。Ubuntu 中的 systemd 可以在网关进程异常退出后重启服务，但宿主机进入休眠时，虚拟机也会暂停运行。此时要等 Windows 恢复运行后，网关才能继续处理消息。具体的启动和通信过程见 [Microsoft 对 WSL2 启动过程的说明](https://github.com/microsoft/WSL/blob/master/doc/docs/technical-documentation/boot-process.md)。
+如图所示，Windows 是宿主系统，Ubuntu 运行在 WSL2 的 Linux 虚拟机中，两者通过 hvsocket 等机制通信。下文的 `powershell` 命令在 Windows 中执行，用于管理 WSL 实例。`bash` 命令则在 Ubuntu 中执行，用于安装和运行 Hermes。启动和通信过程可参考 [Microsoft 对 WSL2 启动过程的说明](https://github.com/microsoft/WSL/blob/master/doc/docs/technical-documentation/boot-process.md)。
 
 在 PowerShell 中执行以下命令，分别查询 WSL 组件版本和已安装的 Linux 发行版。
 
@@ -64,11 +65,13 @@ wsl --version
 wsl --list --verbose
 ```
 
-在第二条命令的输出中找到目标发行版，确认 `VERSION` 列为 `2`，并通过 `STATE` 列判断它当前是否正在运行。如果列表为空，需要先按照 [Microsoft 安装指南](https://learn.microsoft.com/en-us/windows/wsl/install)安装 Linux 发行版。
+要确认 Ubuntu 是否使用 WSL2，请查看第二条命令输出中该发行版对应的 `VERSION` 列，预期值为 `2`。`STATE` 列显示它当前是否正在运行。如果列表为空，先按照 [Microsoft 安装指南](https://learn.microsoft.com/en-us/windows/wsl/install)安装发行版。
 
-我的发行版名称是 `Ubuntu`，因此使用 `wsl -d Ubuntu` 进入对应环境。如果列表中的名称为 `Ubuntu-24.04`，命令也应改为 `wsl -d Ubuntu-24.04`。进入 Ubuntu 后，可以分别用 `whoami` 和 `pwd` 确认当前用户与工作目录，用 `exit` 返回 PowerShell。其余参数见 [WSL 命令说明](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)。
+我安装的发行版叫 `Ubuntu`，因此用 `wsl -d Ubuntu` 进入。如果你的列表中显示 `Ubuntu-24.04`，命令就改为 `wsl -d Ubuntu-24.04`。第 4 节创建计划任务时，也要使用这个名称。
 
-建议在部署过程中记录 Windows、WSL、Ubuntu 和 Hermes 的版本，以及使用的模型供应商和浏览器后端。后续升级出现兼容性问题时，可以据此比对环境变化。密钥、令牌和 cookie 应单独保存在本机的凭证配置中。
+进入 Ubuntu 后，用 `whoami` 和 `pwd` 确认用户名与工作目录。输入 `exit` 可返回 PowerShell，其他参数见 [WSL 命令说明](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)。
+
+为了方便日后排查升级引起的兼容性问题，建议记录 Windows、WSL、Ubuntu、Hermes 的版本以及模型供应商和浏览器后端。密钥、令牌和 cookie 单独保存在本机的凭证配置中。
 
 <span id="22-安装与基本配置"></span>
 
@@ -83,7 +86,9 @@ less /tmp/hermes-install.sh
 bash /tmp/hermes-install.sh
 ```
 
-安装完成后，按照安装器的提示加载环境变量，再运行配置向导。后两条命令分别列出当前版本支持的 Hermes 命令和网关子命令。
+如果脚本启动失败，先检查路径和换行符。Windows 的 `C:\` 在 WSL 中通常挂载到 `/mnt/c/`，Ubuntu 普通用户的主目录通常位于 `/home/` 下。若报错中同时出现 `bad interpreter` 和 `^M`，应检查脚本是否使用了 Windows 的 CRLF 换行符。
+
+安装完成后，按安装器的提示加载环境变量，运行 `hermes setup` 配置模型，再用后两条命令查看当前版本支持的 Hermes 命令和网关子命令。
 
 ```bash
 hermes setup
@@ -91,9 +96,9 @@ hermes --help
 hermes gateway --help
 ```
 
-我在配置向导中选择了 OpenRouter。使用其他供应商时，需要在向导中选择相应的模型，并配置该供应商的密钥。
+我在配置向导中选择了 OpenRouter。使用其他供应商时，选择对应的模型并配置密钥即可。
 
-我曾将单个任务的最大轮次设为 100 轮，将单条命令的超时时间设为 600 秒。这两个参数限制的对象不同。如果 Agent 在重复尝试同一个动作，应先从日志中确认重试原因。如果某条命令本身需要更长的执行时间，则可以考虑延长命令超时时间。
+这里有两个容易混淆的参数。我曾将单个任务的上限设为 100 轮，将单条命令的超时时间设为 600 秒。即使任务只执行了一轮，其中某条命令也可能因为耗时超过 600 秒而超时。反过来，如果 Agent 在反复执行同一个动作，应先从日志中查明重试原因，再判断是否需要调整这两个参数。
 
 <span id="23-先在前台跑通"></span>
 
@@ -103,21 +108,21 @@ hermes gateway --help
 
 ### 2.3 在前台分别验证模型调用与网关收发
 
-在 Ubuntu 终端运行 `hermes`，发送一个普通问题，确认 Agent 能够调用模型并返回答案。随后按第 3 节配置微信，并在前台运行 `hermes gateway`。这样，从手机发送消息时，就可以在终端中观察网关的接收、处理和回复过程。测试结束后按 Ctrl+C 停止前台进程，再按第 4 节安装后台服务。相关命令见[官方 Gateway 命令表](https://hermesagent.com/docs/user-guide/messaging#gateway-commands)。
+在 Ubuntu 终端运行 `hermes`，直接粘贴第 1 节选好的正文，请它列出小标题。将回答与原文逐项对照。若终端中已经无法正常作答，先检查模型配置和网络连接。
 
-如果安装脚本无法启动，常见原因是路径或换行格式有误。Windows 的 `C:\` 在 WSL 中通常挂载到 `/mnt/c/`，Ubuntu 普通用户的主目录通常位于 `/home/` 下。如果报错中同时出现 `bad interpreter` 和 `^M`，应检查脚本是否使用了 Windows 的 CRLF 换行符。
+模型调用正常后，再配置微信网关。首次测试建议用[前台运行方式](https://hermesagent.com/docs/user-guide/messaging#gateway-commands)，这样从手机发出消息时，就能同时观察网关日志。完成下一节的扫码和权限配置后，再执行 `hermes gateway`。
 
 <span id="3-微信网关配置"></span>
 
 ## 3. 配置个人微信网关与发送者权限
 
-Hermes 分别通过 Weixin 和 WeCom 接入个人微信与企业微信。本文使用个人微信。根据[官方 Weixin 指南](https://hermesagent.com/docs/user-guide/messaging/weixin)，新版 Hermes 会自动安装 `weixin` 插件。执行以下命令后，在向导中选择 Weixin，并用手机扫码确认登录。
+这里接入的是个人微信，在向导中应选择 Weixin，企业微信对应的选项是 WeCom。根据[官方 Weixin 指南](https://hermesagent.com/docs/user-guide/messaging/weixin)，新版 Hermes 会自动安装 `weixin` 插件。执行下面的命令后，选择 Weixin，用手机扫码确认登录。
 
 ```bash
 hermes gateway setup
 ```
 
-登录成功后，向导会保存 iLink 机器人的凭证。下面的 `.env` 配置只允许指定用户通过私聊发起任务，同时关闭群聊入口。使用时需要将两处中文占位符替换为实际 ID。
+向导会保存 iLink 机器人的凭证。接下来要决定谁可以通过这个机器人发起任务。下面的 `.env` 示例只允许指定用户私聊机器人，并关闭群聊入口。使用时需要将两处中文占位符换成实际 ID。
 
 ```text
 WEIXIN_ACCOUNT_ID=向导返回的机器人账号ID
@@ -126,17 +131,15 @@ WEIXIN_ALLOWED_USERS=已核实的发送者ID
 WEIXIN_GROUP_POLICY=disabled
 ```
 
-这两处 ID 分别对应消息的接收方和发送方。`WEIXIN_ACCOUNT_ID` 指定接收消息的机器人账号，`WEIXIN_ALLOWED_USERS` 列出有权发起任务的用户。如果旧配置使用了 `WEIXIN_ACCOUNT`，迁移时请对照当前版本的向导核实变量名。已运行的网关需要重启才能读取新配置。
+配置中，`WEIXIN_ACCOUNT_ID` 是接收消息的机器人账号，`WEIXIN_ALLOWED_USERS` 列出允许发送指令的用户。两者分别对应同一条消息的接收方和发送方。若从旧配置迁移，注意按当前向导核对旧变量 `WEIXIN_ACCOUNT` 的名称。
 
-如果需要接入群聊，应先确认网关日志中出现了 iLink 转发的群消息事件。只有网关收到事件后，本地群聊策略才会决定是否处理这条消息。
+保存配置后，在 Ubuntu 终端运行 `hermes gateway`。如果网关已经以服务方式运行，重启原有服务让它读取新配置即可，避免同一账号同时连接两个网关实例。
 
-首次接入时，建议分别验证正常请求和越权请求的处理结果。
+**验证消息收发时，保持测试内容不变，只更换发送渠道。** 用名单内的微信账号发送刚才在 Ubuntu 终端中测试过的正文和指令。对照网关日志中的发送者 ID，确认任务由预期的 Hermes 实例处理，并检查微信收到的小标题是否与原文一致。
 
-1. 用名单内的微信账号私聊机器人，发送一个普通问题，对照网关日志核实发送者 ID。
-2. 确认回复来自预期的 Hermes 实例，再发起一个只需读取信息的工具调用，验证工具权限。
-3. 用名单外的测试账号发送消息，确认网关拒绝该请求，Agent 没有开始执行任务。
+接着，用名单外的测试账号发送同样的消息。此时预期结果是网关拒绝请求、Agent 没有开始执行任务。需要开放群聊时，要先确认日志中出现了 iLink 转发的群消息事件，再调整本地群聊策略。
 
-如果扫码登录后仍然收不到回复，可以根据日志中最后一个成功的步骤缩小排查范围。网关没有收到消息时，应检查登录状态以及是否有另一个实例在使用同一账号。网关收到消息却没有创建任务时，应核对发送者权限。如果任务已经开始，但模型迟迟没有返回结果，再检查模型凭证和网络连接。
+测试通过后，按 Ctrl+C 停止前台网关，再安装后台服务。若其中一步失败，第 6 节列出了各个环节对应的检查项。
 
 <span id="4-保活机制"></span>
 
@@ -146,7 +149,15 @@ WEIXIN_GROUP_POLICY=disabled
 
 ## 4. 配置网关后台服务与故障恢复
 
-网关进程退出和 WSL 实例停止是两种不同的故障。只要 Ubuntu 仍在运行，systemd 就可以重启异常退出的网关。电脑重启后，则需要由 Windows 计划任务在用户登录时启动 WSL。如果希望合上笔记本后仍能通过微信发起任务，还需要确保宿主机保持运行，或者将服务迁移到持续在线的机器上。
+关闭终端后，网关需要继续运行。电脑重启后，WSL 和网关都需要重新启动。这两个问题分别由不同的系统负责。
+
+| 运行条件 | 由谁负责 | 对应操作 |
+|---|---|---|
+| Ubuntu 正在运行，网关进程异常退出 | Ubuntu 的 systemd | 启动或重启网关用户服务 |
+| Windows 重启后，用户重新登录 | Windows 任务计划程序 | 启动指定的 WSL 发行版并维持运行 |
+| Windows 进入休眠 | 宿主机的电源管理 | 等待电脑唤醒后再恢复服务 |
+
+对于日常使用，先完成第 4.1、4.2 节，再按第 4.5 节测试即可。第 4.3、4.4 节介绍可选的监控脚本和备用检查方案。如果希望合上笔记本后还能接收消息，需要让宿主机保持运行，或者把服务部署到持续在线的机器上。
 
 <span id="41-优先使用受支持的服务管理"></span>
 
@@ -160,9 +171,11 @@ WEIXIN_GROUP_POLICY=disabled
 ps -p 1 -o comm=
 ```
 
-如果输出不是 `systemd`，请按 [Microsoft 的 systemd 指南](https://learn.microsoft.com/en-us/windows/wsl/systemd)核对 WSL 版本，并在 `/etc/wsl.conf` 的 `[boot]` 节中设置 `systemd=true`，保留文件中的其他配置。修改后通常需要重启 WSL。在 PowerShell 中执行 `wsl --shutdown` 会停止所有正在运行的发行版，因此要提前保存工作。
+如果输出为 `systemd`，可以直接安装网关用户服务。否则，先按照 [Microsoft 的 systemd 指南](https://learn.microsoft.com/en-us/windows/wsl/systemd)核对 WSL 版本，再在 `/etc/wsl.conf` 的 `[boot]` 节中设置 `systemd=true`，保留其他配置。
 
-确认 systemd 已启用、前台网关测试通过且前台进程已经停止后，用安装 Hermes 时的 Linux 用户执行以下命令。
+修改配置后通常需要重启 WSL。PowerShell 中的 `wsl --shutdown` 会停止所有正在运行的发行版，执行前请先保存各发行版中的工作。重新进入 Ubuntu 后，再检查一次输出。
+
+确认前台进程已停止后，使用安装 Hermes 时的 Linux 用户执行以下命令。
 
 ```bash
 hermes gateway install
@@ -171,9 +184,9 @@ hermes gateway status
 journalctl --user -u hermes-gateway -n 100 --no-pager
 ```
 
-前两条命令安装并启动网关服务，后两条分别查询服务状态和最近 100 条日志。`journalctl --user` 读取的是当前用户的服务日志。如果同一台机器上有多套 Hermes 配置，请将 `hermes-gateway` 替换为对应的服务名。
+前两条命令安装并启动网关，后两条分别查看服务状态和最近 100 条日志。`journalctl --user` 查询的是当前用户的服务日志。若同一台机器上有多套 Hermes 配置，记得用对应的服务名替换 `hermes-gateway`。
 
-如果退出 Linux 登录会话后网关随之停止，请检查是否需要为该用户启用 linger，让用户服务在退出登录后继续运行。有关用户服务和系统服务的区别，见[官方网关说明](https://hermesagent.com/docs/user-guide/messaging#linux-systemd)。
+此时可以关闭运行 Hermes 的终端，从微信再次发送测试正文。若退出 Linux 登录会话后网关随之停止，而 WSL 仍在运行，应检查是否需要启用 linger，让用户服务在退出登录后继续运行。具体区别见[官方网关说明](https://hermesagent.com/docs/user-guide/messaging#linux-systemd)。如果 WSL 实例本身也停止了，则要解决下一节的问题。
 
 <span id="第一层-windows-startup-启动"></span>
 
@@ -181,9 +194,17 @@ journalctl --user -u hermes-gateway -n 100 --no-pager
 
 ### 4.2 在 Windows 用户登录时自动启动 WSL
 
-systemd 管理的服务本身无法保证 WSL 实例持续运行。按照[官方 WSL 指南](https://hermesagent.com/docs/user-guide/windows-wsl-quickstart#making-wsl-itself-start-on-windows-login)，可以在 Windows 任务计划程序中将触发条件设为当前用户登录，执行程序设为 `C:\Windows\System32\wsl.exe`，参数设为 `-d Ubuntu --exec /bin/sh -c "sleep infinity"`。这样，即使没有打开终端，Ubuntu 中仍有一个常驻进程维持 WSL 实例运行。
+systemd 可以管理 Ubuntu 中的网关进程，但仅有 systemd 服务无法让 WSL 实例持续运行。按照[官方 WSL 指南](https://hermesagent.com/docs/user-guide/windows-wsl-quickstart#making-wsl-itself-start-on-windows-login)，可以在 Windows 任务计划程序中创建一个登录任务。
 
-另一种方式是在当前用户的 Startup 目录中放置 VBS 脚本，登录后由它调用 PowerShell 脚本。两种方式选择其一即可。测试时要核对执行任务的 Windows 用户、发行版名称和包含空格的路径。若脚本在隐藏窗口中运行，还应将错误写入日志，以便排查启动失败的原因。
+| 任务设置 | 填写内容 |
+|---|---|
+| 触发条件 | 安装了该发行版的 Windows 用户登录 |
+| 程序或脚本 | `C:\Windows\System32\wsl.exe` |
+| 添加参数 | `-d Ubuntu --exec /bin/sh -c "sleep infinity"` |
+
+其中，`-d Ubuntu` 指定发行版，`sleep infinity` 在该发行版中启动一个持续等待的进程。即使没有打开终端，WSL 实例也能保持运行，网关仍由 systemd 管理。
+
+也可以在当前用户的 Startup 目录中放置 VBS 脚本，登录时由它调用 PowerShell 脚本。选择一种启动方式即可。若启动失败，优先核对执行任务的 Windows 用户、发行版名称和包含空格的路径。隐藏窗口运行的脚本还需要将错误写入日志。
 
 <span id="第二层-powershell-自循环守护脚本"></span>
 
@@ -191,9 +212,11 @@ systemd 管理的服务本身无法保证 WSL 实例持续运行。按照[官方
 
 ### 4.3 通过 PowerShell 定期检查网关状态
 
-为了从 Windows 侧发现 WSL 无响应的情况，我额外编写了一个 PowerShell 监控脚本，也就是通常所说的看门狗。脚本每 5 分钟检查一次网关，在等待下一次检查期间，每 60 秒更新一次心跳时间。
+为了从 Windows 侧发现 WSL 无响应的情况，我额外编写了一个 PowerShell 监控脚本，也就是看门狗。脚本每 5 分钟检查一次网关，在等待下一次检查期间，每 60 秒更新一次心跳。
 
-看门狗负责检查状态，网关仍由 systemd 启动。为避免多个检查进程同时发现网关退出并重复请求重启，每个进程从查询状态到发出重启请求都要持有同一把互斥锁。脚本的处理流程如下。
+这两个时间分别回答不同的问题。**心跳表明监控脚本仍在运行，检查结果才表明网关是否正常。** 如果最近一次心跳在一分钟前，而网关已经半小时没有通过检查，应查看检查命令是否超时，或者网关是否连续多次返回异常。
+
+即使检测到网关退出，脚本也只会请求 systemd 启动服务。为避免多个检查进程重复请求重启，从查询网关状态到发出启动请求都要持有同一把互斥锁。
 
 ```text
 取得只允许一个看门狗运行的锁
@@ -205,14 +228,14 @@ systemd 管理的服务本身无法保证 WSL 实例持续运行。按照[官方
 周期性更新看门狗心跳；退出时释放锁
 ```
 
-看门狗的心跳反映脚本是否仍在运行，网关检查结果则反映服务是否正常。假如一分钟前还有心跳，网关最近一次通过检查却已是半小时前，就需要排查检查命令是否超时，或者网关是否连续多次未通过检查。因此，日志应分别记录最近一次心跳时间、检查成功时间、重启时间及原因。
+日志中应分开记录最近一次心跳、最近一次检查成功的时间，以及每次重启的时间和原因。自行实现时，以下几种情况尤其容易导致重复启动。
 
-自行编写监控脚本时，以下几处容易引起误判或重复重启。
-
-- **进程识别** `pgrep -f` 可能匹配到外层 shell，进程号也可能被复用。应优先查询服务管理器记录的状态。处于 [D 状态](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html)的进程仍然存在，此时直接启动新实例可能造成冲突。
-- **锁的作用范围** 使用 [flock](https://man7.org/linux/man-pages/man2/flock.2.html) 时，所有检查进程必须锁定同一个文件对象。如果运行期间替换了锁文件，后续进程可能锁定新文件，原有的互斥机制就会失效。
-- **退出码的含义** 调度器通常将非零退出码视为执行失败。脚本成功恢复服务后应返回成功状态，将重启原因和经过写入日志，以免调度器再次触发重试。
-- **可执行文件的路径** 如果找不到指定的程序，脚本应报告缺失的路径。直接调用 `PATH` 中的 `hermes` 可能会启动另一套环境中的实例。
+| 容易误判的情况 | 处理方式 |
+|---|---|
+| `pgrep -f` 匹配到了外层 shell，或进程号已被复用 | 优先查询服务管理器。处于 [D 状态](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html)的进程仍然存在，此时直接启动新实例可能造成冲突 |
+| 运行期间替换了锁文件 | 使用 [flock](https://man7.org/linux/man-pages/man2/flock.2.html) 时，所有检查进程必须锁定同一个文件对象，避免新旧锁分别生效 |
+| 已成功恢复服务，脚本却返回非零退出码 | 将恢复经过写入日志，成功后返回成功状态，避免调度器误判失败而重试 |
+| 指定路径下的程序不存在 | 报告缺失的路径。直接调用 `PATH` 中的 `hermes` 可能启动另一套环境中的实例 |
 
 <span id="第三层-windows-计划任务兜底"></span>
 
@@ -222,17 +245,13 @@ systemd 管理的服务本身无法保证 WSL 实例持续运行。按照[官方
 
 ### 4.4 为监控脚本配置备用检查任务
 
-Windows 任务计划程序支持在用户登录、系统启动或指定时间触发任务。使用 PowerShell 配置时，先通过 `New-ScheduledTaskTrigger` 创建触发器，再将它传给 `Register-ScheduledTask` 注册任务。`-AtLogOn` 和 `-AtStartup` 分别对应用户登录和系统启动，具体参数见 [Microsoft 文档](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtasktrigger?view=windowsserver2025-ps)。
+第 4.2 节的计划任务在用户登录时启动 WSL。但仅在登录时执行一次任务，无法发现监控脚本运行一段时间后意外退出的情况。因此，可以另设一个定时任务，检查主看门狗最近一次更新心跳的时间。
 
-除了登录时启动 WSL，还可以配置定时任务，在主看门狗不再更新心跳时接管检查。两套检查流程并存时，需要确认以下几点。
+我的脚本将心跳过期时间设为 7 分钟。平时每 60 秒更新一次心跳，偶尔一次调度延迟不会触发备用检查。选择阈值时还要考虑检查命令的最长耗时，因为执行命令期间可能暂停更新心跳。
 
-1. 执行计划任务的 Windows 用户能够访问目标 WSL 发行版和所需环境。
-2. 主看门狗和备用检查进程针对同一个网关实例使用同一把锁。
-3. 检查进程在获得锁后重新判断网关状态，直到发出启动请求才释放锁。
-4. WSL 无响应时，检查命令能够超时退出，后续重试有时间间隔和频率限制。
-5. 人工停止服务进行维护时，主、备检查进程都能识别维护状态，避免自动重启服务。
+**心跳过期只触发一次新的检查。** 备用进程先获取与主看门狗相同的锁，再重新查询网关状态。确认网关已退出且不在人工维护期间，才请求 systemd 启动网关。如果 WSL 无响应，则让检查命令超时退出，延长后续检查的间隔，并限制重试频率。
 
-我的脚本将心跳过期时间设为 7 分钟。正常等待时，脚本每分钟都会更新一次心跳。将阈值设得比心跳间隔长，可以容纳偶发的调度延迟。由于检查命令执行期间也可能暂停心跳更新，选择阈值时还需考虑单次检查的最长耗时。
+配置任务时，执行任务的 Windows 用户需要有权访问目标发行版。使用 PowerShell 时，通过 `New-ScheduledTaskTrigger` 创建触发器，再传给 `Register-ScheduledTask` 注册任务。`-AtLogOn` 和 `-AtStartup` 分别对应用户登录和系统启动，定时执行则需要单独设置时间触发器，具体参数见 [Microsoft 文档](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtasktrigger?view=windowsserver2025-ps)。
 
 <span id="全链路故障恢复"></span>
 
@@ -242,7 +261,7 @@ Windows 任务计划程序支持在用户登录、系统启动或指定时间触
 
 ### 4.5 模拟故障并测量服务恢复时间
 
-故障恢复时间可以分为两段，分别是从故障发生到监控程序发现异常的时间，以及从发现异常到微信再次收到正常回复的时间。分别记录这两段时间，就能判断延迟主要来自检查周期，还是来自服务本身的恢复过程。
+网关进程重新启动后，微信连接和登录状态还需要时间恢复。因此，测量恢复耗时应以**微信重新收到正确回复**为终点。请在测试环境中操作，等正在写入文件的任务结束后再模拟故障。
 
 | 故障或操作 | 要观察的结果 |
 | --- | --- |
@@ -255,7 +274,9 @@ Windows 任务计划程序支持在用户登录、系统启动或指定时间触
 | 依赖路径失效 | 日志能否指出缺失的文件和路径 |
 | 人工停止服务进行维护 | 服务能否在维护期间保持停止状态 |
 
-测试前要等正在写入文件的任务结束，以免中途打断。每次测试应保留日志，记录故障发生、发现异常、服务重启和第一条消息成功往返的时间。最后两个时间点之间的间隔，可以用来衡量网关进程启动后还需要多久才能真正恢复对话。
+每次测试保留日志，记录故障发生、监控发现异常、网关重启和第一条微信回复到达的时间。
+
+例如，假设网关在 10:00 退出，监控在 10:04 发现异常，10:04:10 网关重启，10:04:30 微信收到回复。总耗时为 4 分 30 秒，其中发现故障用了 4 分钟，服务恢复只用了 30 秒。此时如果希望缩短恢复时间，优先调整检查周期比优化网关的启动速度更有效。
 
 <span id="5-camoufox-反爬浏览器"></span>
 
@@ -263,15 +284,15 @@ Windows 任务计划程序支持在用户登录、系统启动或指定时间触
 
 ## 5. 为 Hermes 配置 Camoufox 浏览器与 Camofox 控制服务
 
-Camoufox 是基于 Firefox 的浏览器，[camofox-browser](https://github.com/jo-inc/camofox-browser) 则将打开网页、读取内容等浏览器操作封装成 HTTP 接口。Hermes 通过这些接口调用浏览器，因此除了安装 Camoufox，还需要启动 Camofox 控制服务。
+第 1 节的第二次测试只提供文章链接，因此模型需要先取得网页正文。这里使用的 Camoufox 是基于 Firefox 的浏览器，[camofox-browser](https://github.com/jo-inc/camofox-browser) 则是控制浏览器的服务。Hermes 通过插件向控制服务发送 HTTP 请求，由它驱动浏览器打开页面并返回内容。
 
-遇到需要登录、验证码或访问受限的网页，按网站要求完成验证。
+为了单独验证浏览器能否读取正文，第一次测试建议选择无需登录的公开网页。需要登录或验证码的网站，按网站要求完成验证后再测试。
 
 <span id="安装过程"></span>
 
 ### 5.1 安装浏览器控制服务及其依赖
 
-按照 [camofox-browser 的安装说明](https://github.com/jo-inc/camofox-browser#quick-start)克隆仓库并安装依赖。建议一并记录验证通过的代码提交版本、Node.js 版本和 Playwright 版本，便于后续排查兼容性问题。
+按照 [camofox-browser 的安装说明](https://github.com/jo-inc/camofox-browser#quick-start)克隆仓库并安装依赖。建议记录验证通过的代码提交版本、Node.js 和 Playwright 版本，便于后续排查兼容性问题。
 
 <span id="启动服务"></span>
 
@@ -284,27 +305,27 @@ Camoufox 是基于 Firefox 的浏览器，[camofox-browser](https://github.com/j
 CAMOFOX_BIND_HOST=127.0.0.1 CAMOFOX_PORT=9377 npm start
 ```
 
-这条命令只在当前终端的前台运行控制服务。如果希望重启后自动恢复网页阅读功能，还需要为控制服务单独配置开机启动。测试时保持当前终端运行，在同一 Ubuntu 环境中打开另一个终端，请求健康检查接口。
+这条命令在前台运行控制服务。保持当前终端打开，在 Hermes 所在的 Ubuntu 环境中另开一个终端，向同一地址发送健康检查请求。
 
 ```bash
 curl --fail --max-time 5 http://127.0.0.1:9377/health
 ```
 
-`/health` 请求成功，说明控制服务能够响应 HTTP 请求。要验证浏览器本身能否工作，还需要通过 Hermes 打开网页并读取标题。如果两者分别部署在 Windows、WSL 或容器中，要从 Hermes 所在的环境确认服务地址是否可达，并避免将未经身份验证的浏览器控制接口暴露到公网。
+如果 `/health` 在 5 秒内成功返回，就确认了 Hermes 所在的环境可以访问控制服务。至于浏览器能否打开页面、读到正文，还要等接入插件后用实际链接验证。
+
+如果 Hermes 和控制服务分别运行在 Windows、WSL 或容器中，它们看到的 `127.0.0.1` 可能指向不同的环境。请从 Hermes 所在环境核对服务地址，并避免将未经身份验证的浏览器控制接口暴露到公网。
 
 <span id="集成到-hermes"></span>
 
 ### 5.3 安装 Camofox 插件并配置服务地址
 
-按照[新版 Hermes 浏览器文档](https://hermesagent.com/docs/user-guide/features/browser#camofox)，首次接入时，先运行 `hermes plugins install camofox` 安装插件，再将以下配置写入 Hermes 的 `.env` 文件。
+根据[新版 Hermes 浏览器文档](https://hermesagent.com/docs/user-guide/features/browser#camofox)，首次接入时，先运行 `hermes plugins install camofox`，再将控制服务的地址写入 Hermes 的 `.env` 文件。这里的地址和端口应与上一节健康检查通过的地址和端口一致。
 
 ```
 CAMOFOX_URL=http://127.0.0.1:9377
 ```
 
-旧版 Hermes 通过 `hermes tools` 中的 Browser Automation 选项，将 `browser.cloud_provider` 设置为 `camofox`。升级时，如果已有 `CAMOFOX_URL` 或上述配置，Hermes 会自动迁移到插件。若原来已禁用浏览器工具，迁移后仍需检查 Camofox 插件是否启用。
-
-如果任务之间需要沿用登录状态，应确认控制服务是否保留了同一个浏览器用户配置（profile）。使用旧版 Hermes 时，还要检查 `browser.camofox.managed_persistence`。测试时建议单独使用一个账号，将自动化任务的登录凭证与日常浏览器的 cookie 隔离。
+如果你从旧版 Hermes 升级，可能已通过 `hermes tools` 中的 Browser Automation 选项，将 `browser.cloud_provider` 设为 `camofox`。已有该配置或 `CAMOFOX_URL` 时，Hermes 会自动迁移到插件。若原来已禁用浏览器工具，迁移后仍需检查 Camofox 插件是否启用。
 
 <span id="效果对比"></span>
 
@@ -314,15 +335,13 @@ CAMOFOX_URL=http://127.0.0.1:9377
 
 ### 5.4 验证网页操作和重启后的会话状态
 
-可以选择一个标题和页面内容已知的测试网页，让 Hermes 完成一次读取任务，并按以下顺序验证结果。
+**先验证网页读取，再验证登录状态。** 通过微信发送第 1 节选好的文章链接，请 Hermes 使用浏览器按顺序列出文中的小标题。检查调用日志，确认它使用了 Camofox，并将返回的小标题与直接发送正文时的结果对照。若任务还涉及点击操作，需核对点击后的页面状态。
 
-1. 从 Hermes 所在环境访问健康检查接口，确认控制服务可达。
-2. 检查工具调用日志，确认 Hermes 选择了预期的浏览器后端。
-3. 将读取到的标题和正文与页面内容对照。如果任务包含点击操作，还要核实点击后的页面状态。
-4. 结束任务后，确认浏览器会话按配置关闭或保留。
-5. 重启服务并重复测试，核实浏览器是否加载了预期的 profile，登录状态是否得到保留。
+对于需要登录的网站，使用独立的测试账号，避免自动化任务接触日常浏览器的 cookie。结束任务后，检查会话是否按配置关闭或保留。然后重启控制服务，再次打开同一页面。如果希望登录状态跨任务保留，应确认服务端加载了同一份浏览器用户配置（profile）。旧版 Hermes 还需要检查 `browser.camofox.managed_persistence`。
 
-如果要比较默认浏览器与 Camoufox 的表现，应使用相同的网站、账号、网络和操作步骤，并记录测试时间和日志。我使用的 `camofoxctl.sh` 是自行编写的管理脚本。复现上述测试时，可以直接查询服务状态和健康接口，无需依赖这个脚本。
+第 4 节的 systemd 服务只负责启动 Hermes 网关，第 5.2 节的 `npm start` 则只在前台运行浏览器控制服务。若希望登录 Windows 后自动恢复网页阅读功能，还需为控制服务单独配置自动启动。
+
+我使用的 `camofoxctl.sh` 是自己编写的管理脚本。复现时可以直接查询服务状态和健康接口。如果要比较默认浏览器与 Camoufox 的表现，请保持网站、账号、网络和操作步骤一致，并记录测试时间和日志。
 
 <a id="6-灵魂画手-架构总览"></a>
 
@@ -332,17 +351,30 @@ CAMOFOX_URL=http://127.0.0.1:9377
 
 ## 6. 根据微信消息的处理流程定位故障
 
-以开头列出网页小标题的请求为例，可以先发送一条普通聊天消息，再发送带有文章链接的阅读请求。如下图所示，两类任务共用网关和模型，只有网页阅读任务需要额外调用浏览器。
+排查时，先在微信里发送第 1 节的两条测试消息。下图中，普通对话和网页任务共用同一条消息收发路径，网页任务多了一次对浏览器的调用。
 
 ![微信消息经网关到达 Agent。普通聊天由模型生成回复，读网页时还要调用 Camofox 取回内容，最后由网关发回微信。](/images/llm-series/hermes-message-path.svg)
 
-如果普通聊天正常，而网页任务失败，可以沿图中的浏览器分支，依次核对工具调用记录和返回内容。浏览器返回登录页时，Agent 无法从中提取文章标题。如果浏览器已经返回了完整正文，则继续检查模型是否生成了答复、网关是否成功发送。按同一条消息的时间顺序核对日志，通常能定位到第一个未完成的环节。
+**两条消息都没有回复时**，优先检查它们共用的环节。按发送时间找到对应的网关日志，从最后一个成功步骤继续排查。
+
+| 日志中的最后一步 | 接下来检查什么 |
+|---|---|
+| 没有入站消息 | 微信是否仍处于登录状态，网关连接是否正常，同一账号是否有另一个实例在接收消息 |
+| 网关收到消息，但没有创建任务 | 发送者 ID 是否在允许名单中，私聊或群聊策略是否允许处理该消息 |
+| 任务已经开始，但模型没有返回结果 | 模型凭证和网络连接是否正常 |
+| 模型已经生成答复，但手机没有收到 | 网关是否发出了回复，发送时是否有错误记录 |
+
+**直接发送正文能得到正确回复，发送链接却失败时**，重点检查浏览器分支。先看 Agent 有没有调用预期的工具，再核对浏览器实际返回的内容。例如，HTTP 请求可能已经成功，浏览器返回的却是登录页。此时应先检查网站的登录状态。
 
 <span id="7-总结"></span>
 
 ## 7. 部署完成后的验证
 
-最后一次验证应在电脑重启并重新登录 Windows 后进行。此时不要手动打开 Ubuntu 终端或启动网关，直接从微信发出普通聊天和网页阅读两条请求。如果只能收到普通聊天的回复，说明网关已经恢复，但还需要检查第 5 节的浏览器控制服务是否随系统启动。两条请求都能得到正确回复，才说明这套部署可以在无人手动启动服务的情况下恢复使用。
+最后，重启电脑并重新登录 Windows，保持 Ubuntu 终端关闭，从微信再次分别发送同一篇短文的正文和链接。
+
+- 两条消息都没有回复，先确认 Windows 计划任务是否启动了目标发行版，以及 systemd 是否启动了网关。
+- 只有正文测试成功，优先确认 Camofox 控制服务是否自动启动，再检查浏览器会话。
+- 两次都能返回与原文相符的小标题，并且日志显示第二次确实调用了浏览器，说明登录启动、微信收发和网页阅读都已恢复。
 
 如果接下来想调整 Agent 选择工具和结束任务的条件，可以参考[应用开发篇的 Agent 部分](/posts/2024-04-24-lang-chain-series/#4-agent)。
 
