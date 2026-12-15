@@ -7,7 +7,7 @@ interface Props {
 const { badge, url, label } = Astro.props;
 ---
 <a href={url} aria-label={label}
-   class="group flex items-center justify-between w-full h-9 rounded-[var(--radius-btn)]
+   class="button-row group flex items-center justify-between w-full h-9 rounded-[var(--radius-btn)]
           px-2.5 text-neutral-700 dark:text-neutral-300
           hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]
           hover:text-[var(--primary)] dark:hover:text-[var(--primary)]

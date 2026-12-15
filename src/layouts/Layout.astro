@@ -371,6 +371,7 @@ const canonicalUrl = Astro.site
 
 
 	<script>
+	import "../scripts/control-press";
 	import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
 	import {pathsEqual, url} from "../utils/url-utils";
 	import {
@@ -488,7 +489,7 @@ const canonicalUrl = Astro.site
 
 	function closeFloatPanel(panelId: string) {
 		const panel = document.getElementById(panelId);
-		if (!panel) return;
+		if (!panel || panel.classList.contains("float-panel-closed")) return;
 		const active = document.activeElement;
 		if (active && panel.contains(active)) {
 			const trigger = document.getElementById(floatPanelTriggers[panelId] || "");
@@ -499,6 +500,7 @@ const canonicalUrl = Astro.site
 			}
 		}
 		panel.classList.add("float-panel-closed");
+		document.getElementById(floatPanelTriggers[panelId])?.setAttribute("aria-expanded", "false");
 		if (panelId === "light-dark-panel") {
 			// 同步 Svelte 组件的 aria-expanded 状态（面板 class 由原生 JS 直接管理）
 			panel.dispatchEvent(new CustomEvent("light-dark-panel-closed"));

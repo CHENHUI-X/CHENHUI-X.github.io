@@ -21,7 +21,7 @@ const links = navBarConfig.links.map((item): NavBarLink => {
     <div class:list={[
         className,
         "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between gap-2 px-3 lg:px-4"]}>
-        <a href={url('/')} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-2.5 lg:px-3 font-bold active:scale-95 whitespace-nowrap min-w-0">
+        <a href={url('/')} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-2.5 lg:px-3 font-bold whitespace-nowrap min-w-0">
             <div class="flex flex-row min-w-0 text-[var(--primary)] items-center text-md tracking-tight whitespace-nowrap font-editorial">
                 <Icon name="material-symbols:planet-outline" class="text-[1.65rem] mb-0.5 mr-2 shrink-0" />
                 <span class="truncate">{siteConfig.title}</span>
@@ -32,7 +32,7 @@ const links = navBarConfig.links.map((item): NavBarLink => {
                 const linkHref = l.external ? l.url : url(l.url);
                 return <a aria-label={l.name} href={linkHref} target={l.target}
                           data-nav-link={l.external ? undefined : linkHref}
-                          class="nav-item-link btn-plain scale-animation rounded-lg h-10 font-bold px-2.5 xl:px-3 text-[0.875rem] active:scale-95 relative whitespace-nowrap shrink-0"
+                          class="nav-item-link btn-plain scale-animation rounded-lg h-10 font-bold px-2.5 xl:px-3 text-[0.875rem] relative whitespace-nowrap shrink-0"
                 >
                     <div class="flex items-center whitespace-nowrap">
                         {l.name}
@@ -45,12 +45,12 @@ const links = navBarConfig.links.map((item): NavBarLink => {
         <div class="flex items-center gap-0.5 shrink-0">
             <Search client:idle></Search>
             {!siteConfig.themeColor.fixed && (
-                    <button aria-label="Display Settings" class="btn-plain scale-animation rounded-[var(--radius-btn)] h-10 w-10 active:scale-90" id="display-settings-switch">
+                    <button aria-label="Display Settings" class="btn-plain scale-animation rounded-[var(--radius-btn)] h-10 w-10" id="display-settings-switch" aria-controls="display-setting" aria-expanded="false">
                         <Icon name="material-symbols:palette-outline" class="text-[1.25rem]"></Icon>
                     </button>
             )}
             <LightDarkSwitch client:idle></LightDarkSwitch>
-            <button aria-label="Menu" name="Nav Menu" class="btn-plain scale-animation rounded-[var(--radius-btn)] w-10 h-10 active:scale-90 lg:!hidden" id="nav-menu-switch">
+            <button aria-label="Menu" name="Nav Menu" class="btn-plain scale-animation rounded-[var(--radius-btn)] w-10 h-10 lg:!hidden" id="nav-menu-switch" aria-controls="nav-menu-panel" aria-expanded="false">
                 <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
             </button>
         </div>
@@ -64,11 +64,13 @@ const links = navBarConfig.links.map((item): NavBarLink => {
         const button = event.target.closest?.("button");
         if (!button) return;
         if (button.id === "nav-menu-switch") {
-            document.getElementById("nav-menu-panel").classList.toggle("float-panel-closed");
+            const closed = document.getElementById("nav-menu-panel").classList.toggle("float-panel-closed");
+            button.setAttribute("aria-expanded", String(!closed));
         } else if (button.id === "display-settings-switch") {
             const panel = document.getElementById("display-setting");
             if (panel) {
-                panel.classList.toggle("float-panel-closed");
+                const closed = panel.classList.toggle("float-panel-closed");
+                button.setAttribute("aria-expanded", String(!closed));
             } else {
                 document.getElementById("settings-island").addEventListener("astro:hydrate", () => button.click(), { once: true, capture: true });
             }

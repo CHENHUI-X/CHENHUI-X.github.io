@@ -55,7 +55,7 @@ const getPageUrl = (p: number) => {
     <a href={page.url.prev} aria-label="Previous Page"
        aria-disabled={page.url.prev ? undefined : "true"}
        tabindex={page.url.prev ? undefined : -1}
-       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5 active:scale-95",
+       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5",
            {"disabled": page.url.prev == undefined}
        ]}
     >
@@ -72,14 +72,14 @@ const getPageUrl = (p: number) => {
                     {p}
                 </div>
             return <a href={url(getPageUrl(p))} aria-label={`Page ${p}`}
-                class="pagination-page flex items-center justify-center min-w-9 h-9 px-1 shrink-0 rounded-[0.5rem] overflow-hidden hover:bg-[var(--btn-plain-bg-hover)] active:scale-[0.9] hover:text-[var(--primary)] transition-[color,background-color,transform] duration-180"
+                class="pagination-page flex items-center justify-center min-w-9 h-9 px-1 shrink-0 rounded-[0.5rem] overflow-hidden hover:bg-[var(--btn-plain-bg-hover)] hover:text-[var(--primary)] transition-[color,background-color,transform] duration-180"
             >{p}</a>
         })}
     </div>
     <a href={page.url.next} aria-label="Next Page"
        aria-disabled={page.url.next ? undefined : "true"}
        tabindex={page.url.next ? undefined : -1}
-       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5 active:scale-95",
+       class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5",
            {"disabled": page.url.next == undefined}
        ]}
     >

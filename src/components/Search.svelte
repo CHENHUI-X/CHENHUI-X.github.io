@@ -70,6 +70,9 @@ const togglePanel = () => {
 	const panel = document.getElementById("search-panel");
 	const opening = !!panel?.classList.contains("float-panel-closed");
 	panel?.classList.toggle("float-panel-closed");
+	document
+		.getElementById("search-switch")
+		?.setAttribute("aria-expanded", String(opening));
 	if (opening) {
 		requestAnimationFrame(() => mobileInputEl?.focus());
 	}
@@ -77,6 +80,9 @@ const togglePanel = () => {
 
 const closePanel = () => {
 	document.getElementById("search-panel")?.classList.add("float-panel-closed");
+	document
+		.getElementById("search-switch")
+		?.setAttribute("aria-expanded", "false");
 };
 
 const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
@@ -86,7 +92,7 @@ const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
 	if (show) {
 		panel.classList.remove("float-panel-closed");
 	} else {
-		panel.classList.add("float-panel-closed");
+		closePanel();
 	}
 };
 
@@ -208,7 +214,7 @@ onMount(() => {
 		if (e.key === "Escape") {
 			const panel = document.getElementById("search-panel");
 			if (panel && !panel.classList.contains("float-panel-closed")) {
-				panel.classList.add("float-panel-closed");
+				closePanel();
 				desktopInputEl?.blur();
 				mobileInputEl?.blur();
 				// 移动端把焦点还给触发按钮，键盘操作可预测
@@ -251,8 +257,8 @@ onMount(() => {
 </div>
 
 <!-- toggle btn for phone/tablet view -->
-<button on:pointerenter={() => void ensurePagefindLoaded()} on:click={() => { void ensurePagefindLoaded(); togglePanel(); }} aria-label="Search Panel" id="search-switch"
-        class="btn-plain scale-animation lg:!hidden rounded-[var(--radius-btn)] w-10 h-10 active:scale-90">
+<button on:pointerenter={() => void ensurePagefindLoaded()} on:click={() => { void ensurePagefindLoaded(); togglePanel(); }} aria-label="Search Panel" id="search-switch" aria-controls="search-panel" aria-expanded="false"
+        class="btn-plain scale-animation lg:!hidden rounded-[var(--radius-btn)] w-10 h-10">
     <svg viewBox="0 0 24 24" class="w-[1.25rem] h-[1.25rem] block" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
 </button>
 
@@ -276,7 +282,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
     {#each result as item}
         <a href={item.url}
            on:click={closePanel}
-           class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
+           class="button-row first-of-type:mt-2 lg:first-of-type:mt-0 group block
        rounded-xl text-lg px-3 py-2 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
             <div class="transition text-90 inline-flex font-bold group-hover:text-[var(--primary)]">
                 {item.meta.title}<svg viewBox="0 0 320 512" class="transition w-[0.75rem] h-[0.75rem] translate-x-1 my-auto text-[var(--primary)] shrink-0" aria-hidden="true"><path fill="currentColor" d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256L73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg>

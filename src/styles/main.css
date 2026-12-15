@@ -1,4 +1,5 @@
 html {
+    --control-return: 380ms cubic-bezier(.23, .86, .32, 1.16);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
@@ -23,7 +24,7 @@ html {
 
     /* 可交互列表卡片专属悬浮反馈：1px 微抬 + 细高光边框，克制到只保留层次 */
     .card-hover {
-        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        transition: transform var(--control-return),
                     box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
                     border-color 180ms ease;
     }
@@ -106,27 +107,31 @@ html {
     }
     .float-panel {
         @apply top-[5.25rem] rounded-[var(--radius-large)] overflow-hidden bg-[var(--float-panel-bg)] origin-top-right transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xl dark:shadow-2xl border border-[var(--border-subtle)];
-        /* visibility 延迟到 200ms 过渡结束再切换：关闭的浮层退出焦点顺序与读屏树，零 JS 等效 inert */
+        /* 关闭时先淡出，再从焦点顺序移除。 */
         visibility: visible;
         transition-property: opacity, transform, visibility;
-        transition-duration: 200ms, 200ms, 0s;
+        transition-duration: 200ms, 360ms, 0s;
+        transition-timing-function: ease, cubic-bezier(.24,.72,.23,1), linear;
         transition-delay: 0s, 0s, 0s;
     }
     .float-panel-closed {
         @apply -translate-y-1.5 scale-[0.97] opacity-0 pointer-events-none;
         visibility: hidden;
+        transition-duration: 180ms, 200ms, 0s;
         transition-delay: 0s, 0s, 200ms;
     }
     /* 主题浮层外层不带 .float-panel，单独补齐 visibility 过渡；子面板显式 visible 会覆盖父级 hidden，需一并隐藏 */
     #light-dark-panel,
     #light-dark-panel .float-panel {
         transition-property: opacity, transform, visibility;
-        transition-duration: 200ms, 200ms, 0s;
+        transition-duration: 200ms, 360ms, 0s;
+        transition-timing-function: ease, cubic-bezier(.24,.72,.23,1), linear;
         transition-delay: 0s, 0s, 0s;
     }
     #light-dark-panel.float-panel-closed,
     #light-dark-panel.float-panel-closed .float-panel {
         visibility: hidden;
+        transition-duration: 180ms, 200ms, 0s;
         transition-delay: 0s, 0s, 200ms;
     }
     .search-panel mark {
@@ -134,9 +139,9 @@ html {
     }
 
     .btn-primary {
-        @apply inline-flex items-center justify-center rounded-[var(--radius-btn)] bg-[var(--primary)] text-[var(--on-primary)] font-semibold active:scale-[0.97] select-none;
+        @apply inline-flex items-center justify-center rounded-[var(--radius-btn)] bg-[var(--primary)] text-[var(--on-primary)] font-semibold select-none;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px color-mix(in oklab, var(--primary) 45%, transparent);
-        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, box-shadow 200ms ease;
+        transition: transform var(--control-return), filter 180ms ease, box-shadow 200ms ease;
     }
     .btn-primary:hover {
         filter: brightness(1.06);
@@ -148,9 +153,8 @@ html {
     }
 
     .btn-tonal {
-        @apply inline-flex items-center justify-center rounded-[var(--radius-btn)] bg-[var(--btn-regular-bg)] text-[var(--btn-content)] dark:text-white/80 active:scale-[0.96] select-none;
+        @apply inline-flex items-center justify-center rounded-[var(--radius-btn)] bg-[var(--btn-regular-bg)] text-[var(--btn-content)] dark:text-white/80 select-none;
         border: 1px solid var(--border-subtle);
-        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 200ms ease;
     }
     .btn-tonal:hover {
         background-color: var(--btn-regular-bg-hover);
@@ -160,7 +164,6 @@ html {
     .btn-card {
         @apply flex items-center justify-center bg-[var(--card-bg)] hover:bg-[var(--btn-card-bg-hover)]
         active:bg-[var(--btn-card-bg-active)];
-        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 200ms ease;
     }
     .btn-card.disabled {
         @apply pointer-events-none text-black/15 dark:text-white/15
@@ -168,7 +171,6 @@ html {
     .btn-plain {
         @apply relative flex items-center justify-center bg-none
         text-black/75 hover:text-[var(--primary)] dark:text-white/75 dark:hover:text-[var(--primary)];
-        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 200ms ease;
         &:not(.scale-animation) {
             @apply hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]
         }
@@ -182,7 +184,6 @@ html {
     .btn-regular {
         @apply flex items-center justify-center bg-[var(--btn-regular-bg)] hover:bg-[var(--btn-regular-bg-hover)] active:bg-[var(--btn-regular-bg-active)]
         text-[var(--btn-content)] dark:text-white/75;
-        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 200ms ease;
     }
 
     .link-underline {
@@ -281,41 +282,55 @@ html {
   }
 }
 
-/* ========== 顶部工具按钮精细按压反馈 ========== */
-#scheme-switch,
-#display-settings-switch {
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease !important;
+/* 短按钮压得深些，长条目只轻微下沉，避免字距明显收缩。 */
+:is(.btn-plain, .btn-tonal, .btn-regular, .btn-card, .tag-pill, .preset-btn,
+    .button-row, .topic-row, .post-cover-link, a.pagination-page, #mobile-toc-close) {
+  transition: transform var(--control-return), background-color 180ms ease,
+              border-color 180ms ease, color 180ms ease, box-shadow 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.btn-plain, .button-row, .path-step, .post-cover-link, .topic-row) { --press-scale: .985 }
+:is(#search-switch, #scheme-switch, #display-settings-switch, #nav-menu-switch,
+    #mobile-toc-btn, #mobile-toc-close, .nav-fab, .copy-btn, a.pagination-page) {
+  --press-scale: .93;
 }
 @media (hover: hover) and (pointer: fine) {
-  #scheme-switch:hover,
-  #display-settings-switch:hover {
-    transform: scale(1.06) !important;
+  :where(#navbar) button.btn-plain[aria-controls]:hover { transform: translateY(-1px) scale(1.04) }
+  .tag-pill:hover, .preset-btn:hover { transform: translateY(-1.5px) }
+}
+#navbar button.btn-plain[aria-expanded="true"] {
+  color: var(--primary);
+}
+#navbar button.btn-plain[aria-expanded="true"]::before {
+  transform: scale(1);
+  background: var(--btn-regular-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 25%, transparent);
+}
+#navbar .btn-plain:is(:active, [data-press])::before {
+  transform: scale(1);
+  background: var(--btn-plain-bg-active);
+  transition-duration: 95ms;
+}
+:is(.btn-tonal, .btn-card, .btn-primary, .preset-btn, .mobile-toc-fab, .nav-fab,
+    .tag-pill, a.pagination-page):is(:active, [data-press]) {
+  box-shadow: inset 0 2px 4px rgb(5 25 55 / 16%), inset 0 -1px 0 rgb(255 255 255 / 16%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topic-row:has([data-topic-article]:is(:active, [data-press])),
+  :is(.post-cover-link, .btn-primary, .btn-tonal, .btn-regular, .btn-plain, .btn-card, .tag-pill,
+      .preset-btn, .button-row, a.pagination-page, .nav-fab, .path-step, .path-chip,
+      .path-pill, .copy-btn, #mobile-toc-btn, #mobile-toc-close):is(:active, [data-press]):not(:disabled, [aria-disabled="true"], .hide) {
+    transform: translateY(1px) scale(var(--press-scale, .96));
+    transition-duration: 95ms;
+    transition-timing-function: cubic-bezier(.25, .65, .35, 1);
   }
 }
-#scheme-switch:active,
-#display-settings-switch:active {
-  transform: scale(0.93) !important;
-}
-
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
   outline-offset: 2px;
 }
-
-/* ========== 标签胶囊微动效 (Tag Pill) ========== */
-.tag-pill {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-              background-color 180ms ease,
-              color 180ms ease,
-              border-color 180ms ease,
-              box-shadow 220ms ease !important;
-}
-@media (hover: hover) and (pointer: fine) {
-  .tag-pill:hover {
-    transform: translateY(-1.5px);
-  }
-}
+a.pagination-page:focus-visible { outline-offset: -2px }
 
 /* ========== 编辑部档案：滚动后导航收为悬浮胶囊 ========== */
 #navbar-wrapper #navbar > .card-base {

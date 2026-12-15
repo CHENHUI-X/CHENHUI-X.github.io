@@ -90,9 +90,9 @@ const { remarkPluginFrontmatter } = await entry.render();
     </div>
 
     {hasCover && <a href={url} aria-label={title}
-                    class:list={["group/cover",
+                    class:list={["post-cover-link group/cover",
                         "max-h-[20vh] md:max-h-none mx-4 mt-4 -mb-2 md:mb-0 md:mx-0 md:mt-0",
-                        "md:w-[var(--coverWidth)] relative md:absolute md:top-3 md:bottom-3 md:right-3 rounded-xl overflow-hidden active:scale-[0.98]"
+                        "md:w-[var(--coverWidth)] relative md:absolute md:top-3 md:bottom-3 md:right-3 rounded-xl overflow-hidden"
                     ]} >
         <div class="absolute pointer-events-none z-10 w-full h-full group-hover/cover:bg-black/20 group-active/cover:bg-black/35 transition-colors duration-250"></div>
         <div class="absolute pointer-events-none z-20 w-full h-full flex items-center justify-center">
@@ -107,7 +107,7 @@ const { remarkPluginFrontmatter } = await entry.render();
 
     {!hasCover &&
         <a href={url} aria-label={title} class="!hidden md:!flex btn-tonal w-10 h-10
-         absolute right-5 top-1/2 -translate-y-1/2 rounded-full
+         absolute right-5 top-1/2 [translate:0_-50%] rounded-full
          group-hover/card:bg-[var(--primary)] group-hover/card:border-transparent
         ">
             <Icon name="material-symbols:chevron-right-rounded"
