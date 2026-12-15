@@ -1,4 +1,6 @@
 ---
+import { KNOWLEDGE_MAP_SLUG, learningMainline } from "@constants/learning-path";
+import { getPostUrlBySlug } from "@utils/url-utils";
 import type { GetStaticPaths } from "astro";
 import { Icon } from "astro-icon/components";
 import Pagination from "../components/control/Pagination.astro";
@@ -19,139 +21,114 @@ const len = page.data.length;
 
 const quickEntries = [
 	{
-		title: "大模型显存 · 5 篇系列",
-		desc: "显存账本拆解、ZeRO、SFT 与 FlashAttention",
+		title: "显存优化",
 		href: "/topics/#llm-memory",
 		icon: "material-symbols:memory-rounded",
 	},
 	{
-		title: "应用与工程部署",
-		desc: "Agent 环境配置、量化压缩方案与推荐系统实践",
+		title: "工程实践",
 		href: "/topics/#applications",
 		icon: "material-symbols:rocket-launch-outline-rounded",
 	},
 	{
-		title: "全部文章主题目录",
-		desc: "按问题检索数学基础、因果推断与全部技术文章",
+		title: "主题目录",
 		href: "/topics/",
 		icon: "material-symbols:grid-view-outline-rounded",
 	},
 ];
+const stars = learningMainline.map((entry, i) => ({
+	...entry,
+	x: ((i + 0.5) * 100) / learningMainline.length,
+	y: [64, 41, 55, 35, 61, 44, 65, 47, 32][i] ?? 50,
+}));
 ---
 
 <MainGridLayout>
-    {page.currentPage === 1 && <section class="card-base p-5 md:p-7 mb-4" aria-label="专题入口">
-        <h1 class="font-editorial text-xl md:text-2xl text-90 mb-4">按主题进入</h1>
-        <div class="grid gap-3 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-            <a href="/posts/2026-06-03-llm-knowledge-map/"
-               class="route-cover relative isolate flex flex-col items-start justify-between overflow-hidden rounded-[var(--radius-inner)] p-5 md:p-6">
-                <div class="route-copy relative z-[1]">
-                    <h2 class="font-editorial">LLM 9 步入门路线</h2>
-                    <p class="mt-2">从分词与文本生成，<br />读到量化、微调与推理加速。</p>
-                </div>
-                <span class="route-button relative z-[1] mt-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-semibold">
-                    查看路线
-                    <Icon name="material-symbols:arrow-forward-rounded" class="route-arrow" aria-hidden="true" />
-                </span>
-                <span class="route-matrix" aria-hidden="true"><i></i><i></i><i></i></span>
+    {page.currentPage === 1 && <section class="observatory" aria-label="学习路线与专题">
+        <div class="night">
+            <picture>
+                <source media="(max-width: 680px)" srcset="/images/dome-small.webp"/>
+                <img src="/images/dome.webp" alt="" width="1560" height="520" fetchpriority="high"/>
+            </picture>
+            <a class="route-cover" href={getPostUrlBySlug(KNOWLEDGE_MAP_SLUG)}>
+                <h1>大模型学习路线</h1>
+                <p>从分词到推理优化，<span>{stars.length} 步读懂 LLM。</span></p>
+                <span>查看路线 <Icon name="material-symbols:arrow-forward-rounded" /></span>
             </a>
-            <div class="grid">
-                {quickEntries.map((item) => (
-                    <a href={item.href} class="topic-row relative flex items-center gap-3 rounded-[var(--radius-inner)] px-3 py-3">
-                        <span class="topic-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-                            <Icon name={item.icon} class="text-lg" aria-hidden="true" />
-                        </span>
-                        <div class="min-w-0 grow">
-                            <h2 class="font-editorial text-base text-90">{item.title}</h2>
-                            <p class="mt-1 text-xs leading-relaxed text-[var(--secondary)]">{item.desc}</p>
-                        </div>
-                        <Icon name="material-symbols:chevron-right-rounded" class="topic-arrow shrink-0 text-xl" aria-hidden="true" />
+            <nav class="constellation" aria-label="按顺序阅读学习路线">
+                <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <polyline points={stars.map(({x,y}) => `${x},${y}`).join(" ")}
+                        fill="none" stroke="#94d9ff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+                </svg>
+                {stars.map(({x,y,slug,title},i) => (
+                    <a href={getPostUrlBySlug(slug)} style={`left:${x}%;top:${y}%`} aria-label={`第${i+1}步 ${title}`}>
+                        <span>{i+1}</span><b>{title}</b>
                     </a>
                 ))}
-            </div>
+            </nav>
         </div>
+        <nav class="topic-links" aria-label="专题入口">
+            {quickEntries.map(item => <a href={item.href}>
+                <Icon name={item.icon}/>{item.title}
+                <Icon name="material-symbols:chevron-right-rounded"/>
+            </a>)}
+        </nav>
     </section>}
     <PostPage page={page}></PostPage>
     <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${Math.min(len, 6) * 40}ms)`}></Pagination>
-    <Fragment slot="head">
-    {page.currentPage === 1 && <style is:inline>
-    .route-cover {
-        --cover-base: oklch(0.29 0.042 var(--hue));
-        --cover-lit: oklch(0.39 0.076 var(--hue));
-        --matrix-ink: oklch(0.72 0.105 var(--hue));
-        min-height: 10.5rem;
-        color: #fffaf2;
-        background: linear-gradient(112deg, var(--cover-base) 27%, var(--cover-lit));
-        border: 1px solid color-mix(in oklab, var(--matrix-ink) 35%, var(--cover-base));
-    }
-    .dark .route-cover {
-        --cover-base: oklch(0.285 0.045 var(--hue));
-        --cover-lit: oklch(0.405 0.08 var(--hue));
-        --matrix-ink: oklch(0.77 0.095 var(--hue));
-    }
-    .route-copy { max-width: 72%; }
-    .route-copy h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); line-height: 1.2; text-wrap: balance; }
-    .route-copy p { max-width: 17em; color: #f1ddce; font-size: 0.875rem; line-height: 1.65; }
-    .route-button { background: #fff4e5; color: var(--cover-base); font-size: 0.875rem; }
-    .route-arrow { font-size: 1.1em; }
-    .route-matrix {
-        position: absolute;
-        right: 1.4rem;
-        bottom: 25%;
-        width: clamp(4.2rem, 7.2vw, 6.3rem);
-        aspect-ratio: 1;
-        transform: rotate(-32deg) skew(19deg, 7deg) scaleY(.76);
-        pointer-events: none;
-    }
-    .route-matrix i {
-        position: absolute;
-        inset: 0;
-        border: 1px solid var(--matrix-ink);
-        background-color: var(--cover-lit);
-        background-image: linear-gradient(to right, transparent calc(100% - 1px), var(--matrix-ink) 0),
-            linear-gradient(to bottom, transparent calc(100% - 1px), var(--matrix-ink) 0);
-        background-size: calc(100% / 3) calc(100% / 3);
-        transition: transform 320ms var(--ease-editorial);
-    }
-    .route-matrix i:first-child { transform: translate(-20%, 28%); }
-    .route-matrix i:nth-child(2) { transform: translate(-10%, 14%); }
-    .route-matrix i:last-child::after {
-        content: "";
-        display: block;
-        width: calc(100% / 3);
-        height: calc(100% / 3);
-        background: var(--matrix-ink);
-    }
-    .route-cover, .topic-row, .topic-icon, .topic-arrow, .route-arrow {
-        transition: transform 220ms var(--ease-editorial), background-color 180ms ease, color 180ms ease;
-    }
-    .topic-row + .topic-row::before {
-        content: "";
-        position: absolute;
-        inset: 0 .75rem auto;
-        border-top: 1px solid var(--line-divider);
-    }
-    .topic-icon { color: var(--btn-content); background: var(--btn-regular-bg); }
-    .topic-arrow { color: var(--secondary); }
-    .topic-row:focus-visible, .route-cover:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-    @media (hover: hover) {
-        .topic-row:hover, .route-cover:hover { transform: translateY(-2px); }
-        .topic-row:hover { background: var(--btn-plain-bg-hover); }
-        .topic-row:hover h2, .topic-row:hover .topic-arrow { color: var(--primary); }
-        .topic-row:hover .topic-icon { background: var(--primary); color: var(--on-primary); }
-        .topic-row:hover .topic-arrow, .route-cover:hover .route-arrow { transform: translateX(3px); }
-        .route-cover:hover .route-matrix i:first-child { transform: translate(-28%, 40%); }
-        .route-cover:hover .route-matrix i:last-child { transform: translate(6%, -9%); }
-    }
-    .topic-row:active, .route-cover:active { transform: scale(.985); }
-    .route-cover:is(:active, :focus-visible) .route-matrix i:first-child { transform: translate(-28%, 40%); }
-    .route-cover:is(:active, :focus-visible) .route-matrix i:last-child { transform: translate(6%, -9%); }
-    .route-cover:is(:active, :focus-visible) .route-arrow { transform: translateX(3px); }
-    @media (prefers-reduced-motion: reduce) {
-        .route-cover, .topic-row, .topic-icon, .topic-arrow, .route-arrow, .route-matrix i { transition: none; }
-        .route-cover:is(:hover, :active, :focus-visible) .route-matrix i:first-child { transform: translate(-20%, 28%); }
-        .route-cover:is(:hover, :active, :focus-visible) .route-matrix i:last-child { transform: none; }
-    }
-</style>}
-    </Fragment>
 </MainGridLayout>
+
+<style>
+    .observatory { margin-bottom: 1rem; border-radius: var(--radius-large); overflow: hidden; background: #071838; color: white; }
+    .night { position: relative; isolation: isolate; padding: 2rem 2.25rem .75rem; }
+    picture, picture img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+    picture img { object-fit: cover; object-position: right center; }
+    .route-cover { display: inline-block; }
+    h1 { font: 600 clamp(1.8rem, 3.1vw, 2.25rem)/1.3 "Songti SC", serif; letter-spacing: .05em; }
+    p { margin: .55rem 0 1.1rem; color: #d0e4ff; font-size: .92rem; }
+    .route-cover p span { white-space: nowrap; }
+    .route-cover > span { display: inline-flex; align-items: center; gap: .75rem; background: #c3edff; color: #0b264b; border-radius: 2rem; font-size: .9rem; font-weight: 600; padding: .65rem 1.15rem; }
+    .constellation { width: min(65%, 29rem); height: 5.75rem; position: relative; margin: .25rem 0 0 -.75rem; }
+    .constellation svg { width: 100%; height: 100%; opacity: .6; }
+    .constellation a { position: absolute; display: grid; place-items: center; width: 11.11%; height: 44px; transform: translate(-50%,-50%); }
+    .constellation a span { display: grid; place-items: center; width: 1.52rem; height: 1.52rem; border-radius: 50%; border: 1px solid #8cdfff; color: #e7f7ff; background: #143762; box-shadow: 0 0 12px #47b8ff57; font: 600 .75rem var(--font-mono-ui); }
+    .constellation a:first-of-type span, .constellation a:is(:hover,:focus-visible) span { background: #d3f4ff; color:#092443; }
+    .constellation b { position: absolute; bottom: 100%; left: 0; width: max-content; max-width: min(20rem,70vw); padding: .5rem .8rem; border: 1px solid #97dbff6b; border-radius: .65rem; background: #10294d; font-size: .85rem; font-weight: 500; visibility: hidden; pointer-events: none; }
+    .constellation a:is(:hover,:focus-visible) { z-index: 1; }
+    .constellation a:is(:hover,:focus-visible) b { visibility: visible; }
+    @media (min-width: 681px) {
+        .constellation a:nth-of-type(n+6) b { left: auto; right: -6rem; }
+    }
+    @media (max-width: 680px) {
+        .constellation a:nth-of-type(n+4) b { left: auto; right: 0; max-width: 44vw; }
+        .constellation a:nth-of-type(4) b { max-width: 39vw; }
+    }
+    .topic-links { display: flex; border-top: 1px solid #ffffff20; }
+    .topic-links a { flex: 1; display: flex; gap: .65rem; justify-content: center; align-items: center; padding: 1rem 0; font-size: .92rem; color: #e0efff; }
+    .topic-links a + a { border-left: 1px solid #ffffff20; }
+    .topic-links svg:first-child { color: #94dfff; font-size: 1.32rem; }
+    .topic-links svg:last-child { opacity: .6; }
+    .observatory a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; border-radius: .5rem; }
+    .topic-links a:is(:hover,:focus-visible) { background: #19416a; }
+    .route-cover:is(:hover,:focus-visible) > span { background: white; }
+    @media (prefers-reduced-motion: no-preference) {
+        a svg, a > span { transition: transform .25s var(--ease-editorial), background-color .2s; }
+        a:is(:hover,:focus-visible) svg:last-child { transform: translateX(3px); }
+        .constellation a:is(:hover,:focus-visible) span { transform: scale(1.22); }
+        a:active > span { transform: scale(.95); }
+    }
+    @media (max-width: 680px) {
+        .observatory { border-radius: 0; }
+        .night { padding: 1.65rem 1.25rem 0; }
+        picture { background: #020f30; }
+        picture img { object-fit: cover; height: 80%; mask-image: linear-gradient(#000 72%,transparent); }
+        .night::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#030f32eb,transparent 85%); }
+        .route-cover { width: 65%; }
+        h1 { font-size: 1.6rem; }
+        p { max-width: 10em; line-height: 1.6; }
+        .constellation { width: calc(100% + 1rem); margin: .5rem 0 0 -.5rem; height: 5.3rem; }
+        .constellation a span { width: 1.8rem; height: 1.8rem; font-size: .85rem; }
+        .topic-links a { gap: .35rem; }
+        .topic-links svg:last-child { display: none; }
+    }
+</style>

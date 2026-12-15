@@ -70,12 +70,12 @@ const { remarkPluginFrontmatter } = await entry.render();
         <PostMetadata published={published} updated={updated} tags={tags} category={category} hideTagsForMobile={true} hideUpdateDate={true} class="mb-3"></PostMetadata>
 
         <!-- description -->
-        <div class="text-sm md:text-[0.925rem] leading-relaxed text-black/60 dark:text-white/60 mb-3.5 pr-2 line-clamp-2">
+        <div class="text-sm md:text-[0.925rem] leading-relaxed text-[var(--secondary)] mb-3.5 pr-2 line-clamp-2">
             { description || remarkPluginFrontmatter.excerpt }
         </div>
 
         <!-- word count and read time -->
-        <div class="text-[0.72rem] text-black/50 dark:text-white/50 flex items-center gap-2.5 post-meta-mono">
+        <div class="text-[0.72rem] text-[var(--secondary)] flex items-center gap-2.5 post-meta-mono">
             <span class="inline-flex items-center gap-1 tabular-nums">
                 <Icon name="material-symbols:notes-rounded" class="text-[0.85rem] opacity-60" />
                 {remarkPluginFrontmatter.words} {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
@@ -107,7 +107,7 @@ const { remarkPluginFrontmatter } = await entry.render();
 
     {!hasCover &&
         <a href={url} aria-label={title} class="!hidden md:!flex btn-tonal w-10 h-10
-         absolute right-5 top-1/2 -translate-y-1/2 rounded-[var(--radius-btn)]
+         absolute right-5 top-1/2 -translate-y-1/2 rounded-full
          group-hover/card:bg-[var(--primary)] group-hover/card:border-transparent
         ">
             <Icon name="material-symbols:chevron-right-rounded"

@@ -28,8 +28,16 @@
     try { localStorage.setItem(TIME_KEY, String(Date.now())); } catch (_) {}
   }
 
+  var localSky;
+  var skyIndex = 0;
+
   // ── 壁纸 API 请求 ─────────────────────────────────────────
   function fetchWallpaper(callback) {
+    if (localSky) {
+      callback(localSky[skyIndex]);
+      skyIndex = 1 - skyIndex;
+      return;
+    }
     var landscape = window.innerWidth >= window.innerHeight;
     var primary = landscape
       ? 'https://api.yppp.net/pc.php?return=json'
@@ -75,6 +83,19 @@
     var container = document.getElementById('bg-shapes');
     if (!container) return;
 
+    // 低功耗 / 省流 / 窄屏 / 触摸 / 减少动效：使用本地背景，复用小尺寸插画轮播。
+    var saveData = navigator.connection && navigator.connection.saveData === true;
+    var mem = navigator.deviceMemory;
+    var cores = navigator.hardwareConcurrency;
+    var lowPower = window.__lowPower === true
+      || saveData
+      || (typeof mem === 'number' ? mem <= 4 : (cores || 8) <= 4);
+    var useLocalSky = lowPower
+      || window.matchMedia('(max-width: 768px)').matches
+      || window.matchMedia('(pointer: coarse)').matches
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (useLocalSky) localSky = ['/images/dome-small.webp', '/images/sky-small.webp'];
+
     // 创建两个壁纸图层，置于 #bg-gradient-layer 之后，用于纯 GPU 交叉淡入淡出
     var imgA = document.createElement('div');
     var imgB = document.createElement('div');
@@ -87,21 +108,8 @@
     ].join(';');
     imgA.style.cssText = baseImgStyle;
     imgB.style.cssText = baseImgStyle;
-    // 低功耗 / 省流 / 窄屏 / 触摸 / 减少动效：壁纸降为静态缓存图，关闭轮播与漂移。
-    var saveData = navigator.connection && navigator.connection.saveData === true;
-    var mem = navigator.deviceMemory;
-    var cores = navigator.hardwareConcurrency;
-    var lowPower = window.__lowPower === true
-      || saveData
-      || (typeof mem === 'number' ? mem <= 4 : (cores || 8) <= 4);
-    var staticBg = lowPower
-      || window.matchMedia('(max-width: 768px)').matches
-      || window.matchMedia('(pointer: coarse)').matches
-      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!staticBg) {
-      imgA.className = 'bg-wallpaper';
-      imgB.className = 'bg-wallpaper';
-    }
+    imgA.className = 'bg-wallpaper';
+    imgB.className = 'bg-wallpaper';
     // 只有当前可见的壁纸层需要做缓慢漂移，隐藏层暂停动画，省掉一整层无用合成。
     imgA.style.animationPlayState = 'paused';
     imgB.style.animationPlayState = 'paused';
@@ -235,18 +243,14 @@
 
     // ── 首次展示 ────────────────────────────────────────────
     var cached = getCached();
-    if (cached.url) {
+    if (!localSky && cached.url) {
       applyWallpaper(cached.url, true);
-    } else if (!saveData) {
-      // 无缓存且非省流：只拉一张静态壁纸，不做轮播
+    } else {
       fetchWallpaper(function (url) {
         if (url) applyWallpaper(url, true);
       });
     }
-    // saveData 且无缓存：只保留渐变背景
-
-    // 仅桌面高性能设备开启轮播；低功耗 / 触摸 / 窄屏设备保持一张静态壁纸
-    if (!staticBg) {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saveData) {
       schedulePreload();
       scheduleNext();
     }
