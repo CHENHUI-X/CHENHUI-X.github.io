@@ -14,6 +14,8 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@utils/content-utils";
 import { getDir } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
+import mathMain from "katex/dist/fonts/KaTeX_Main-Regular.woff2?url";
+import mathItalic from "katex/dist/fonts/KaTeX_Math-Italic.woff2?url";
 import { licenseConfig } from "src/config";
 import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import PostMetadata from "../../components/PostMeta.astro";
@@ -32,6 +34,8 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const learningNavigation = getLearningPathNavigation(entry.slug);
 const { Content, headings, remarkPluginFrontmatter } = await entry.render();
+
+const mathFonts = remarkPluginFrontmatter.mathFonts ?? [];
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -52,7 +56,11 @@ const jsonLd = {
 };
 ---
 <MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} lang={entry.data.lang} setOGTypeArticle={true} headings={headings}>
-    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+    <Fragment slot="head">
+        {mathFonts.includes("main") && <link rel="preload" as="font" href={mathMain} type="font/woff2" crossorigin="anonymous" />}
+        {mathFonts.includes("italic") && <link rel="preload" as="font" href={mathItalic} type="font/woff2" crossorigin="anonymous" />}
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+    </Fragment>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
         <div id="post-container" class:list={["card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
             {}
