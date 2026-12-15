@@ -721,31 +721,30 @@ const canonicalUrl = Astro.site
 		els.forEach((el) => io.observe(el));
 	}
 
-	function updateReadingProgress() {
+	function updateReadingProgress(scrollTop = window.scrollY, scrollTotal = document.documentElement.scrollHeight - window.innerHeight) {
 		if (!readingProgressBar) {
 			readingProgressBar = document.getElementById('reading-progress-bar');
 		}
 		if (!fabProgressRing) {
 			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
 		}
-		const scrollElement = document.scrollingElement || document.documentElement || document.body;
-		if (scrollElement) {
-			const scrollTotal = scrollElement.scrollHeight - window.innerHeight;
-			const ratio = scrollTotal > 0 ? Math.min(1, Math.max(0, scrollElement.scrollTop / scrollTotal)) : 0;
-			if (Math.abs(ratio - lastScrollRatio) < 0.0004) return;
-			lastScrollRatio = ratio;
-			if (readingProgressBar) {
-				readingProgressBar.style.transform = `scaleX(${ratio})`;
-			}
-			if (fabProgressRing && !lastFloatingHidden) {
-				fabProgressRing.style.strokeDashoffset = `${FAB_RING_CIRCUMFERENCE * (1 - ratio)}`;
-			}
+		const ratio = scrollTotal > 0 ? Math.min(1, Math.max(0, scrollTop / scrollTotal)) : 0;
+		if (Math.abs(ratio - lastScrollRatio) < 0.0004) return;
+		lastScrollRatio = ratio;
+		if (readingProgressBar) {
+			readingProgressBar.style.transform = `scaleX(${ratio})`;
+		}
+		if (fabProgressRing && !lastFloatingHidden) {
+			fabProgressRing.style.strokeDashoffset = `${FAB_RING_CIRCUMFERENCE * (1 - ratio)}`;
 		}
 	}
 
 	function scrollFunction() {
-		const bannerHeightPx = window.innerHeight * (BANNER_HEIGHT / 100);
-		const scrollTop = document.body.scrollTop || document.documentElement.scrollTop;
+		const viewportHeight = window.innerHeight;
+		const bannerHeightPx = viewportHeight * (BANNER_HEIGHT / 100);
+		const scrollTop = window.scrollY;
+		const scrollTotal = document.documentElement.scrollHeight - viewportHeight;
+		const homeBanner = bannerEnabled && document.body.classList.contains('lg:is-home') && window.innerWidth >= 1024;
 		const shouldHideFloating = scrollTop <= bannerHeightPx;
 
 		if (shouldHideFloating !== lastFloatingHidden) {
@@ -755,7 +754,7 @@ const canonicalUrl = Astro.site
 			if (!shouldHideFloating) lastScrollRatio = -1;
 		}
 
-		updateReadingProgress();
+		updateReadingProgress(scrollTop, scrollTotal);
 
 		if (navbar) {
 			navbar.classList.toggle('is-scrolled', scrollTop > 48);
@@ -766,11 +765,8 @@ const canonicalUrl = Astro.site
 			const NAVBAR_HEIGHT = 72;
 			const MAIN_PANEL_EXCESS_HEIGHT = MAIN_PANEL_OVERLAPS_BANNER_HEIGHT * 16;
 
-			let bannerHeight = BANNER_HEIGHT;
-			if (document.body.classList.contains('lg:is-home') && window.innerWidth >= 1024) {
-				bannerHeight = BANNER_HEIGHT_HOME;
-			}
-			const threshold = window.innerHeight * (bannerHeight / 100) - NAVBAR_HEIGHT - MAIN_PANEL_EXCESS_HEIGHT - 16;
+			const bannerHeight = homeBanner ? BANNER_HEIGHT_HOME : BANNER_HEIGHT;
+			const threshold = viewportHeight * (bannerHeight / 100) - NAVBAR_HEIGHT - MAIN_PANEL_EXCESS_HEIGHT - 16;
 			const shouldHideNavbar = scrollTop >= threshold;
 			if (shouldHideNavbar !== lastNavbarHidden) {
 				lastNavbarHidden = shouldHideNavbar;

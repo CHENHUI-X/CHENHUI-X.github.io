@@ -57,7 +57,7 @@ const maxLevel = siteConfig.toc.depth;
     )}
     <div id="active-indicator" style="opacity: 0"
          class:list={[{'hidden': headings.length == 0},
-             "absolute top-0 left-0 w-[3px] rounded-full bg-[var(--primary)] z-0 pointer-events-none transition-[transform,height,opacity] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_0_8px_var(--primary)]"]}
+             "absolute top-0 left-0 w-[3px] rounded-full bg-[var(--primary)] z-0 pointer-events-none origin-top transition-[translate,opacity] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_0_8px_var(--primary)]"]}
     ></div>
 </table-of-contents>}
 
@@ -94,6 +94,7 @@ class TableOfContents extends HTMLElement {
     tocEntries: HTMLAnchorElement[] = [];
     active: boolean[] = [];
     activeIndicator: HTMLElement | null = null;
+    indicatorResize?: Animation;
     desktop = matchMedia("(min-width: 1024px)");
     updateFrame = 0;
 
@@ -129,6 +130,7 @@ class TableOfContents extends HTMLElement {
             this.tocEntries.forEach((entry) => {
                 entry.classList.remove(this.visibleClass);
             });
+            this.indicatorResize?.cancel();
             this.activeIndicator?.setAttribute("style", "opacity: 0");
             return;
         }
@@ -138,6 +140,10 @@ class TableOfContents extends HTMLElement {
         const tocTop = this.getBoundingClientRect().top;
         const firstRect = first.getBoundingClientRect();
         const lastRect = first === last ? firstRect : last.getBoundingClientRect();
+        const indicator = this.activeIndicator;
+        const height = lastRect.bottom - firstRect.top;
+        const resizing = indicator && indicator.style.height !== `${height}px`;
+        const currentHeight = resizing ? indicator.getBoundingClientRect().height : 0;
         const tocHeight = this.tocEl ? this.tocEl.clientHeight : 0;
         const scrollTop = lastRect.bottom - firstRect.top < 0.9 * tocHeight
             ? this.offsetTop + first.offsetTop - 32
@@ -147,8 +153,21 @@ class TableOfContents extends HTMLElement {
             entry.classList.toggle(this.visibleClass, i >= start && i <= end);
         });
         const top = firstRect.top - tocTop;
-        const bottom = lastRect.bottom - tocTop;
-        this.activeIndicator?.setAttribute("style", `transform: translateY(${top}px); height: ${bottom - top}px; opacity: 1`);
+        if (indicator) {
+            indicator.style.translate = `0 ${top}px`;
+            indicator.style.opacity = "1";
+            if (resizing) {
+                // Set the final box once. On interruption start from the visible height.
+                this.indicatorResize?.cancel();
+                indicator.style.height = `${height}px`;
+                if (height > 0 && currentHeight > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    this.indicatorResize = indicator.animate(
+                        [{ scale: `1 ${currentHeight / height}` }, { scale: "1 1" }],
+                        { duration: 240, easing: "cubic-bezier(0.22,1,0.36,1)" }
+                    );
+                }
+            }
+        }
 
         if (this.anchorNavTarget || !this.tocEl) return;
         this.tocEl.scrollTo({ top: scrollTop, left: 0, behavior: "smooth" });
