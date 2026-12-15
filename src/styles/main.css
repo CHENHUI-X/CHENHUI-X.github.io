@@ -420,3 +420,16 @@ a:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* Swup inserts the article before the route stylesheet is ready. Keep
+   section containment in the shared CSS for that very first layout. */
+.custom-md > section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 800px;
+}
+
+/* A provisional first block prevents the browser from laying out multiple
+   formula-heavy chapters before it knows the first chapter's actual height. */
+.custom-md > section:first-of-type {
+  contain-intrinsic-block-size: auto 250vh;
+}

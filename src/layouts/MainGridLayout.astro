@@ -236,7 +236,14 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
     var lo = 0, hi = articleHeadings.length;
     while (lo < hi) {
       var mid = Math.floor((lo + hi) / 2);
-      if (articleHeadings[mid].getBoundingClientRect().top <= readingLine) lo = mid + 1;
+      // Reading an offscreen heading forces layout of the entire skipped chapter.
+      // Only measure the heading itself when the reading line crosses its section.
+      var heading = articleHeadings[mid];
+      var chapter = heading.closest('.custom-md > section');
+      var bounds = chapter && chapter.getBoundingClientRect();
+      if (bounds && bounds.top > readingLine) hi = mid;
+      else if (bounds && bounds.bottom <= readingLine) lo = mid + 1;
+      else if (heading.getBoundingClientRect().top <= readingLine) lo = mid + 1;
       else hi = mid;
     }
     buildMobileTocList();

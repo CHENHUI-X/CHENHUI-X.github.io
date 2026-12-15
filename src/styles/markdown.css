@@ -66,18 +66,6 @@
         max-width: 42em;
     }
 
-    /* 性能优化：按 remark-sectionize 切分的每个章节独立跳过视口外布局与绘制（比套在外层容器有效得多）。
-       前两节不启用，确保目录跳转、锚点与进度初值始终准确。 */
-    > section {
-        content-visibility: auto;
-        contain-intrinsic-size: auto 800px;
-    }
-
-    > section:nth-of-type(-n + 2) {
-        content-visibility: visible;
-        contain-intrinsic-size: none;
-    }
-
     h1, h2, h3, h4, h5, h6 {
         .anchor {
             @apply -m-0.5 ml-[0.2ch] p-0.5 select-none opacity-0 no-underline !important;

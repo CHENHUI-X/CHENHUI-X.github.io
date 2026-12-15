@@ -641,8 +641,9 @@ const canonicalUrl = Astro.site
 
 			readingProgressBar = document.getElementById('reading-progress-bar');
 			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
+			// visit:start 已归零。滚动事件和 visit:end 会按实际位置更新，
+			// 避免在新文章样式生效前读取 scrollHeight，强制排版整篇文章。
 			lastScrollRatio = -1;
-			updateReadingProgress();
 			// 覆盖跨页 hash 深链接与前进/后退：content-visibility 会让默认落点偏移
 			if (location.hash) scrollToHash(location.hash);
 			trimSwupCache();
