@@ -9,33 +9,41 @@ tags:
 - reinforcement learning
 draft: false
 ---
+
 <span id="0-前言"></span>
 
 <span id="0-分布描述的是次数还是概率"></span>
 
 ## 0. 成功了几次，成功率又是多少
 
-抛一枚硬币，如果已经知道正面朝上的概率，可以用二项分布算出：抛 10 次，恰好出现 3 次正面的概率是多少。反过来，如果只知道抛了多少次、出现了多少次正面，又该怎样估计正面朝上的概率？贝叶斯方法可以用 Beta 分布描述这个未知概率。如果结果超过两类，则可以用多项分布描述各类出现的次数，用 Dirichlet 分布描述各类概率。
+一枚硬币抛了 3 次，出了 2 次正面。再抛一次，正面朝上的概率是多少？
 
-本文从 Gamma 函数讲起，推导这些分布的密度和后验更新公式，再说明 Gamma、Beta 与 Dirichlet 之间的关系。Gamma 函数用于计算这些密度中的归一化常数。
+如果事先知道硬币是公平的，每次又独立抛掷，那下一次出正面的概率还是 $1/2$。可要是连硬币偏不偏都不知道，这 3 次结果就能帮我们估计它的正面概率。该直接用 $2/3$ 吗？如果一开始觉得 0 到 1 之间的成功率都一样可能，用贝叶斯方法算出来的答案是 $3/5$。
 
-阅读前需要熟悉指数、阶乘和条件概率，并知道积分可以表示面积。第 1 节的递推证明用到分部积分，首次阅读可先跳过证明，记住 $\Gamma(n)=(n-1)!$（$n$ 为正整数）即可。
+这里有两个问题。**给定成功率，算会成功几次**，用二项分布。**看到成功次数，反过来估计成功率**，可以用 Beta 分布。换成掷骰子，要同时考虑多个面的概率，就会用到多项分布和 Dirichlet 分布。
 
-对有密度的连续分布，密度曲线下方、某个区间内的面积，就是落入这个区间的概率；单点的密度值本身不是概率。“归一化”就是让整个取值范围内的积分等于 1。理解这一点后，就可以从 Gamma 函数出发，构造下面几种概率密度。
+先从这几种分布的公式里经常出现的 Gamma 函数讲起。它能帮我们算出一条曲线下面的总面积。把曲线的高度除以这个面积，总面积就变成 1，这一步叫归一化。以后要算随机变量落在某个区间的概率，求这段区间里密度曲线下的面积就行了。
 
 <span id="1-gamma-function"></span>
 
 ## 1. Gamma 函数
 
-- 定义
-
-这里 $t$ 是积分变量，$\alpha>0$ 是函数的输入：
+对任意 $\alpha>0$，Gamma 函数的值是下面这个积分，其中 $t$ 是积分变量。
 
 $$
 \Gamma(\alpha)=\int_0^\infty t^{\alpha-1}e^{-t}\,dt.
 $$
 
-它不是概率分布，而是一个返回正数的函数。对 $\Gamma(\alpha+1)$ 分部积分，取 $u=t^\alpha$、$dv=e^{-t}dt$；边界项为 0，于是得到 $\Gamma(\alpha+1)=\alpha\Gamma(\alpha)$。又因为 $\Gamma(1)=\int_0^\infty e^{-t}dt=1$，对正整数 $n$ 就有 $\Gamma(n)=(n-1)!$。例如 $\Gamma(4)=3!=6$。
+为什么概率公式里的阶乘经常能改写成 Gamma 函数？对 $\Gamma(\alpha+1)$ 做一次分部积分，令 $u=t^\alpha$、$dv=e^{-t}dt$，得到
+
+$$
+\Gamma(\alpha+1)
+=\left[-t^\alpha e^{-t}\right]_0^\infty
++\alpha\int_0^\infty t^{\alpha-1}e^{-t}\,dt
+=\alpha\Gamma(\alpha).
+$$
+
+两端的边界项都为 0。又因为 $\Gamma(1)=\int_0^\infty e^{-t}dt=1$，往回递推就有 $\Gamma(4)=3\times2\times1=6$。一般地，对正整数 $n$，有 $\Gamma(n)=(n-1)!$。
 
 <span id="2-gamma-distribution"></span>
 
@@ -56,60 +64,47 @@ $$
 要调整这个分布的取值尺度，可以作变量替换 $t=\beta x$，其中 $\beta>0$。积分变量也随之变化，因此需要同时代入 $dt=\beta\,dx$：
 
 $$
-1=\int_0^\infty\frac{(\beta x)^{\alpha-1}e^{-\beta x}}{\Gamma(\alpha)}\beta\,dx,
-\qquad f_X(x)=\frac{\beta^\alpha}{\Gamma(\alpha)}x^{\alpha-1}e^{-\beta x},\quad x>0.
+f_X(x)=\frac{(\beta x)^{\alpha-1}e^{-\beta x}}{\Gamma(\alpha)}\cdot\beta
+=\frac{\beta^\alpha}{\Gamma(\alpha)}x^{\alpha-1}e^{-\beta x},\qquad x>0.
 $$
 
-额外的 $\beta$ 来自积分宽度的变化，这就是系数为什么是 $\beta^\alpha$，而不是 $\beta^{\alpha-1}$。有了这个系数，变换后的密度在整个取值范围上的积分仍然是 1。
+这里最容易漏掉的是从 $dt$ 里带出的 $\beta$。横轴从 $t$ 换成 $x=t/\beta$，小区间的宽度变成原来的 $1/\beta$，密度就得乘上 $\beta$，才能让这段区间的概率保持不变。
 
-> 其中，$\alpha$ 称为形状参数（shape parameter），主要决定分布曲线的形状；$\beta$ 称为速率参数（rate parameter），也叫逆尺度参数（inverse scale parameter），其倒数 $\frac {1} {\beta}$ 是尺度参数（scale parameter），控制横轴尺度。形状参数固定时，速率越大，取值越集中在较小的数附近；均值为 $\alpha/\beta$，方差为 $\alpha/\beta^2$。[SciPy 的 Gamma 参数约定](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.gamma.html) 使用 `scale=1/beta`。
+$\alpha$ 是形状参数，$\beta$ 是速率参数。固定 $\alpha$，速率翻倍，均值就减半。一般地，均值是 $\alpha/\beta$，方差是 $\alpha/\beta^2$。[SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.gamma.html) 用尺度参数，调用时要写成 `scale=1/beta`。
 
 ![Gamma 分布理论密度与随机样本的直方图](/images/llm-series/sourced/gamma-official.png)
 
-先看左侧峰顶，再沿曲线向右看长尾；柱子高低与曲线的贴合程度反映这一次抽样的波动，单根柱子不需要精确落在理论线上。
-
-图中横轴是取值，纵轴是密度；这里形状参数为 $\alpha=1.99$，速率为 $\beta=1$。红线和黑线是同一个密度，只是 SciPy 的两种调用写法；浅蓝直方图来自 1000 个随机样本。大多数取值落在左侧，右侧拖着长尾。直方图会随抽样波动，理论曲线不会。原图：[SciPy Gamma 示例](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.gamma.html)，SciPy Developers，[BSD 许可](/images/llm-series/sourced/scipy-license.txt)，未改动。
+图中 $\alpha=1.99$、$\beta=1$。红线和黑线是用 SciPy 两种写法算出的同一条密度曲线。浅蓝色的柱子来自 1000 个随机样本，可以看出大多数取值集中在左侧，右侧拖着一条长尾。
 
 <span id="3-binomial-distribution"></span>
 
 ## 3. 二项分布
 
-二项分布描述 $n$ 次独立试验中的成功次数。每次试验只有成功和失败两种结果，成功概率均为 $p$。
-令 $K$ 是成功次数，则 $P(K=k\mid p)=\binom nkp^k(1-p)^{n-k}$，$k=0,\ldots,n$。其中 $\binom nk=n!/[k!(n-k)!]$ 计算成功位置的选择数。例如三次试验恰好成功两次，有“成功成功失败”等三种顺序，每种概率都是 $p^2(1-p)$，所以总概率是 $3p^2(1-p)$。
+回到开头的硬币。把正面叫作成功，假设每次抛出正面的概率都是 $p$，各次结果相互独立。抛 $n$ 次，正面出现的次数 $K$ 就服从二项分布。
 
-这个公式只在整数 $k=0,\ldots,n$ 上取非零值，其他取值的概率为 0。
+$$
+P(K=k\mid p)=\binom{n}{k}p^k(1-p)^{n-k},\qquad k=0,\ldots,n.
+$$
 
-:::note
-固定参数的二项模型中，$p$ 不必是随机变量。若采用贝叶斯方法描述对未知 $p$ 的不确定性，可以为它指定先验分布，也就是看数据前对未知参数的分布；后面的 Beta 分布就是一种选择。
-:::
+$\binom{n}{k}=n!/[k!(n-k)!]$ 算的是哪 $k$ 次出现正面。比如抛 3 次恰好出现 2 次正面，可能的顺序有正正反、正反正、反正正。每种顺序的概率都是 $p^2(1-p)$，加起来就是 $3p^2(1-p)$。
 
 <span id="4-binomial-distribution-的另一个理解"></span>
 
 ## 4. 用小球位置理解二项分布
 
-假设所有球的位置都独立地均匀分布在 $[0,1]$，重合的概率为 0。先向长度为 1 的桌子上扔一个红球，把它的位置记为 x，也就是上面的 p。再扔一个白球，它落在红球左边的概率就是 x（或 p）。如果独立地扔 n 个白球，其中有 k 个落在红球左边，那么给定 x（或 p）时，次数 $K$ 的条件分布为：
+在一条长为 1 的线段上随机放一个红球和 $n$ 个白球，各个位置独立、均匀地取自 $[0,1]$。如果红球落在 $p$ 处，每个白球落在它左边的概率就是 $p$。记左边的白球数为 $K$，给定红球位置，还是熟悉的二项分布。
 
 $$
 P(K=k\mid p)=\binom nk p^k(1-p)^{n-k},\qquad k=0,\ldots,n.
 $$
 
-固定红球位置后，左侧白球的数量服从二项分布。现在红球位置也是随机的，相当于给 $p$ 指定了 $U(0,1)$ 先验。想求不限定红球位置时的概率，就要把各个位置下的结果按密度加权积分：
+现在把红球的位置也算进来。红球的坐标 $p$ 服从均匀分布，相当于给未知成功率选了一个密度为 1 的均匀先验。把各个位置下的概率按先验密度加权，就得到
 
 $$
 P(K=k)=\int_0^1 P(K=k\mid p)\underbrace{1}_{p\text{ 的密度}}\,dp.
 $$
 
-这里可以直接积分是因为密度为 1，换一个先验就不能省略权重。
-
-这个积分也可以通过小球的排序求出。P(K=k) 表示**随机放置 n 个白球和 1 个红球后，红球左边恰好有 k 个白球的概率**。这里红球的位置未知。
-
-假设 k=1，相当于把 n+1 个球中的第 2 个涂成红色，左边就有 1 个白球：$P = \frac {1} {n+1}$
-
-假设 k=2，就把第 3 个球涂成红色，左边有 2 个白球：$P = \frac {1} {n+1}$
-
-...
-
-所有排序位置等可能，所以对每个 $k=0,\ldots,n$，都有：
+这个积分可以靠排队算出来。把所有球从左到右排成一列。因为每个球的位置都是独立、均匀抽取的，重合的概率为 0，红球排在 $n+1$ 个位置中的哪一个都一样可能。红球左边恰好有 $k$ 个白球，就等于红球排在第 $k+1$ 位。于是
 
 $$
 P(K=k)=\binom nk\int_0^1p^k(1-p)^{n-k}\,dp=\frac1{n+1}.
@@ -128,16 +123,14 @@ $$
 =\frac{(\alpha-1)!(\beta-1)!}{(\alpha+\beta-1)!}.
 $$
 
-- 定义 $Beta$ 函数
-
-前面用小球计数，只能推导出参数为正整数的情况。对任意实数 $\alpha,\beta>0$，Beta 函数定义及其与 Gamma 的关系为：
+小球计数给出了正整数情形。对于任意正实数 $\alpha,\beta$，有下面的 [Beta 积分恒等式](https://dlmf.nist.gov/5.12.E1)。
 
 $$
 B(\alpha,\beta)=\int_0^1 t^{\alpha-1}(1-t)^{\beta-1}dt
 =\frac{\Gamma(\alpha)\Gamma(\beta)}{\Gamma(\alpha+\beta)}.
 $$
 
-任意正实数参数下的恒等式见 [NIST DLMF 5.12.1](https://dlmf.nist.gov/5.12.E1)；前面的小球例子没有证明这个更一般的结论。本节的 $\beta$ 表示第二个形状参数，与 Gamma 分布中的速率参数含义不同。
+这里的 $B(\alpha,\beta)$ 就是 Beta 函数。接下来 $\alpha$ 和 $\beta$ 都是形状参数，前面 Gamma 分布里的 $\beta$ 则表示速率。
 
 <span id="6-beta-distribution"></span>
 
@@ -145,25 +138,17 @@ $$
 
 ## 6. 用 Beta 分布更新未知成功率
 
-- 定义 $Beta$ 分布
+用刚才的积分把 $p^{\alpha-1}(1-p)^{\beta-1}$ 归一化，就得到了 Beta 分布的密度。
 
-密度为 $f(p)=p^{\alpha-1}(1-p)^{\beta-1}/B(\alpha,\beta)$，$0<p<1$。分母恰好是分子的积分，所以起归一化作用。$\mathrm{Beta}(1,1)$ 的密度恒为 1，是均匀先验；$\mathrm{Beta}(\alpha,\beta)$ 的均值为 $\alpha/(\alpha+\beta)$。
+$$
+f(p)=\frac{p^{\alpha-1}(1-p)^{\beta-1}}{B(\alpha,\beta)},\qquad 0<p<1.
+$$
 
-:::note
-在贝叶斯推断中，Beta 分布是 Bernoulli、二项、负二项和几何分布的共轭先验；这些分布都涉及成功与失败的试验。[conjugate prior](https://stats.stackexchange.com/questions/58564/help-me-understand-bayesian-prior-and-posterior-distributions/58792#58792) 这篇回答解释了共轭先验的含义。
-:::
+当 $\alpha=\beta=1$ 时，这条曲线的高度处处为 1，正好是红球的均匀分布。一般情况下，Beta 分布的均值为 $\alpha/(\alpha+\beta)$。
 
-- 性质
+现在反过来想。抛硬币之前，我们对 $p$ 的判断用先验分布 $\mathrm{Beta}(\alpha_0,\beta_0)$ 表示。抛了 $n$ 次，看到 $k$ 次正面，就可以比较不同的 $p$ 产生这份结果的可能性。这时固定 $k$ 和 $n$，把二项分布的公式看作 $p$ 的函数，就得到了似然。
 
-先验描述的是看数据之前，参数可能取哪些值。似然则是在数据已经固定的情况下，比较哪个参数值更容易产生这份数据。根据数据更新后得到的参数分布叫后验。贝叶斯公式告诉我们：把先验乘以似然，再归一化，就得到后验。
-
-Bernoulli 分布就是只试验一次的二项分布，结果为成功 1 或失败 0。“共轭”说的是先验乘上似然后，后验仍属于同一个分布族。
-
-- [1] `Binomial` 分布（二项分布）描述给定成功概率 $p$ 和试验次数 $n$ 时，成功 $k$ 次的概率分布。
-
-- [2] Beta 分布描述未知成功概率 $p$ 的不确定性。$\alpha,\beta$ 是分布的形状参数，**不直接等于**观察到的成功和失败次数。如果先验为 $\mathrm{Beta}(\alpha_0,\beta_0)$，观察到 $k$ 次成功、$n-k$ 次失败后，后验为 $\mathrm{Beta}(\alpha_0+k,\beta_0+n-k)$；这就是 Beta 先验与二项分布似然的共轭关系。
-
-为什么参数可以直接相加？贝叶斯公式中，与 $p$ 无关的系数都并入归一化常数：
+按贝叶斯公式，先验密度和似然相乘，再归一化，就得到看完数据后的分布，也就是后验。先把与 $p$ 无关的常数略去，用 $\propto$ 表示成正比。
 
 $$
 f(p\mid k,n)\propto
@@ -172,28 +157,29 @@ f(p\mid k,n)\propto
 =p^{\alpha_0+k-1}(1-p)^{\beta_0+n-k-1}.
 $$
 
-符号 $\propto$ 表示“两边只差一个与 $p$ 无关的正系数”。最后一式正是 Beta 密度的形状。例如先验 $\mathrm{Beta}(1,1)$，三次试验有两次成功，后验为 $\mathrm{Beta}(3,2)$，后验均值为 $3/5$，而非样本频率 $2/3$；差别来自先验。
+把指数一合并，后验还是 Beta 分布，参数变成了 $(\alpha_0+k,\beta_0+n-k)$。**正面出现几次，就给第一个参数加几。反面出现几次，就给第二个参数加几。** 先验和后验属于同一个分布族，这叫[共轭](https://stats.stackexchange.com/questions/58564/help-me-understand-bayesian-prior-and-posterior-distributions/58792#58792)。单次试验的 Bernoulli 分布，以及描述等到首次成功、等到指定次数成功的几何分布和负二项分布，也可以用 Beta 做成功率的共轭先验。
 
-这个均值也可以看成两部分的加权平均：先验均值是 $1/2$，三次观察的成功率是 $2/3$。先验参数之和为 2，观察次数为 3，所以后验均值为 $(2\times\frac12+3\times\frac23)/(2+3)=3/5$。这里的 2 只是这组 Beta 参数在均值计算中的权重，不是说我们真的做过两次试验。后验分布还保留了对 $p$ 的不确定性；只报告 0.6 这个均值，会丢掉分布有多集中的信息。
+开头那枚硬币的先验是 $\mathrm{Beta}(1,1)$。抛出两正一反后，后验变成了 $\mathrm{Beta}(3,2)$。给定 $p$ 时，下一次抛出正面的概率就是 $p$。现在还不知道 $p$，就按后验分布对它取平均。
+
+$$
+P(\text{下一次正面}\mid K=2,n=3)
+=\mathbb E[p\mid K=2,n=3]
+=\frac{1+2}{1+1+3}=\frac35.
+$$
+
+这个 $3/5$ 介于先验均值 $1/2$ 和样本频率 $2/3$ 之间。先验两个参数之和是 2，观测次数是 3，所以两者在平均值里的权重是 $2:3$。抛的次数越多，样本频率的分量就越重。
 
 ![Beta 先验、缩放后的二项似然和 Beta 后验](/images/llm-series/sourced/beta-conjugacy-bayesrules-original.png)
 
-上图换用教材中的另一组数，让“更新”变得可见：黄色先验是 $\mathrm{Beta}(45,55)$，调查数据为 50 次中成功 30 次，绿色后验就是 $\mathrm{Beta}(75,75)$。横轴 $\pi$ 是未知成功率，纵轴是密度；蓝色是为了比较形状而缩放到积分为 1 的似然。绿色曲线把先验偏好的约 0.45 和数据偏好的 0.6 结合起来，并比先验更集中。它不是把黄、蓝两条曲线逐点取平均，而是先相乘、再归一化。
-
-原图未改动：[《Bayes Rules!》第 3 章](https://www.bayesrulesbook.com/chapter-3.html)，Alicia A. Johnson、Miles Q. Ott、Mine Dogucu，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。[原图链接](https://www.bayesrulesbook.com/bookdown_files/figure-html/post-election-ch3-1.png)。
+图里换了一组数。黄色先验是 $\mathrm{Beta}(45,55)$，均值为 0.45。选举民调中，50 人里有 30 人支持这位候选人，样本比例是 0.6。蓝色曲线是把似然缩放到总面积为 1 后画出来的。将它和黄色曲线相乘再归一化，得到绿色的后验 $\mathrm{Beta}(45+30,55+20)=\mathrm{Beta}(75,75)$。后验均值是 0.5，比起样本比例，它更靠近权重较大的先验均值。
 
 <span id="7-multinomial-distribution"></span>
 
 ## 7. 多项分布
-- 定义
 
-> 这里有 $K$ 个互斥且穷尽的类别，概率向量 $p=(p_1,\ldots,p_K)$ 满足 $\sum_i p_i=1$。独立试验 $n$ 次，各类别次数为 $x_1,\ldots,x_K$，满足 $\sum_i x_i=n$。多项分布给出这些次数的联合概率；Dirichlet 则可以描述未知 $p$ 的不确定性。
->
-:::note
-[2] Multinomial Distribution 即多项分布，可以理解为多维的“二项分布”。
-:::
+把硬币换成骰子，每次会出现六种结果中的一种。一般地，假设每次试验都恰好落在 $K$ 个类别中的一个，各类概率组成向量 $p=(p_1,\ldots,p_K)$，满足 $\sum_i p_i=1$。
 
-各类别计数的联合概率为：
+独立试验 $n$ 次，记每个类别出现的次数为 $X_i$。多项分布描述这组计数，记作 $X\mid p\sim\operatorname{Multinomial}(n,p)$。给定一组非负整数 $x_i$，只要 $\sum_i x_i=n$，就有
 
 $$
 P(X_1=x_1,\ldots,X_K=x_K\mid p)
@@ -201,7 +187,7 @@ P(X_1=x_1,\ldots,X_K=x_K\mid p)
 =\frac{\Gamma(n+1)}{\prod_i\Gamma(x_i+1)}\prod_i p_i^{x_i}.
 $$
 
-这里 $\prod$ 表示把各类别对应的项相乘。第二个等号只用了 $\Gamma(r+1)=r!$；下一节会解释阶乘系数为什么出现。
+这里 $\prod$ 表示把各类别对应的项相乘。第二个等号只用了 $\Gamma(r+1)=r!$。下一节会解释阶乘系数为什么出现。
 
 <span id="8-multinomial-distribution的另一种理解"></span>
 
@@ -209,18 +195,9 @@ $$
 
 ## 8. 多项分布为什么要乘阶乘系数
 
-沿用前面的小球例子，可以这样理解多项分布：
+想象有三个箱子 A、B、C。每个球独立地落入其中一个箱子，概率依次为 0.5、0.3、0.2。投 3 个球，最后的计数是 $(2,1,0)$，投球顺序可能是 AAB、ABA 或 BAA。这三种顺序各有 $0.5^2\times0.3$ 的概率，合起来就是 $3\times0.5^2\times0.3=0.225$。
 
-把 $n$ 次试验想成 $n$ 个有编号的小球，每个球独立地以概率 $p_i$ 进入第 $i$ 个箱子。这里有 $K$ 个箱子，不是 $n$ 个箱子：
-
-$$
-P(X_1=x_1,\ldots,X_K=x_K\mid p)
-=\frac{n!}{x_1!\cdots x_K!}\prod_{i=1}^Kp_i^{x_i}.
-$$
-
-符号 $\prod$ 表示把各类别对应项相乘，例如 $\prod_{i=1}^Kp_i^{x_i}=p_1^{x_1}\cdots p_K^{x_K}$。
-
-固定一种类别序列，它的概率是 $\prod_i p_i^{x_i}$；相同计数对应 $n!/(x_1!\cdots x_K!)$ 种序列，所以乘上这个系数。例如三次试验的计数为 $(2,1,0)$，类别概率为 $(0.5,0.3,0.2)$，可能的序列为 AAB、ABA、BAA，总概率是 $3\times0.5^2\times0.3=0.225$。用隔板可以表示各组计数，但随机放隔板本身并不自动等价于独立投球的多项模型。
+一般地，给 $n$ 次投球排顺序，一共有 $n!$ 种排法。但落在同一个箱子里的 $x_i$ 个球互换顺序，看到的类别序列完全一样。所以要为每个箱子除以一个 $x_i!$，最后剩下的不同序列数就是 $n!/(x_1!\cdots x_K!)$。
 
 <span id="9-dirichlet-distribution"></span>
 
@@ -228,69 +205,41 @@ $$
 
 ## 9. 用 Dirichlet 分布更新多个类别的概率
 
-- 定义
+刚才我们知道球落进每个箱子的概率。现在只看得到各箱里的球数，想反推概率向量 $p$，就可以像前面估计硬币的正面概率那样，先给 $p$ 选一个先验。
 
-这里随机对象是概率向量 $p$，而不是前面观察到的计数 $x_i$。令参数向量 $\boldsymbol\alpha=(\alpha_1,\ldots,\alpha_K)$，每个 $\alpha_i>0$：
+Dirichlet 分布给每一类配一个参数 $\alpha_i>0$，记作 $\boldsymbol\alpha=(\alpha_1,\ldots,\alpha_K)$。在所有 $p_i>0$ 且 $\sum_i p_i=1$ 的位置上，密度为
 
 $$
 f(p)=\frac{1}{B(\boldsymbol\alpha)}\prod_{i=1}^Kp_i^{\alpha_i-1},\qquad
 B(\boldsymbol\alpha)=\frac{\prod_i\Gamma(\alpha_i)}{\Gamma(\sum_i\alpha_i)}.
 $$
 
-它只在 $p_i\ge0$、$\sum_i p_i=1$ 的概率单纯形上有概率质量；密度公式在内部 $p_i>0$ 使用。单纯形就是“所有合法概率向量的集合”：例如三分类中，知道前两个概率，第三个就是 $1-p_1-p_2$。因此它只有 $K-1$ 个自由坐标，归一化积分也在这些坐标上进行。[SciPy 定义](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.dirichlet.html)
-
-正文用 $p$ 表示概率向量，用 $x_i$ 表示各类别计数，以免把两个随机对象混淆。
+这里 $B(\boldsymbol\alpha)$ 是多元 Beta 函数，负责归一化。所有满足 $p_i\ge0$、$\sum_i p_i=1$ 的向量组成一个概率单纯形。三分类时，只要知道 $p_1$ 和 $p_2$，就能算出 $p_3=1-p_1-p_2$，所以用一个三角形就能画出全部可能的取值。一般地，积分时只需要 $K-1$ 个自由坐标，详见 [SciPy 定义](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.dirichlet.html)。
 
 ![三分类 Dirichlet 样本在概率三角形中的位置](/images/llm-series/sourced/dirichlet-berkeley.png)
 
-先找三个角上的 p1=1、p2=1、p3=1，再看蓝点往哪一角聚集。这里右下角最密，表示第二个概率往往较大；三角形内部的位置同时决定三个概率，不能把横纵位置当成两个互不约束的参数。
+图里每个蓝点都是从 $\mathrm{Dirichlet}(1,5,1)$ 抽出的一组概率 $(p_1,p_2,p_3)$。三个顶点各对应一类概率为 1。第二个参数最大，所以蓝点大多聚在右下角，也就是 $p_2$ 较大的地方。
 
-每个蓝点代表一整组 $(p_1,p_2,p_3)$，三个概率加起来为 1。三个顶点分别表示某一类概率为 1；靠近右下角的点表示 $p_2$ 较大。这张图使用 $\boldsymbol\alpha=(1,5,1)$，所以样本更多地靠近右下角，而不是均匀铺满三角形。它画的是未知概率向量的样本，不是三类事件各发生了几次。原图：[UC Berkeley Stat 238，Lab 5](https://stat238.berkeley.edu/spring-2026/lab05/)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，未改动。
-
-这里的 $B(\boldsymbol\alpha)$ 是多元 Beta 归一化函数，不是前面的二参数 Beta 分布。计算方法是把各个 $\Gamma(\alpha_i)$ 的乘积除以 $\Gamma(\sum_i\alpha_i)$。
-
-:::note
-多项分布给定 $K$ 个互斥类别的概率向量 $p$，描述各类别计数的分布；Dirichlet 分布描述未知概率向量 $p$ 的不确定性。若先验为 $\mathrm{Dirichlet}(\alpha_1,\ldots,\alpha_K)$，观测到各类别计数 $m_1,\ldots,m_K$ 后，后验为 $\mathrm{Dirichlet}(\alpha_1+m_1,\ldots,\alpha_K+m_K)$。形状参数 $\alpha_i$ 不直接等于观测计数。这与 Beta–二项分布的共轭关系类似。
-:::
-
-- 性质
-
-以一次试验只产生一个类别（例如掷骰子）的场景为例，令 $X$ 为各类别的出现次数。独立老虎机各自的成功率不要求总和为 1，不能直接当作同一个多项分布的类别概率。
-
-各类别的概率组成向量 $p$，这些概率相加为 1。
-
-用分布记号写，就是 $X\mid p\sim\operatorname{Multinomial}(n,p)$。
-
-可以为概率向量 $p$ 选择 Dirichlet 先验。
-
-- 应用
-
-下面用掷骰子的例子说明，观察类别计数后怎样更新概率向量。
-
-这里考虑一个可能不均匀的骰子，不知道每个面朝上的概率。将各面出现次数记为向量 $m=(m_1,\ldots,m_K)$，总次数为 $n=\sum_i m_i$。给定概率向量 $p$，这些计数出现的概率（似然）是：
+把观察到的各类计数记作 $m=(m_1,\ldots,m_K)$，总数为 $n=\sum_i m_i$。这时多项分布给出的似然是
 
 $$
 P(X=m\mid p)=\frac{n!}{\prod_i m_i!}\prod_i p_i^{m_i}.
 $$
 
-把它看作似然时，已经观察到的 $m$ 保持不变。我们改变 $p$，看哪些类别概率更容易产生这份计数。
-
-观察到试验结果后，可以用贝叶斯公式（Bayes rule）求未知参数 $p$ 的后验密度：
+和抛硬币时一样，把它乘上先验密度，再除以观察到这组计数的概率，就能得到后验。
 
 $$
 f(p\mid X=m)=\frac{P(X=m\mid p)f(p)}{P(X=m)}.
 $$
 
-分母 $P(X=m)$ 表示在给定先验下，观察到计数向量 $m$ 的概率：把每一种合法概率向量 $p$ 下的似然，按先验密度加权，再积分。
+分母要把所有可能的 $p$ 都考虑进去。把似然和先验相乘，$p_i$ 的指数从 $\alpha_i-1$ 变成了 $\alpha_i+m_i-1$。在概率单纯形 $\mathcal S$ 上对这部分积分，恰好得到 $B(\boldsymbol\alpha+m)$。因此
 
 $$
 P(X=m)=\int_{\mathcal S}P(X=m\mid p)f(p)\,\mathrm dp
 =\frac{n!}{\prod_i m_i!}\frac{B(\boldsymbol\alpha+m)}{B(\boldsymbol\alpha)}.
 $$
 
-$\mathcal S$ 是前面介绍的概率单纯形，积分使用它的 $K-1$ 个自由坐标；$\boldsymbol\alpha+m$ 表示各坐标分别相加。第二个等号的计算方法是：先合并幂次，剩下的积分恰好是参数为 $\boldsymbol\alpha+m$ 的 Dirichlet 密度所需的归一化常数。它不包含待推断的 $p$，因此是后验归一化所需的常数。
-
-分子中的先验是前面的 Dirichlet 密度。将似然、先验和刚算出的分母代入贝叶斯公式，阶乘系数与 $B(\boldsymbol\alpha)$ 抵消，得到：
+这里 $\boldsymbol\alpha+m$ 表示把每一类的计数加到对应参数上。代回贝叶斯公式，阶乘系数和 $B(\boldsymbol\alpha)$ 都约掉了。
 
 $$
 f(p\mid X=m)
@@ -298,19 +247,13 @@ f(p\mid X=m)
 =\frac{1}{B(\boldsymbol\alpha+m)}\prod_i p_i^{\alpha_i+m_i-1}.
 $$
 
-推导的关键是指数相加：$f(p\mid m)\propto\prod_i p_i^{\alpha_i-1}\prod_i p_i^{m_i}=\prod_i p_i^{\alpha_i+m_i-1}$。分母只依赖已经观察到的计数 $m$，不依赖待推断的 $p$，因此可以并入常数 $c$。这里 $c=1/B(\boldsymbol\alpha+m)$ 起归一化作用，使后验密度的积分为 1。
-
-由此得到，**未知参数 $p$ 的后验仍服从 Dirichlet 分布**：
+这正是一个新的 Dirichlet 密度。
 
 $$
 p\mid X=m\sim\operatorname{Dirichlet}(\alpha_1+m_1,\ldots,\alpha_K+m_K).
 $$
 
-也就是说，每个类别的先验参数加上该类别的观测次数，就得到后验参数。
-
-例如一个三面骰子的先验为 $\mathrm{Dirichlet}(1,1,1)$，观察计数 $(2,1,0)$ 后，后验为 $\mathrm{Dirichlet}(3,2,1)$。各面的后验均值是 $(3/6,2/6,1/6)$：未出现的第三面仍保留正概率。一般地，第 $i$ 个概率的均值为 $\alpha_i/\sum_j\alpha_j$，观察后用更新后的参数代入即可。
-
-这说明如何更新一个骰子的类别概率；它本身还不是选择老虎机的决策算法。若每台机器只返回成功/失败，就分别用 Beta 后验，Thompson Sampling 每轮对每台机器抽一个候选成功率，再选择候选值最大的机器，具体过程见 [Sampling Method](/posts/2024-04-11-sampling-method/)。
+拿三个箱子的例子来说，如果从 $\mathrm{Dirichlet}(1,1,1)$ 出发，观察到 $(2,1,0)$ 后，后验就是 $\mathrm{Dirichlet}(3,2,1)$。第 $i$ 类的均值是该类参数除以参数总和，所以再投一个球，落进 A、B、C 的概率依次是 $3/6,2/6,1/6$。虽然前三个球都没进 C，后验预测仍然给 C 留下了 $1/6$ 的机会。
 
 <span id="10-三种分布的直接联系"></span>
 
@@ -318,13 +261,20 @@ $$
 
 ## 10. 从 Gamma 采样得到 Dirichlet 和 Beta
 
-这几个分布不只是公式里都出现了 Gamma 函数。我们还可以从 Gamma 分布采样，生成 Dirichlet 样本：独立抽取 $Y_i\sim\mathrm{Gamma}(\alpha_i,\text{rate}=1)$，再令 $p_i=Y_i/\sum_jY_j$，所得向量就服从 $\mathrm{Dirichlet}(\boldsymbol\alpha)$。所有 Gamma 必须使用相同 rate，归一化时这个共同尺度会抵消。[NumPy 的采样说明](https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.dirichlet.html)
+要生成一组总和为 1 的概率，可以先独立抽取 $K$ 个正数，再各自除以它们的总和。只要这些正数来自速率相同的 Gamma 分布，结果就服从 Dirichlet 分布。
 
-当 $K=2$，$p_2=1-p_1$，Dirichlet 密度就化为 $p_1^{\alpha_1-1}(1-p_1)^{\alpha_2-1}/B(\alpha_1,\alpha_2)$，即 $p_1\sim\mathrm{Beta}(\alpha_1,\alpha_2)$。所以，二分类的 Dirichlet 分布可以用一个 Beta 分布表示：它描述 $p_1$，另一个概率由 $p_2=1-p_1$ 确定，并不是两个彼此独立的成功率。
+$$
+Y_i\sim\mathrm{Gamma}(\alpha_i,\text{rate}=\beta),\qquad
+p_i=\frac{Y_i}{\sum_jY_j}
+\quad\Longrightarrow\quad
+p\sim\mathrm{Dirichlet}(\boldsymbol\alpha).
+$$
 
-:::note
-如何根据已有分布采样？可以接着看 [Sampling Method](/posts/2024-04-11-sampling-method/)。
-:::
+共同的尺度在分子、分母中抵消了，所以取 $\beta=1$ 就行。具体实现可以看 [NumPy 的采样说明](https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.dirichlet.html)。
+
+只用两个箱子时，$p_2=1-p_1$。代入 Dirichlet 密度就得到 $p_1^{\alpha_1-1}(1-p_1)^{\alpha_2-1}/B(\alpha_1,\alpha_2)$。也就是说，$Y_1/(Y_1+Y_2)$ 恰好服从 $\mathrm{Beta}(\alpha_1,\alpha_2)$。这又回到了开头的硬币。
+
+如果面对的是几台老虎机，每台机器都有各自的成功率，几台机器甚至可能同时有很高的成功率。这时可以给每台机器单独建一个 Beta 模型。怎么从这些模型里抽样、决定下一轮试哪一台，见[用 Thompson Sampling 选择老虎机](/posts/2024-04-11-sampling-method/)。
 
 <span id="reference"></span>
 
@@ -336,3 +286,11 @@ $$
 
 [3] [https://readmedium.com/en/https:/towardsdatascience.com/dirichlet-distribution-the-underlying-intuition-and-python-implementation-59af3c5d3ca2](https://readmedium.com/en/https:/towardsdatascience.com/dirichlet-distribution-the-underlying-intuition-and-python-implementation-59af3c5d3ca2)
 
+<details class="image-credits" data-pagefind-ignore>
+<summary>配图来源与许可</summary>
+
+1. [SciPy Gamma 示例](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.gamma.html)，SciPy Developers，[BSD 许可](/images/llm-series/sourced/scipy-license.txt)。
+2. [《Bayes Rules!》第 3 章](https://www.bayesrulesbook.com/chapter-3.html)，Alicia A. Johnson、Miles Q. Ott、Mine Dogucu，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。[原图链接](https://www.bayesrulesbook.com/bookdown_files/figure-html/post-election-ch3-1.png)。
+3. [UC Berkeley Stat 238，Lab 5](https://stat238.berkeley.edu/spring-2026/lab05/)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+</details>

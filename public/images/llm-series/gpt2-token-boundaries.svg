@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="title">
+  <title id="title">GPT-2 怎样拆开一行文字</title>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="0" y="0" width="720" height="470" rx="0" fill="#faf9f5"/>
+    <rect x="29" y="28" width="6" height="26" rx="3" fill="#09685f"/>
+    <text x="49" y="51" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">GPT-2 怎样拆开一行文字</text>
+    <text x="30" y="102" text-anchor="start" font-size="28" font-weight="600" fill="#192f43" font-family="Menlo, Consolas, monospace">1275 + 6773 = 8048</text>
+    <text x="689" y="101" text-anchor="end" font-size="22" font-weight="650" fill="#09685f">8 个 token</text>
+    <rect x="30" y="125" width="77" height="50" rx="9" fill="#d6f0e7"/>
+    <text x="68.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">12</text>
+    <text x="68.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">1065</text>
+    <rect x="113" y="125" width="77" height="50" rx="9" fill="#e0ecfb"/>
+    <text x="151.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#255999" font-family="Menlo, Consolas, monospace">75</text>
+    <text x="151.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">2425</text>
+    <rect x="196" y="125" width="77" height="50" rx="9" fill="#d6f0e7"/>
+    <text x="234.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">␣+</text>
+    <text x="234.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">1343</text>
+    <rect x="279" y="125" width="77" height="50" rx="9" fill="#e0ecfb"/>
+    <text x="317.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#255999" font-family="Menlo, Consolas, monospace">␣6</text>
+    <text x="317.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">718</text>
+    <rect x="362" y="125" width="77" height="50" rx="9" fill="#d6f0e7"/>
+    <text x="400.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">773</text>
+    <text x="400.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">46871</text>
+    <rect x="445" y="125" width="77" height="50" rx="9" fill="#e0ecfb"/>
+    <text x="483.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#255999" font-family="Menlo, Consolas, monospace">␣=</text>
+    <text x="483.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">796</text>
+    <rect x="528" y="125" width="77" height="50" rx="9" fill="#d6f0e7"/>
+    <text x="566.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">␣80</text>
+    <text x="566.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">4019</text>
+    <rect x="611" y="125" width="77" height="50" rx="9" fill="#e0ecfb"/>
+    <text x="649.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#255999" font-family="Menlo, Consolas, monospace">48</text>
+    <text x="649.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">2780</text>
+    <text x="30" y="246" text-anchor="start" font-size="21" font-weight="500" fill="#466074">每个色块是一个 token，下方是它的 ID。␣ 表示空格。</text>
+    <path d="M30 271H690" stroke="#ced9db" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="30" y="316" text-anchor="start" font-size="26" font-weight="650" fill="#192f43" font-family="Menlo, Consolas, monospace">Egg</text>
+    <rect x="30" y="336" width="92" height="49" rx="9" fill="#d6f0e7"/>
+    <text x="76" y="369" text-anchor="middle" font-size="26" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">E</text>
+    <text x="76" y="417" text-anchor="middle" font-size="21" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">36</text>
+    <rect x="130" y="336" width="92" height="49" rx="9" fill="#e0ecfb"/>
+    <text x="176" y="369" text-anchor="middle" font-size="26" font-weight="650" fill="#255999" font-family="Menlo, Consolas, monospace">gg</text>
+    <text x="176" y="417" text-anchor="middle" font-size="21" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">1130</text>
+    <text x="256" y="316" text-anchor="start" font-size="26" font-weight="650" fill="#192f43" font-family="Menlo, Consolas, monospace">␣Egg</text>
+    <rect x="256" y="336" width="192" height="49" rx="9" fill="#d6f0e7"/>
+    <text x="352" y="369" text-anchor="middle" font-size="26" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">␣Egg</text>
+    <text x="352" y="417" text-anchor="middle" font-size="21" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">14562</text>
+    <text x="482" y="316" text-anchor="start" font-size="26" font-weight="650" fill="#192f43" font-family="Menlo, Consolas, monospace">egg</text>
+    <rect x="482" y="336" width="192" height="49" rx="9" fill="#d6f0e7"/>
+    <text x="578" y="369" text-anchor="middle" font-size="26" font-weight="650" fill="#09685f" font-family="Menlo, Consolas, monospace">egg</text>
+    <text x="578" y="417" text-anchor="middle" font-size="21" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">33856</text>
+  </g>
+</svg>

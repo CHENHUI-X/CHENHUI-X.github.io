@@ -12,11 +12,11 @@ tags:
 draft: false
 ---
 
-这是大模型系列中「显存」子系列的第四篇。上一篇[微调时怎样节省显存](/posts/2026-06-16-llm-mem-opt-5-sft/)讨论了训练时的参数、梯度与激活；训练完成后，接下来要让模型生成回答。这篇沿一次生成的执行顺序，先看 Prefill / Decode 与 KV 复用，再算权重、缓存和工作区，最后排查 OOM。
+上一篇[微调时怎样节省显存](/posts/2026-06-16-llm-mem-opt-5-sft/)讲的是训练。现在模型训好了，换一张有 16 GiB 显存的卡，能用 BF16 跑 Llama-3-8B 吗？
 
-普通推理不更新参数，通常也不需要加载梯度和优化器状态。关闭梯度记录后，各层中间结果不必留给反向传播，临时空间在计算后可以释放或复用。但生成后续 token 时还要读取历史 K/V，因此 KV Cache 会跨步骤保留。估算时要重新计算实际仍在使用的张量，不能直接沿用训练显存的固定倍数。
+光看权重，约 14.96 GiB，似乎还放得下。可让模型读完 8,192 个 token，存下每层的 Key 和 Value 又要 1 GiB。两项加起来，卡上只剩约 43.5 MiB。模型计算时要用的临时空间又从哪儿来？
 
-如果还不熟悉 token 怎样经过模型，可以先读 [Transformer Decoder 入门](/posts/2024-04-13-text-generator-with-transformer-decoder/)。这里不展开采样策略；logits 怎样选出下一个 token，见[解码策略](/posts/2026-05-16-llm-decoding-strategies/)。只想估算容量，可以跳到 [Llama 参数计数](#1-模型参数从矩阵数到精确总数)；KV 的完整手算保留在[第 2 节](#cache-computation)。
+这篇从一次生成讲起，看看哪些数据用完就能释放，哪些要留到下一步。想跟着手算，可以先看[单头注意力](#cache-computation)，也可以直接跳到 [Llama 参数计数](#1-模型参数从矩阵数到精确总数)。需要补背景的话，[Transformer Decoder 入门](/posts/2024-04-13-text-generator-with-transformer-decoder/)讲 token 怎么经过模型，[解码策略](/posts/2026-05-16-llm-decoding-strategies/)讲怎么从 logits 中选出下一个 token。
 
 <span id="0-先说明模型和计算边界"></span>
 
@@ -24,39 +24,35 @@ draft: false
 
 ## 0. 先确定模型版本和计算条件
 
-下面以**原版 Meta Llama-3-8B** 为例，默认单设备、完整权重、BF16、无 offload（不把权重或缓存移到 CPU 内存等位置），后续 Llama 版本的参数和限制可能不同。原版支持 8,192 token 上下文；文中的 32K/128K 只用于按相同架构计算更长缓存的大小，不能当成该 checkpoint 的部署能力。[Meta 官方说明](https://github.com/meta-llama/llama3#inference)也指出其示例会按最大长度和 batch 预分配缓存。
+算例用的是原版 Meta Llama-3-8B，权重和 KV Cache 都用 BF16，全部放在一张卡上。原版的上下文上限是 8,192 个 token，后面表格中的 32K、128K 用来推算相同架构下缓存会长到多大。[Meta 的示例代码](https://github.com/meta-llama/llama3#inference)会根据最大长度和最大 batch 提前分配缓存。
 
-沿用[显存基础的单位约定](/posts/2026-06-12-llm-mem-opt-1-fundamentals/#1-bitbytegb-与-gib)：$\Psi$ 是参数个数，$M$ 是 bytes；$b_w$、$b_{kv}$、$b_a$ 分别是权重、KV 和某个临时张量每元素的字节数。容量统一以 GiB 对照，必要时另列 GB。
+沿用[显存基础的单位约定](/posts/2026-06-12-llm-mem-opt-1-fundamentals/#1-bitbytegb-与-gib)，用 $\Psi$ 记参数个数，$M$ 记字节数。$b_w$、$b_{kv}$、$b_a$ 分别表示权重、缓存、临时张量里每个元素占多少字节。下文用 GiB 比较容量，$1\text{ GiB}=2^{30}$ 字节。
 
-判断某张卡能否运行模型，先算权重和缓存，再用选定的引擎测试峰值。同一张卡能否跑得下，还会随长度、并发和实现而改变。
+推理时可以省掉梯度和优化器状态。关掉梯度记录后，各层用完的中间结果也能及时释放或复用。KV Cache 要留得久一些，原因就在生成下一段文字的过程里。
 
 <span id="prefill-decode-flow"></span>
 
 ## 1. 一次生成先做 Prefill，再做 Decode
 
-比如输入经过分词有 3 个 token：第一次把 3 个一起送进模型，称为 **prefill**，末位置的输出可以选出第 4 个 token。接下来把刚选出的第 4 个 token 送入模型，并读取前 3 个的缓存，便能选出第 5 个，这一步称为 **decode**。用户看到了第 4 个 token，并不表示第 4 个的 K/V 已经算好；它在下一次前向时才写入。
+假设输入只有 3 个 token。第一轮，模型一次读完这 3 个 token，保存它们在每一层的 K、V，再根据末位置的输出选出第 4 个 token。这一步叫 **Prefill**。
 
-Prefill 处理一段输入并建立 KV；decode 通常为每个活动请求处理一个新 token，复用已有 KV。
+第二轮，模型只读入刚选出的第 4 个 token，算出它的 K、V，接到前 3 个位置的缓存后面，再预测第 5 个 token。这一步叫 **Decode**。这里有个时间差。模型先选出一个 token，等下一轮把它当作输入时，才会把它的 K、V 写进缓存。
 
-下图用 $S$ 表示本次处理的 Query 数，$T$ 表示可访问的总 Key 数，$d_h$ 表示一个注意力头的向量维度。
+下图把一次 Decode 画了出来。试着先找出这一轮读入的词和预测的词。
 
 <!-- concept-figure:kv-prefill-decode -->
 
 ![Hugging Face 的 KV cache 原图：当前 will 的单个 query 读取历史蓝色 K/V 和当前新增的白色 K/V，输出下一个 token be](/images/llm-series/annotated/foundation-kv-cache-zh.webp)
 
-*图：单步 decode 的 KV Cache，中文编号与引线为辅助标注。原图：Rémi Ouazan Reboul、Arthur Zucker、Luc Georges（Hugging Face），[Continuous batching](https://huggingface.co/blog/continuous_batching#kv-cache)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。[查看未加中文标注的原图](/images/llm-series/sourced/huggingface-kv-cache.png)。*
+模型读入 `will`，用它的 Query 去查前面蓝色的 7 个位置和 `will` 自己的 K、V。绿色这一行标出它能看到的 8 个位置，各位置分到多少权重，要看点积分数经过缩放和 softmax 后的结果。右侧的 `be` 是本轮预测，它的 K、V 要等下一轮才会出现。
 
-- **① 当前 Query：** 左侧 `will` 是本轮已知输入，只有一个 Query，所以绿色区域只有一行；`[1,1,A]` 依次表示 batch、Query 数、头维度。图按单个 attention head 简化，$A$ 对应本文 $d_h$。
-- **② 历史缓存：** 蓝色的 `<bos>` 到 `ject` 已有各自的 K、V，无需本轮重新计算；图把同一位置的两份向量合写为 K / V。缓存保存的是向量，不是此前的 attention 权重。
-- **③ 本轮新增 K/V：** 上方白色 `will` 的 K、V 追加到缓存，因此 `[1,n+1,A]` 的中间一轴是历史 $n$ 个位置加当前 1 个。本轮 $S=1$、$T=n+1$，每步 Query 数不变，缓存长度却继续增长。
-- **④ 允许读取的位置：** 绿色格表示当前 Query 可以读取全部这些位置，并不表示权重相同。实际权重仍由点积分数和 softmax 决定，不能看到同色就平均分配。
-- **⑤ 预测下一个 token：** 右边红箭头指向 `be`，代表经过模型后续处理得到的下一个 token。此时新增缓存的是 `will`，还不是 `be`；下一步把 `be` 作为输入时，才计算它的 K、V。
+图里只画了一个注意力头，`A` 对应头维度 $d_h$。若已有 $n$ 个位置，Query 的形状是 $[1,1,d_h]$，K 和 V 各为 $[1,n+1,d_h]$。每轮只算一个新 Query，它要读的缓存却越来越长。
 
 <!-- /concept-figure:kv-prefill-decode -->
 
-长 prompt 的 Prefill 更容易形成较大的矩阵乘；小 batch Decode 每步工作量小，却仍要读取权重和历史 KV，常受内存带宽限制。两者不能被固定称为「算力阶段」或「带宽阶段」：batch、上下文、硬件和实现都会改变瓶颈。[SARATHI 论文](https://arxiv.org/abs/2308.16369)据此讨论了 Prefill / Decode 调度。首 token 延迟、逐 token 延迟和整体吞吐也应分开观察。
+两个阶段的速度也常常差在这里。长提示词可以让 Prefill 一次做大矩阵乘法，充分利用算力。小批量 Decode 每步只算几个新位置，仍要读模型权重和历史 K/V，时间容易花在搬数据上。[SARATHI 论文](https://arxiv.org/abs/2308.16369)讨论了怎样把两类工作放在一起调度。实际测速时，首个 token 要等多久、之后每个 token 要等多久、整台机器每秒能生成多少个 token，值得分开看。
 
-图中历史 K/V 为什么可以直接拿来用？关键是因果注意力下，后来追加的 token 不会改变旧位置的结果。
+还有一个问题。句子变长了，为什么前 7 个位置的 K、V 还能原样用？
 
 <a id="cache-computation"></a>
 
@@ -64,9 +60,7 @@ Prefill 处理一段输入并建立 KV；decode 通常为每个活动请求处�
 
 ## 2. KV Cache 为什么能复用历史结果
 
-下面用前向公式和一个单头手算解释缓存更新。先理解「旧位置不受新 token 影响」，再看每层具体缓存了什么；算例可以按需阅读。
-
-以下仍讨论 decoder-only、causal self-attention、普通推理模式。单头手算暂省略 batch、多头拼接、位置变换和输出投影；隐藏维度记作 $d$，每头维度记作 $d_h$，不把二者混用。
+先看带因果掩码的 Decoder，挑出一层里的一个注意力头，暂时省去批次、多头拼接、位置变换和输出投影。
 
 <span id="61-kv-cache-的前向更新"></span>
 
@@ -88,15 +82,15 @@ $$
 q_t=h_tW_Q,\qquad k_t=h_tW_K,\qquad v_t=h_tW_V.
 $$
 
-$W_K$ 是模型参数，推理时通常不变；$k_t$ 是对一个 token 算出的向量。把不同位置的 $k_t$ 按行放在一起，才得到随上下文增长的 $K$。**追加新 token 时增长的是 K 和 V，不是 W_K 和 W_V。**
+$W_K$ 是训练得到的投影矩阵，所有位置共用。每处理一个新位置，就用它算出一行 $k_t$，追加到缓存矩阵 $K$ 末尾。$V$ 也一样。**每轮多存的是两行向量，投影矩阵的大小始终不变。**
 
-在带 RoPE 的模型中，Query 和 Key 还要按正确的位置进行旋转，通常缓存已经完成位置变换的 Key。具体缓存内容应与模型实现一致，不能为了复用而改变位置编号。
+以 Llama 为例，模型还会用 RoPE 按位置旋转 Query 和 Key。它把旋转后的 Key 写进缓存，所以复用时也要对齐位置编号。
 
 <span id="612-为什么历史结果可以复用"></span>
 
 ### 2.2 为什么历史结果可以复用？
 
-因果注意力中，旧位置不能看到后来追加的 token。在模型参数、位置编码和旧上下文不变，且关闭训练随机性的条件下，追加 token 不会改变旧位置在各层的结果。
+以图中的 `ject` 为例，因果掩码让它只能看到自己和更早的位置。后面接上 `will` 之后，`ject` 在第一层读到的内容没变，输出也就没变。这样逐层推下去，只要模型权重、前缀和位置编码保持一致，推理时又关闭了 dropout 等随机操作，旧位置在每一层的 K、V 就都能复用。
 
 因此，已经处理了 $t-1$ 个 token 时，可以保存每一层的：
 
@@ -115,20 +109,16 @@ $$
 
 $$
 s_t=\frac{q_tK_{1:t}^{\top}}{\sqrt{d_h}}+M_t
-\in\mathbb R^{1\times t},\qquad
+\in(\mathbb R\cup\{-\infty\})^{1\times t},\qquad
  a_t=\operatorname{softmax}(s_t),\qquad
  o_t=a_tV_{1:t}\in\mathbb R^{1\times d_h}.
 $$
 
-这里需要区分三个对象：
+把这行公式拆开看，先算 $q_t$ 和各个 Key 的点积，除以 $\sqrt{d_h}$，再加上掩码 $M_t$，得到分数 $s_t$。掩码在有效位置取 0，在需要跳过的位置取 $-\infty$。单步 Decode 的缓存里通常只有过去和当前的位置，批处理时还要跳过补齐的 token 和预分配的空槽。
 
-- $q_tK^\top$ 是点积分数
-- $s_t$ 是完成缩放并加上 mask 的 attention scores
-- $a_t$ 是 softmax 后、和为 1 的 attention weights，**用它与 V 相乘**
+softmax 把分数变成一组和为 1 的权重。对当前这一行，第 $j$ 个位置的权重为 $a_{t,j}=e^{s_{t,j}}/\sum_k e^{s_{t,k}}$。例如分数 $[0,\log 2]$ 取指数后是 $[1,2]$，归一化就得到 $[1/3,2/3]$。实际计算常先给整行减去最大值，防止指数溢出。
 
-softmax 把每个分数取指数，再除以全部允许位置的指数之和：$a_j=\exp(s_j)/\sum_k\exp(s_k)$。其中 $j$ 是当前要算权重的位置，$k$ 遍历所有允许关注的位置。例如分数 $[0,\log2]$ 变成权重 $[1/3,2/3]$；为避免数值溢出，可以先给所有分数减去同一个最大值，结果不变。这里 $\log$ 是自然对数，$\exp$ 是它的反函数。
-
-$M_t$ 在允许关注的位置取 0，在被屏蔽的位置取 $-\infty$。若缓存中只有过去和当前的有效 token，这一行没有未来位置需要屏蔽；批处理的 padding、预分配缓存的空槽位仍需处理。$o_t$ 只是这一层这个 head 的输出，还要经过剩余网络和词表投影才能预测下一个 token。[Transformer 原论文](https://arxiv.org/abs/1706.03762)给出了 scaled dot-product attention 的定义。
+最后按这些权重把 Value 向量加起来，就得到这个头的输出 $o_t$。它还要经过后续网络和词表投影，模型才能预测下一个 token。完整定义见 [Transformer 原论文](https://arxiv.org/abs/1706.03762)。
 
 <span id="613-一个可以逐步核算的例子"></span>
 
@@ -136,7 +126,7 @@ $M_t$ 在允许关注的位置取 0，在被屏蔽的位置取 $-\infty$。若�
 
 ### 2.3 三个位置的单头注意力算例
 
-下面用三个位置的假想隐藏向量演示一次单头计算，不把它们当作某个真实单词的向量。设 $d=d_h=2$：
+取三个位置，把隐藏维度和头维度都设成 2，方便手算。令 $d=d_h=2$，输入与投影矩阵分别为
 
 $$
 h_1=[1,0],\qquad h_2=[0,1],\qquad h_3=[1,1],
@@ -174,9 +164,9 @@ o_3=a_3V_{1:3}
 \approx[1.575975,\ 0.716005].
 $$
 
-也可以把三个位置一起重算，在完整 $3\times3$ 的 score 矩阵上加 causal mask，再取第三行，结果相同。KV Cache 省掉的是旧位置的重复投影和重复网络计算；这一行仍然要读取历史 K、V 并做 attention。
+输出的第一维可以直接验算。三个 Value 的第一维分别是 1、1、2，所以加权和等于 $1+a_{3,3}\approx1.575975$。第二维分别是 1、0、1，加权和就是 $1-a_{3,2}\approx0.716005$。
 
-核算时先检查投影、缩放、softmax 权重和加权求和四步；把缓存路径与整段重算的第三行对照，可以检查复用是否改变了结果。
+如果把三个位置一起送进模型，完整分数矩阵有 $3\times3$ 个元素。加上因果掩码后，前两行看不到第三个位置，第三行用到的还是上面这三个 Key 和 Value。用缓存时只算第三行，就能得到同样的输出。
 
 <span id="614-缓存的收益与边界"></span>
 
@@ -186,14 +176,14 @@ $$
 
 ### 2.4 缓存省了多少计算，什么时候会失效
 
-对于单层单头，处理新位置的 attention 计算量随缓存长度 $t$ 增长，约为 $O(td_h)$。KV Cache 省掉了重复计算，但上下文越长，新 query 仍需要读取越多的 K/V，因此 Decode 的计算量不会一直不变。每一层都要保留自己的 K/V；怎样按多层、多请求和 KV 头数核算容量，见[第 4 节的容量公式](#2-kv-cache缓存哪些对象数哪些头)。
+一层一个头，若每步重算长度为 $t$ 的整段注意力，要做 $O(t^2d_h)$ 的计算。用 KV Cache 后只算新的一行，降到 $O(td_h)$，旧位置的投影和前馈网络也省了。这个式子里还有一个 $t$，因为新 Query 仍要读前面的 K、V。缓存本身占多少显存，见[第 4 节的容量公式](#2-kv-cache缓存哪些对象数哪些头)。
 
-缓存也不是无条件复用：如果旧 prompt、模型权重、位置处理方式改变，原有缓存可能失效。滑动窗口、GQA/MQA、缓存量化或分页管理会改变保存方式，应分别分析。Prefill/Decode 的缓存形状和更新流程可对照 [Hugging Face Caching 文档](https://huggingface.co/docs/transformers/v4.57.1/en/cache_explanation)。
+比如用户改了提示词中间的一个词，从第一个变化的 token 开始，后面各位置能看到的内容就变了，通常要从这里重算。换模型权重或位置编码时，也要重新检查旧缓存是否可用。缓存形状和更新流程见 [Hugging Face Caching 文档](https://huggingface.co/docs/transformers/v4.57.1/en/cache_explanation)。
 
 <details markdown="1">
 <summary>思考：为什么通常不缓存历史 Query？</summary>
 
-普通自回归 Decode 要计算的是新位置的输出，所以需要当前 Query 查询历史 K、V。历史 Query 用于计算历史位置的输出，下一轮无需再计算那些输出，自然不需要保存它们供这一步使用。这是当前生成流程下的结论，不代表 Query 在任何算法里都不能缓存。
+看上面的第三行，参与计算的是 $q_3$ 和三个位置的 K、V。$q_1$、$q_2$ 已经完成了各自那一行的计算，后面的 token 用不上它们。
 
 </details>
 
@@ -209,9 +199,9 @@ $$
 
 ### 3.1 一个 token 会经过哪些层
 
-为核算参数，只需记住这条路径：token ID 经 embedding 变成长度 $d$ 的向量，经过 $L$ 个 Transformer block，再由 LM head 投影成 $V$ 个词表分数。每个 block 包含 attention、FFN 和归一化层。
+token ID 先经 embedding 变成长度为 $d$ 的向量，依次经过 $L$ 个 Transformer block，做完最后一次 RMSNorm，再由 LM head 输出 $V$ 个词表分数。每个 block 都有注意力、前馈网络（FFN）和归一化层。
 
-$d$ 是隐藏维度，$L$ 是层数，$V$ 是词表大小。attention head 是注意力中的一路投影与汇总，不是输出词表分数的 LM head；每个注意力头的维度是 $d_h$。下面分别数 Query 与 KV 的投影宽度，再数 FFN 和词表矩阵。
+下面按这条路径数参数。注意力里的每个头负责一组维度为 $d_h$ 的向量，最后的 LM head 则负责把隐藏向量投影到整个词表。这里用 $V$ 表示词表大小，注意力公式里同一个字母表示 Value 矩阵。
 
 | 超参数 | 符号 | Llama-3-8B 的值 |
 |--------|------|----------------|
@@ -247,9 +237,13 @@ $d$ 是隐藏维度，$L$ 是层数，$V$ 是词表大小。attention head 是�
 | 两个 RMSNorm | $2d$ | 8,192 |
 | **单个 Transformer block** | 上述各项之和 | **218,112,000** |
 
-这里先数模型里有多少个参数，下一步才乘以每个参数占用的字节数，换算成权重显存。
+FFN 为什么有三个矩阵？对一个行向量 $h$，Llama 的 SwiGLU 可以写成
 
-为什么 FFN 有三个矩阵？对一个行向量 $h$，Llama 的 SwiGLU FFN 可写成 $[\operatorname{SiLU}(hW_{gate})\odot(hW_{up})]W_{down}$。前两路都把 $d$ 个数变成 $d_{ff}$ 个数，再逐元素相乘（$\odot$），最后投影回 $d$；SiLU 是一个逐元素非线性函数。这就对应两份 $d\times d_{ff}$ 与一份 $d_{ff}\times d$。RMSNorm 则调整向量尺度并逐维乘上可训练系数，所以每个 norm 只数 $d$ 个参数。计算参数量时，知道这些矩阵各自的作用即可，暂时不必掌握每个算子的完整推导。
+$$
+\operatorname{FFN}(h)=[\operatorname{SiLU}(hW_{\mathrm{gate}})\odot(hW_{\mathrm{up}})]W_{\mathrm{down}}.
+$$
+
+前两路各用一个矩阵把 $d$ 个数变成 $d_{ff}$ 个数。门控分支经过 SiLU 激活后，和另一路逐元素相乘（$\odot$），再用第三个矩阵投影回 $d$ 维。每个 RMSNorm 只学一组逐维缩放系数，所以各有 $d$ 个参数。
 
 <span id="13-别漏掉-embeddinglm-head-与最后一个-norm"></span>
 
@@ -276,9 +270,7 @@ M_w=2\Psi=16{,}060{,}522{,}496\text{ bytes}
 \approx16.0605\text{ GB}\approx14.9575\text{ GiB}
 $$
 
-**FFN 占单个 block 约 80.8%，占全模型约 70.2%。** 前者是 $176{,}160{,}768/218{,}112{,}000$；后者是 $32\times176{,}160{,}768/\Psi$。因为全模型还包含两个大词表矩阵，不能把「block 内 80%」直接说成全模型占比。
-
-这也说明 FlashAttention 不会缩小已加载的权重：它优化的是注意力执行方式，权重矩阵本身仍在。
+**FFN 占单个 block 的 80.8%，占整个模型的 70.2%。** 单个 block 里，FFN 有约 1.76 亿个参数，总共约 2.18 亿个。算全模型时，分母里还多了两个合计约 10.51 亿参数的词表矩阵，FFN 的占比自然就降了。
 
 <span id="14-位宽换算与编码本体"></span>
 
@@ -293,9 +285,9 @@ $$
 | FP8 / INT8 | 1 | 7.4788 |
 | 打包 INT4 | 0.5 | 3.7394 |
 
-各行采用上面逐个矩阵算出的 8,030,261,248 个参数；不能把模型名称里的「8B」直接当作精确参数量。
+表中每一行都用精确的参数量 $8{,}030{,}261{,}248$ 乘以存储宽度。以 INT4 为例，两个参数打包进一个字节，光存编码约需 3.74 GiB。
 
-低位宽各行只计算所有参数采用同一位宽时的**权重本身的数据大小**，未计 scale、可能的 zero-point、高精度层和对齐，不是 checkpoint 或运行进程的实测大小。分片、offload、混合 dtype 和共享权重还会改变每张卡的显存占用；MoE 也不能只按每个 token 使用的参数量估计全部已加载权重。
+实际量化模型还要存缩放系数（scale），有些方案还会存零点（zero-point）或让部分层保留高精度。遇到混合精度、分片或 offload，就按当前卡上实际存放的张量分别计算。MoE 模型也要把已经加载、这一步没用到的专家权重算进去。
 
 <span id="2-kv-cache缓存哪些对象数哪些头"></span>
 
@@ -311,7 +303,7 @@ $$
 
 ### 4.1 缓存前文的 K 和 V，省掉重复计算
 
-KV Cache 为后续 token 保存每层历史位置的 K/V；过去的 Query 不属于这份持久缓存。为什么旧结果可复用，以及新 token 如何与旧缓存拼接并得到输出，完整推导与手算例子见[第 2 节的缓存前向机制](#cache-computation)。下面只计算这份缓存需要多少存储。
+[第 2 节](#cache-computation)只算了一个头。换成 Llama-3-8B，一层有 32 个 Query 头，但只存 8 组 K/V。如果按 32 组来算，估算值就是这份缓存大小的 4 倍。为什么只用 8 组就够了？
 
 <span id="22-mhagqamqa-对应不同-kv-头数"></span>
 
@@ -323,29 +315,23 @@ KV Cache 为后续 token 保存每层历史位置的 K/V；过去的 Query 不�
 | GQA（Grouped-Query Attention） | 常见为 $1<n_{kv}<n_h$ | 每组 query heads 共用一组 K/V |
 | MQA（Multi-Query Attention） | $n_{kv}=1$ | 所有 query heads 共用一组 K/V |
 
-通常每组包含 $n_h/n_{kv}$ 个 query heads，要求能均匀分组；GQA 也可广义地包含 MHA 和 MQA 两个端点。Llama-3-8B 是 32 个 query heads、8 个 KV heads，每组 4 个 query heads。[GQA 论文](https://arxiv.org/abs/2305.13245)讨论了这些架构之间的取舍。
-
-共享的是 K/V，不是所有 query 的 attention scores。因此缓存按 $n_{kv}$ 数，显式分数张量仍按 $n_h$ 数。高效实现可直接复用 KV；若 kernel 临时展开 KV 到 query 头数，那是额外工作区，不应误记成架构规定的持久缓存。
+[GQA 论文](https://arxiv.org/abs/2305.13245)把 Query 头均匀分组，每组的 $n_h/n_{kv}$ 个头共用一组 K/V。每组只有一个头就回到 MHA，所有头分到同一组就是 MQA。
 
 <span id="23-从形状推导容量"></span>
 
-把“共享 K/V”画出来，就不容易把 Query 头数误代进缓存公式。
-
 ![GQA 论文原图加中文标注：相同八个 Query 头分别配八组、四组和一组 K/V](/images/llm-series/annotated/mt-gqa-zh.webp)
 
-*来源：Joshua Ainslie 等，[GQA，Figure 2](https://arxiv.org/html/2305.13245v3#S2.F2)；中文为辅助标注；[查看原图](/images/llm-series/sourced/mt-gqa-architecture-original.png)。原图采用 CC BY 4.0 许可。*
+图中蓝色的 Query 始终有 8 个，红色的 Key 和黄色的 Value 从左到右分别有 8、4、1 组。其他条件相同，三种缓存的大小之比就是 $8:4:1$。
 
-1. **蓝色 Q 数量不变**：原图三个面板都画了 8 个 Query 头；共享的是红色 K 与黄色 V，不是把每个 Q 的输出合并为一个。
-2. **中间每两个 Q 共享一组 K/V**：这是图中的 8 Q / 4 KV 教学配置。本文 Llama-3-8B 用的是 32 Q / 8 KV，即每四个 Q 共享，不能照抄原图头数。
-3. **缓存按实际 K/V 头数存**：相同层数、长度、头维度和 dtype 下，图中三种缓存量之比为 8:4:1。注意力仍分别为各 Query 头计算，缓存缩小不等于全部注意力计算同比缩小。
+中间的图每两个 Query 共用一组 K/V。Llama-3-8B 则是 $32/8=4$ 个 Query 共用一组。这 4 个 Query 各自计算分数，所以**缓存按 8 组算，完整注意力分数按 32 个头算**。有些实现会在计算时把 K/V 临时展开到 32 个头，这部分计入工作区。
 
 <span id="23-按层数头数和-token-数计算-kv-大小"></span>
 
 ### 4.3 按层数、头数和 token 数计算 KV 大小
 
-一层的 K、V 各有逻辑形状 $[B,T,n_{kv},d_h]$，每个元素占 $b_{kv}$ bytes。下面假设每层的缓存配置相同。
+假设有 $B$ 个请求，每个请求已经处理了 $T$ 个 token。每个位置存 $n_{kv}$ 组 K/V，每个头有 $d_h$ 个数。一层的 K 和 V 形状都是 $[B,T,n_{kv},d_h]$。
 
-方括号表示多维数组的各轴长度：$B$ 是同时缓存的请求数，$T$ 是每个请求已处理的 token 数，$n_{kv}$ 是每个 token 保存的 KV 头数，每个头有 $d_h$ 个数。把各轴相乘得到一份 K 的元素数；再乘 2 是同时保存 K 和 V，乘 $L$ 是每一层都有独立缓存。这样就能逐项数出缓存里的元素，而不必猜一个经验倍数。
+把四个维度相乘，再乘每个元素的字节数 $b_{kv}$，就得到这一层 K 的大小。V 也占同样的空间，$L$ 层各存一份，所以总字节数为
 
 $$
 M_{\text{KV,logical}}=2L n_{kv}d_h b_{kv}BT
@@ -357,9 +343,9 @@ $$
 M_{\text{KV,logical}}=2L n_{kv}d_h b_{kv}\sum_{i=1}^{B}T_i
 $$
 
-$T_i$ 是已写入缓存的 token 数，包括已处理的 prompt 和生成 token；刚从 logits 采样出、尚未送入下一次前向的 token，未必已写入缓存。
+这里数的是**已经写入缓存的 token**。回到开头的例子，模型刚读完 3 个输入并选出第 4 个 token 时，$T_i$ 仍然是 3。
 
-这个公式假设无共享、无裁剪、完整注意力，且每层 K/V 的头数、维度、dtype 相同。滑动窗口、混合层结构、压缩潜变量缓存、量化 scale 和特殊架构需要改按实际层/张量求和。Padding 到最大长度的实现也可能占用 $BT_{\max}$，而非有效长度和。
+上式按各请求独立、每层保留完整历史、缓存规格相同来算。如果把请求都补齐到最长的 $T_{\max}$，就按 $BT_{\max}$ 个位置分配。滑动窗口只计仍保留的位置，各层规格不同时逐层相加，量化缓存还要另计 scale。
 
 <span id="24-具体数字权重和-kv-必须用同一单位"></span>
 
@@ -382,9 +368,9 @@ $$
 | 32,768（外推） | 4 GiB，约 4.2950 GB | 26.74% | 18.9575 GiB |
 | 131,072（外推） | 16 GiB，约 17.1799 GB | 106.97% | 30.9575 GiB |
 
-后两行超过原版 8K 上下文限制。它们说明缓存随长度增长的规模，不构成扩展上下文后的质量保证。所有小计都还没有工作区与运行时开销。
+最后两行按相同架构外推。长度每翻一倍，缓存也翻一倍，权重则始终是同一份。
 
-并发也必须计入：8 个相互独立的等长 8K 请求，逻辑 BF16 KV 共 8 GiB；若由同一模型副本服务，只加一份权重。评估并发能力时，需要把所有活动请求的缓存一起计入。
+并发也有同样的效果。同一个模型副本同时服务 8 个独立的 8K 请求，缓存一共要 8 GiB，加上权重就是约 22.96 GiB。
 
 <span id="3-逻辑缓存不等于实际分配量"></span>
 
@@ -400,20 +386,20 @@ $$
 
 ### 5.1 预留空间和没填满的分页块也占显存
 
-静态缓存可能直接为最大 batch 和最大长度分配；动态缓存和分页缓存则采用不同的增长与复用策略。
+如果给每个请求都预留 8K 个位置，一个只有 17 个 token 的短请求也要占掉整条 8K 缓存。分页缓存把空间切成小块，用完一块再领下一块。
 
-若分页块长为 $P$ 个 token、每请求独立分配、没有前缀共享，已分给请求的 KV 存储近似为：
+设每块能放 $P$ 个 token，每个请求独立领块。把各自的长度向上取整到块大小的整数倍，就能算出这些块能装多少 K/V。
 
 $$
 M_{\text{KV,blocks}}=2L n_{kv}d_h b_{kv}
 \sum_i P\left\lceil\frac{T_i}{P}\right\rceil
 $$
 
-这里未计页表、元数据、量化 scale 和引擎预留空闲块。比如 $P=16$，两个请求长 17、33，逻辑上有 50 个 token，却需要 32+48=80 个 token 的块容量。
+比如每块放 16 个 token。一个 17 token 的请求需要两块，另一个 33 token 的请求需要三块。一共 50 个 token，实际领了 $5\times16=80$ 个槽位。按上面的 BF16 配置，有效内容占 6.25 MiB，领到的块占 10 MiB。
 
-PagedAttention 让逻辑连续的序列可以映射到不连续物理块，减少连续大块预留的浪费；每个序列的最后一块仍可能没填满，**不能说内部碎片被完全消除**。在上述简单模型中，尾块浪费少于 $BP$ 个 token 槽位。[原论文](https://arxiv.org/abs/2309.06180)还利用块共享与 copy-on-write 管理候选序列。
+[PagedAttention](https://arxiv.org/abs/2309.06180) 允许同一请求的块分散在显存的不同地方。在这种分配方式下，只有每个请求的最后一块可能留空，最多浪费 $B(P-1)$ 个槽位。多个候选序列还可以共享块，等到某个候选要改写共享内容时才复制（copy-on-write）。
 
-引擎可能提前建立很大的 KV 池。空闲池块虽暂不含有效请求内容，仍已占显存，所以请求减少时进程显存未必同步下降。
+再往外还有一层。引擎可能启动时就申请了一整池 KV 块，还要存页表和其他元数据。请求结束后，块还给了池子，进程占用的显存看起来可能一点没降。
 
 <span id="32-前缀共享有条件"></span>
 
@@ -423,7 +409,7 @@ PagedAttention 让逻辑连续的序列可以映射到不连续物理块，减�
 
 ### 5.2 什么情况下能共享前缀缓存
 
-前缀共享要求 token 前缀、模型及影响 KV 的配置一致，并且引擎启用了这项功能；仅仅语义相近的 prompt 无法据此共享。相同前缀的块可以复用；不共享的后缀仍按请求分别保存。统计实际占用时，共享的物理块只计算一次。[vLLM 的前缀缓存设计](https://docs.vllm.ai/en/v0.9.1/design/v1/prefix_caching.html)说明了按块识别与复用的做法。
+例如每个请求前面都带着同一段系统提示词。引擎开启前缀缓存后，只要模型、位置和其他影响 KV 的配置一致，就能复用开头 token 完全相同的整块。后面的问题各不相同，各自存储。统计显存时，共享块只算一次。[vLLM 的前缀缓存设计](https://docs.vllm.ai/en/v0.9.1/design/v1/prefix_caching.html)介绍了引擎怎样识别这些块。
 
 <span id="33-多卡不能无条件除以卡数"></span>
 
@@ -433,11 +419,11 @@ PagedAttention 让逻辑连续的序列可以映射到不连续物理块，减�
 
 ### 5.3 多张卡怎样分缓存，什么时候还会复制
 
-- **Tensor Parallel（TP）**：常按 head 或矩阵维度切分。只有 KV 头能够按该实现均匀切分、没有复制时，才可按分片数缩小每卡 KV；TP 数大于 KV 头数时，有些引擎会复制 KV heads，有些组合不受支持
-- **Pipeline Parallel（PP）**：按层分配，每张卡只缓存自己负责的层。若切层不均或有额外边界/通信数据，各卡峰值会不同
-- **Data Parallel（DP）**：不同副本处理不同请求；通常每个副本都保留完整模型，不是把单请求模型状态均分
+- **张量并行（TP）** 常按头切分。例如 8 个 KV 头均匀分到 4 张卡上，每卡存 2 个头。若卡数超过 KV 头数，有些引擎会复制 KV 头，有些则不支持这种组合。
+- **流水线并行（PP）** 按层切分，每张卡只缓存自己负责的层。切层不均或通信缓冲区大小不同，各卡峰值也会不同。
+- **数据并行（DP）** 让不同模型副本服务不同请求。单独使用 DP 时，各副本都有完整的权重，KV 占用取决于各自接到的请求。
 
-计算每卡占用时，应按该卡拥有的层、KV heads、请求和副本数求和。参数、KV、临时工作区与通信 buffer 的切分方式也不一定相同。
+所以估算单卡 KV 时，把公式里的层数、KV 头数、请求长度都换成这张卡实际负责的数值。权重、临时工作区和通信缓冲区再分别算。
 
 <span id="4-prefill-与-decode临时工作区为何差这么多"></span>
 
@@ -464,11 +450,9 @@ PagedAttention 让逻辑连续的序列可以映射到不连续物理块，减�
 | 显式 attention scores | $[B,n_h,S,T]$ | 是否完整存成张量，以及采用的 dtype |
 | 完整 logits（若保留） | $[B,S,V]$ | 是否只计算所需位置、是否分块 |
 
-从零开始的整段 prefill 有 $S=T$；常规单步 decode 有 $S=1$。Chunked prefill 让 $S$ 变小，但历史 key 长度 $T$ 仍会增长，完整请求的最终 KV 也不会凭空减少。Speculative decoding 一次可验证多个新位置，不总是 $S=1$。
+整段 Prefill 从头算起，$S=T$。单步 Decode 时 $S=1$，$T$ 随生成增长。分块 Prefill 把长输入拆成多次处理，减小了每次的 $S$，最后要缓存的 token 数仍然一样。推测解码则可能一次验证多个位置，$S$ 会大于 1。
 
-只知道这些形状还不能把它们全部相加当峰值：张量可能顺序创建、共用内存、融合计算、升为 FP32，或被引擎预分配。推理通常不需要为反向保留所有层的激活，因此也不应机械乘上层数 $L$。
-
-
+算峰值要看哪些张量在同一时刻占用显存。例如上一层的临时空间能给下一层复用，就只算一份。融合算子还可能直接省去某个中间张量。
 
 <span id="42-几个能算的张量例子"></span>
 
@@ -476,7 +460,7 @@ PagedAttention 让逻辑连续的序列可以映射到不连续物理块，减�
 
 ### 6.2 分数矩阵、FFN 与 logits 的容量算例
 
-假设 $B=1$、$S=T=32768$、$n_h=32$，某个实现把完整 scores 存成 BF16 张量。$b_a$ 是每个分数元素的存储字节数，本例 BF16 取 2，则这个单层张量为：
+沿用前面的 32K 外推，取 $B=1$、$S=T=32768$、$n_h=32$。如果某一层把整张分数矩阵存成 BF16，每个分数占 $b_a=2$ 字节，单这一项就要
 
 $$
 M_{\text{scores}}=Bn_hSTb_a
@@ -484,11 +468,9 @@ M_{\text{scores}}=Bn_hSTb_a
 =64\text{ GiB}\approx68.7195\text{ GB}
 $$
 
-若实际 scores/softmax 使用 FP32，则同样形状需要 128 GiB。causal mask 只遮住上三角，不代表一个普通稠密张量会自动只存一半。
+换成 FP32，同样形状的张量要 128 GiB。即使因果掩码把上三角都填成 $-\infty$，稠密矩阵仍然为这些位置分配空间。
 
-同一 32K 外推下，一个 BF16 FFN 中间张量 $[1,32768,14336]$ 为 0.875 GiB；有多少个同时存活由实现决定。8K prefill 若保留所有位置的 BF16 logits，$8192\times128256\times2$ bytes 约为 1.9570 GiB；若只需要末位置 logits，实现可能避免保留这份完整张量。
-
-这些数字各自对应一个张量。**只有知道哪些张量会同时存在，才能计算峰值，不能把它们直接全部相加。**
+同样是 32K，一个 BF16 FFN 中间张量 $[1,32768,14336]$ 要 0.875 GiB。词表投影也值得单独看。即便输入缩短到 8K，所有位置的 BF16 logits 也有 $8192\times128256\times2$ 字节，约 1.9570 GiB。如果只为生成下一个 token 计算末位置的 logits，这一项就缩到 250.5 KiB。
 
 <span id="43-flashattention-究竟省什么"></span>
 
@@ -498,35 +480,40 @@ $$
 
 ### 6.3 FlashAttention 省下的是哪些中间结果
 
-估算显存时，FlashAttention 减少的是上面显式保存 scores/softmax 的中间存储；权重、持久 KV 和其他算子的工作区仍需计入。不能因为启用它，就把整个推理过程的工作区记成零。
+FlashAttention 逐块计算分数，算完就把结果合入输出，省下了在显存里存放完整分数和 softmax 权重的空间。上面那张 64 GiB 的大矩阵可以省掉，权重、KV Cache 和 FFN 等其他算子的工作区照常计算。
 
-它如何不保留完整分数矩阵，却维持同一个归一化结果，见下一篇[FlashAttention 的在线 softmax 合并、分块算例与因果掩码](/posts/2026-06-14-llm-mem-opt-3-flashattention/#online-softmax)。这里只用这个结论决定是否把完整 scores 张量计入目标实现的显存占用；实际 kernel 和 decode 专用路径还须核对。
-
+估算时先确认 Prefill 和 Decode 各自实际调用了哪个内核。想知道分块后怎么算出相同的 softmax，可以从下一篇的[在线合并算例](/posts/2026-06-14-llm-mem-opt-3-flashattention/#online-softmax)读起。
 
 #### FlashAttention 的分块推导
 
 <span id="62-flashattention-的分块前向"></span>
+
 <span id="62-flashattention-怎样分块计算注意力"></span>
 
 - [FlashAttention 的完整分块前向](/posts/2026-06-14-llm-mem-opt-3-flashattention/)：从大矩阵到逐块计算。
 
 <span id="621-gpu-内存层级"></span>
+
 <span id="621-数据在显存和片上存储之间怎样搬运"></span>
 
 - [GPU 存储层级](/posts/2026-06-14-llm-mem-opt-3-flashattention/#gpu-memory)：区分 HBM、寄存器和 shared memory。
 
 <span id="622-传统-attention-计算回顾"></span>
+
 <span id="622-先看完整保存中间矩阵的算法"></span>
 
 - [普通 attention 的矩阵计算](/posts/2026-06-14-llm-mem-opt-3-flashattention/#attention-definition)：先看完整分数矩阵，再沿两块前向图理解累计。
 
 <span id="623-在线-softmax无-mask-的前向合并"></span>
+
 <span id="623-在线-softmax每次读一块怎样合成同一个结果"></span>
 
 - [在线 softmax 手算与递推](/posts/2026-06-14-llm-mem-opt-3-flashattention/#online-softmax)：给分子、分母统一缩放基准。
 
 <span id="624-causal-mask-与数值边界"></span>
+
 <span id="624-因果掩码位置偏移与全遮蔽行"></span>
+
 <span id="624-加上因果掩码后哪些位置该跳过"></span>
 
 - [因果掩码与 CPU 参考代码](/posts/2026-06-14-llm-mem-opt-3-flashattention/#causal-mask)：处理位置偏移和全遮蔽行。
@@ -541,9 +528,9 @@ $$
 
 ### 7.1 权重量化
 
-第 3.4 节只改变了权重编码的位宽。部署量化模型时，还要计入元数据、高精度层与解包/反量化工作区，并验证任务质量和实际速度。
+权重本身就快占满显存时，可以先看第 3.4 节的位宽表。换成量化模型，还要给元数据、高精度层和反量化工作区留空间，再用自己的任务测速度和回答质量。
 
-权重量化并不自动改变 $b_{kv}$ 或激活 dtype。原始 BF16 checkpoint 也不会只靠填一个 `quantization="awq"` 参数就完成 AWQ 量化。量化方法与 checkpoint 必须匹配，详见[量化进阶部分](/posts/2026-05-16-llm-quantization-guide/#advanced-quantization)。
+部署 AWQ 模型时，`quantization="awq"` 用来选择加载方式，需要配套的 AWQ 权重。KV 和激活用什么精度还得另看。具体做法见[量化进阶部分](/posts/2026-05-16-llm-quantization-guide/#advanced-quantization)。
 
 <span id="52-kv架构数值分配三个方向"></span>
 
@@ -551,17 +538,17 @@ $$
 
 ### 7.2 KV 头数、存储精度与分配策略
 
-- **GQA/MQA** 减少 $n_{kv}$。Llama-3-8B 的 GQA 缓存是同头维度、同层数 MHA 假设的四分之一。它是模型架构选择，不能在部署时直接把头数改小而保持原模型行为
-- **KV 量化** 减少 $b_{kv}$。若 BF16 的 2 bytes 变成 FP8 的 1 byte，32K 外推的 KV 编码数据由 4 GiB 变成 2 GiB；scale、后端支持和质量误差另计
-- **分页与共享** 减少空置空间和重复前缀，不改变每个独有 token 必须存的 K/V 元素数
+- **选模型时看 KV 头数 $n_{kv}$**。同样是 32 个 Query 头，Llama-3-8B 的 GQA 只存 8 组 K/V，缓存是同规格 MHA 的四分之一。头数在训练时就定下来了。
+- **部署时看缓存精度 $b_{kv}$**。把 BF16 换成 FP8，每个元素从 2 字节减到 1 字节。32K 算例中，缓存数据就从 4 GiB 减到 2 GiB，另计 scale。
+- **调度时看分页和共享**。分页减少空槽，共享前缀减少重复存储，单个 token 的 K/V 大小保持不变。
 
-FP8 KV 存储不等于需要或使用 FP8 矩阵乘；支持条件由设备、CUDA/ROCm、内核和版本共同决定，不能笼统写成「H100 以上才可用」。[vLLM 0.9.1 的 KV 量化说明](https://docs.vllm.ai/en/v0.9.1/features/quantization/quantized_kvcache.html)列出了 dtype 与 scale 的配置。
+缓存用 FP8 存，计算时还可以解码成更高精度。先查设备和注意力内核支持哪些格式，再测量化对输出的影响。[vLLM 0.9.1 的 KV 量化说明](https://docs.vllm.ai/en/v0.9.1/features/quantization/quantized_kvcache.html)列出了 dtype 与 scale 的配置。
 
 <span id="53-工作区与调度"></span>
 
 ### 7.3 工作区与调度
 
-高效 attention、chunked prefill、限制一次处理的 token 数、减少不需要的 logits，分别针对不同临时对象。改动后仍要复测吞吐、首 token 延迟和每 token 延迟；显存减少不一定同时提高所有性能指标。
+如果长输入容易在 Prefill 阶段爆显存，先看是否生成了整张分数矩阵和所有位置的 logits。再试分块 Prefill，限制一次处理的 token 数。分块越小，每次用的临时空间通常越少，调度次数却越多，记得一起测首 token 延迟、逐 token 延迟和总吞吐。
 
 <a id="6-从账本走到实测"></a>
 
@@ -582,10 +569,10 @@ FP8 KV 存储不等于需要或使用 FP8 矩阵乘；支持条件由设备、CU
 BF16、已缓存 8,192 token 时：
 
 $$
-M_w+M_{\text{KV,logical}}=14.9575+1=15.9575\text{ GiB}
+M_w+M_{\text{KV,logical}}\approx(14.9575+1)\text{ GiB}=15.9575\text{ GiB}
 $$
 
-这还不是实际分配池，更不是总峰值。假想 32K 时，类似小计为 18.9575 GiB，但原 checkpoint 的 8K 限制仍需遵守。
+回到开头那张 16 GiB 的卡，余量只有 $(16-15.9575)\times1024\approx43.5$ MiB。光是 8K Prefill 的一份 BF16 隐藏状态 $[1,8192,4096]$ 就有 64 MiB。如果这时权重和 8K 缓存已经全部常驻，连这份张量都放不下。
 
 <span id="72-一个有版本边界的引擎配置示意"></span>
 
@@ -593,7 +580,7 @@ $$
 
 ### 8.2 vLLM 0.9.1 配置示例
 
-以下配置使用 vLLM 0.9.1 接口；运行需要已授权的模型访问、兼容的 GPU/CUDA 与安装环境。配置中的预算值仍需根据目标设备上的峰值测量调整。
+下面用 vLLM 0.9.1 加载相同架构的 Instruct 版本，跑一条短输入，最多生成 32 个 token。运行前需要模型访问权限和支持 BF16 的 GPU 环境。
 
 ```python
 from vllm import LLM, SamplingParams
@@ -610,9 +597,9 @@ outputs = llm.generate(["The main idea of a KV cache is"], params)
 print(outputs[0].outputs[0].text)
 ```
 
-`max_model_len` 约束 prompt 加输出可接受的总长度；`gpu_memory_utilization` 是引擎预算参数，不是「留 10% 就一定安全」的保证。KV 池还受权重、工作区、block 配置和引擎调度影响。[vLLM 版本文档](https://docs.vllm.ai/en/v0.9.1/configuration/engine_args.html)是调整参数的依据。
+`max_model_len=8192` 限制输入和输出的总长度。`gpu_memory_utilization=0.9` 表示引擎按单卡显存的 90% 做预算，权重和工作区也要从中扣除。比如在 16 GiB 的卡上，预算只有 14.4 GiB，已经小于权重本身。这份配置需要更大的卡。参数说明见 [vLLM 版本文档](https://docs.vllm.ai/en/v0.9.1/configuration/engine_args.html)。
 
-Transformers 也有多种缓存与 attention 实现，不能概括成「原生一定没有内存高效 attention」或给出无条件的引擎性能排名。应按[目标版本支持的实现](https://huggingface.co/docs/transformers/v4.51.3/en/llm_optims)、服务需求和实测结果选择。
+用 Transformers 也可以选择不同的缓存和注意力实现。比较引擎时，先对齐模型、精度、输入长度和并发，再看延迟和吞吐。可选项见[对应版本的优化指南](https://huggingface.co/docs/transformers/v4.51.3/en/llm_optims)。
 
 <a id="oom-checklist"></a>
 
@@ -620,19 +607,18 @@ Transformers 也有多种缓存与 attention 实现，不能概括成「原生�
 
 ### 8.3 容量计算器与 OOM 排查
 
-前面的公式用于计算张量大小。排查 OOM 时，可以先计算已知数据所需的最小空间，再根据报错阶段缩小范围。即使这一数值低于设备容量，运行时的额外开销仍可能导致 OOM。
+排查 OOM，可以先用下面的计算器看看权重和 KV 各占多少，再对照报错阶段找出最可能出现峰值的地方。
 
 <span id="可直接运行的计算器"></span>
 
 #### 权重与 KV 容量计算器
 
-计算器的输入含义如下：`params` 使用实际参数量，`weight_bytes` 使用权重的常驻存储宽度；`lengths` 是每个活动请求已写入缓存的 token 数，容量规划时可填目标 prompt 加生成预算。`kv_heads` 使用 KV 头数，`kv_bytes` 单独读取缓存 dtype。权重量化不会自动量化 KV，函数也不会检查模型的上下文上限。
+计算器默认使用上面的 Llama-3-8B 配置。`params` 填实际参数量，`kv_heads` 填 KV 头数，`weight_bytes` 和 `kv_bytes` 分别填权重和缓存每个元素占用的字节数。
 
-下面只算单设备、完整权重、无前缀共享的逻辑下界。输入长度是 token 数，不是字数；代码不会加载模型，也不计量化元数据或运行时开销。
+`lengths` 里每个数是一条请求已经缓存的 token 数。也可以填提示词长度加计划生成的 token 数来预留容量，记得先对照模型的上下文上限。代码只用 Python 标准库，按单卡、完整权重、请求间无共享来算。
 
 ```python
 from math import isfinite
-
 
 def estimate_memory(lengths, *, params=8_030_261_248,
                     layers=32, kv_heads=8, head_dim=128,
@@ -655,19 +641,18 @@ def estimate_memory(lengths, *, params=8_030_261_248,
         "subtotal_GiB": (weights + kv) / 2**30,
     }
 
-
 print(estimate_memory([8192]))
 # weights_GiB: 14.957527..., logical_KV_GiB: 1.0,
 # subtotal_GiB: 15.957527...; this is not the process peak.
 ```
 
-如果算出的单设备常驻下界已超过该设备可用容量，这个配置在不分片、不 offload（把数据移到 CPU 内存等位置）的前提下不可行。反过来，下界小于容量并不保证能运行，还需要按下文测试实际峰值。
+如果小计已经超过可用显存，就得缩短上下文、降低并发、换量化模型，或把部分数据分到其他卡、卸载到 CPU。还有余量的话，接着检查缓存池、临时张量和运行时的开销。
 
 <span id="按失败时机定位"></span>
 
 #### 按 OOM 发生阶段排查
 
-OOM 出现在哪一步，比模型名称里的「几 B」更能缩小范围。这是检查顺序，不是仅凭症状就能确定的诊断。
+同样是 OOM，模型还没加载完就报错，和回答写到一半才报错，检查的顺序差别很大。
 
 | 出现时机或症状 | 优先检查的显存占用 | 先做什么 |
 |----------------|--------------|----------|
@@ -675,7 +660,7 @@ OOM 出现在哪一步，比模型名称里的「几 B」更能缩小范围。�
 | 短 prompt 能跑，长 prompt 失败 | Prefill 工作区、logits、缓存预分配 | 固定并发，逐步增加输入长度并记录峰值 |
 | 生成一段后失败，或并发提高后失败 | 已缓存 token、请求副本、KV 池容量 | 固定输入，分别增加生成长度和活动请求数 |
 | 反向或第一次 optimizer step 才失败 | 已保存激活、梯度、延迟创建的 optimizer state | 分开测前向、反向、首次更新 |
-| 请求结束后进程占用仍高 | 可复用 KV 池、分配器缓存、仍被引用的张量 | 对照引擎池统计与 allocated/reserved，别直接认定泄漏 |
+| 请求结束后进程占用仍高 | 可复用 KV 池、分配器缓存、仍被引用的张量 | 对照引擎池统计与 allocated/reserved，观察相同负载下占用是否持续增长 |
 
 <span id="最小测试矩阵与记录要求"></span>
 
@@ -683,22 +668,19 @@ OOM 出现在哪一步，比模型名称里的「几 B」更能缩小范围。�
 
 #### 该用什么输入测试，要记录哪些结果
 
-1. **先找出报错阶段**：是加载、prefill、decode、反向，还是第一次 optimizer step 时 OOM？每个阶段需要保存的数据不同
-2. **核对存储精度**：权重、KV、梯度和 optimizer state 分别是什么 dtype？量化了权重不等于量化 KV
-3. **核对长度和并发**：prompt 加生成预算是否超出模型限制？beam、并行采样和多个请求是否增加缓存副本？是否预分配最大长度？
-4. **核对实现**：实际用了哪个 attention kernel？是否保存完整 logits？是否开启前缀缓存、chunked prefill、CUDA Graph？不要仅看配置名称
-5. **分清各个显存统计值**：PyTorch 的 allocated 是活跃张量占用，reserved 是分配器管理的内存，后者已包含前者；不能把两者相加。进程总占用还可能有 PyTorch 之外的分配
-6. **按真实负载测峰值**：覆盖短输入、接近上限的输入、长生成和目标最大并发；记录模型 revision、引擎/驱动版本、dtype、attention backend、并行方式、实际 token 数、峰值显存与输出质量。初始化/热身和稳态都要看，多进程引擎要看实际 worker；按测量方案同步异步 GPU 操作，再记录吞吐、首 token 延迟和生成延迟
+用同一批输入做三轮测试，每轮只改一个量。
 
-推理时还要确认没有意外构建反向图：`model.eval()` 不会关闭梯度记录，应结合 `torch.no_grad()` 或 `torch.inference_mode()`。模式差异见[PyTorch 文档](https://docs.pytorch.org/docs/2.9/notes/autograd.html#locally-disabling-gradient-computation)。
+1. 固定输出长度和并发，把短输入逐步加长到接近上下文上限，观察 Prefill 峰值和首 token 延迟。
+2. 固定输入和并发，逐步增加生成长度，记录实际生成的 token 数、KV 池用量和逐 token 延迟。
+3. 固定输入和输出长度，把并发提高到目标值，记录吞吐和每张卡的峰值。使用 beam 或并行采样时，把候选序列也算进去。
 
-`empty_cache()` 可以归还分配器中未使用的缓存块，但不会释放仍被张量引用的内存；它不能替代减少真正存活的数据。[PyTorch 内存管理说明](https://docs.pytorch.org/docs/2.9/notes/cuda.html#memory-management)是排查 allocated/reserved 差异的入口。
+记录模型版本、驱动和引擎版本、权重与缓存精度、并行方式、实际使用的注意力内核，以及前缀缓存、分块 Prefill 和 CUDA Graph 的开关。初始化、预热和稳定运行分开测。多进程引擎要看执行计算的 worker，GPU 异步操作要在计时边界做好同步。
 
-每轮只改一个变量：固定输出和并发增加输入，观察 prefill；固定 prompt，分别增加输出预算和活动请求数，观察 decode 与缓存池。前面已经列出了各类优化减少哪些数据的占用，测完之后再对照第 7 节选择方案。
+自己写 PyTorch 推理循环时，除了 `model.eval()`，还要用 `torch.no_grad()` 或 `torch.inference_mode()` [关掉梯度记录](https://docs.pytorch.org/docs/2.9/notes/autograd.html#locally-disabling-gradient-computation)，避免额外保留反向传播需要的张量。
 
-如果失败发生在训练阶段，先按[训练状态与张量生命周期](/posts/2026-06-12-llm-mem-opt-1-fundamentals/#5-训练账本先写清配置再谈-16-字节)确认梯度、主权重和 optimizer state，不能用这里的推理小计乘一个固定倍数来代替训练显存计算。[ZeRO](/posts/2026-06-15-llm-mem-opt-4-zero/)处理模型状态分片，[SFT 与 LoRA](/posts/2026-06-16-llm-mem-opt-5-sft/)讨论微调配置；训练激活还要结合 micro-batch、序列长度与 checkpointing 单独测量。
+看 [PyTorch 的显存统计](https://docs.pytorch.org/docs/2.9/notes/cuda.html#memory-management)时，`reserved` 是分配器管理的内存，已经包含活跃张量占用的 `allocated`。`empty_cache()` 能把空闲缓存块还给系统，仍有引用的张量要等引用释放后才能回收。进程总占用还包括 PyTorch 分配器之外的内存。
 
-容量计算器给出的是存储下界；部署时应以上述实际负载测试得到的峰值、吞吐和输出质量为准。
+如果报错发生在训练阶段，先按[训练状态与张量生命周期](/posts/2026-06-12-llm-mem-opt-1-fundamentals/#5-训练账本先写清配置再谈-16-字节)核算梯度、主权重和优化器状态。模型状态分片见 [ZeRO](/posts/2026-06-15-llm-mem-opt-4-zero/)，微调时怎样调小 micro-batch、控制序列长度和启用检查点，见 [SFT 与 LoRA](/posts/2026-06-16-llm-mem-opt-5-sft/)。
 
 <a id="7-小结"></a>
 
@@ -706,16 +688,11 @@ OOM 出现在哪一步，比模型名称里的「几 B」更能缩小范围。�
 
 ## 9. 小结
 
-- 权重按实际参数量乘存储字节；Llama-3-8B 的 BF16 裸权重约 14.9575 GiB
-- KV 按 KV 头数、缓存 token 数和缓存精度计数；GQA 的 query 头数不能直接代入 KV 公式
-- 有效缓存内容、分给请求的块和整个缓存池各有多大，要分开计算；多卡还要看哪些数据被切分、哪些被复制
-- KV Cache 复用每层历史 K/V；当前 Query 仍需读取并计算历史 attention
-- FlashAttention 减少 attention 的中间存储，不会消除权重或持久 KV；其分块推导留到下一篇
-- Prefill/decode 的工作区形状不同，先算权重和缓存，再测真实运行峰值
+Llama-3-8B 的 BF16 权重约占 14.96 GiB，每缓存一个 token 再加 128 KiB。拿这两个数就能粗算一张卡能接多少请求，再看引擎实际预留了多少缓存、运行时还需要多少临时空间。
 
-比较优化方法时，应说明它减少了哪些计算、存储或传输，并在目标 batch、序列长度和硬件上测量收益。
+实测时如果显存随着会话变长逐步上涨，先看各请求的 KV。如果只在一次读入长提示词时突然冲高，可以从注意力分数矩阵和 logits 查起。
 
-下一篇读[大模型显存（五）：FlashAttention 为什么能省显存](/posts/2026-06-14-llm-mem-opt-3-flashattention/)：从完整 attention 分数矩阵出发，看分块计算如何在不保留大矩阵的情况下得到同一个结果。
+下一篇[大模型显存（五）：FlashAttention 为什么能省显存](/posts/2026-06-14-llm-mem-opt-3-flashattention/)就从那张 64 GiB 的矩阵讲起。
 
 <span id="配图的原理来源"></span>
 
@@ -738,3 +715,11 @@ OOM 出现在哪一步，比模型名称里的「几 B」更能缩小范围。�
 10. [Flash Attention 原理详解（含代码讲解）](https://zhuanlan.zhihu.com/p/676655352)
 11. [Making Deep Learning Go Brrrr From First Principles](https://horace.io/brrr_intro.html)
 12. [Hugging Face Flash Attention](https://huggingface.co/docs/text-generation-inference/conceptual/flash_attention)
+
+<details class="image-credits" data-pagefind-ignore>
+<summary>配图来源与许可</summary>
+
+1. Rémi Ouazan Reboul、Arthur Zucker、Luc Georges（Hugging Face），[Continuous batching](https://huggingface.co/blog/continuous_batching#kv-cache)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。[原图](/images/llm-series/sourced/huggingface-kv-cache.png)。本图添加中文标注。
+2. Joshua Ainslie 等，[GQA，Figure 2](https://arxiv.org/html/2305.13245v3#S2.F2)，添加中文标注，[查看原图](/images/llm-series/sourced/mt-gqa-architecture-original.png)。原图采用 CC BY 4.0 许可。
+
+</details>

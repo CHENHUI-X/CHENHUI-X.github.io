@@ -10,17 +10,18 @@ tags:
 - deep learning
 draft: false
 ---
+
 <span id="0-前言"></span>
 
 <span id="0-用额外预测损失理解-kl-散度"></span>
 
 ## 0. 用错分布，会多付出多少预测损失
 
-假设数据来自真实分布 $P$，模型用分布 $Q$ 做预测。KL 散度衡量的是：使用模型分布后，负对数损失平均增加了多少。
+假设一个事件发生的概率是 10%，模型却报了 20%。事件发生时，模型给的概率更高，按负对数算，损失反而更小。可在另外 90% 的时候，模型只给了“没发生”80% 的概率，每次都要多付出一点损失。把两种情况放在一起算，最后多付出了多少？
 
-对于一次观测结果 $x$，模型给出的预测概率越小，负对数损失 $-\ln Q(x)$ 就越大。如果换成真实分布，损失就是 $-\ln P(x)$。**KL 散度比较的是两种损失之差，再按照真实分布 $P$ 求平均。**
+设真实分布为 $P$，模型给出的分布为 $Q$。观察到结果 $x$ 时，两种预测的损失分别是 $-\ln P(x)$ 和 $-\ln Q(x)$，模型多付出的部分就是 $\ln[P(x)/Q(x)]$。**按真实分布 $P$ 对这部分差额求平均，得到的就是 KL 散度 $D_{\mathrm{KL}}(P\|Q)$。**
 
-因此，KL 散度需要注明比较方向：$D_{\mathrm{KL}}(P\|Q)$ 按 $P$ 加权，换成 $D_{\mathrm{KL}}(Q\|P)$ 就要按 $Q$ 加权，通常会算出不同答案。
+交换两个分布，求平均时的权重也跟着从 $P$ 换成了 $Q$。第 2 节会用这组概率算算两个方向差多少。
 
 本文统一使用自然对数 $\ln$，单位是 nat；改用 $\log_2$ 时单位为 bit，数值相差一个固定比例。
 
@@ -59,16 +60,16 @@ $\mathbb E_{X\sim P}$ 表示按分布 $P$ 加权平均；在离散情形下，�
 
 ### 1.2 连续分布怎么计算 KL
 
-若 $P,Q$ 相对于同一坐标空间上的体积元素都有密度 $p,q$，定义为：
+如果 $P$ 和 $Q$ 在同一空间中分别有概率密度 $p$ 和 $q$，把求和换成积分就得到：
 
 $$
 D_{\mathrm{KL}}(P\|Q)
 =\int p(x)\ln\frac{p(x)}{q(x)}\,dx.
 $$
 
-这里的 $p(x),q(x)$ 是密度，不是单点概率。判断 $Q$ 是否遗漏了在 $P$ 下可能发生的结果，需要比较集合上的概率，单个点的密度为 0 并不足以说明问题。
+连续分布里要看一段范围内积累的概率。比如 $P$ 在某个区间上有正概率，$Q$ 在整个区间上都给零概率，KL 就会变成 $+\infty$。如果只把 $q$ 在某一个点的值改为零，积分则保持不变。
 
-严格地说，这个条件是：对于任意可测集合 $A$，只要 $Q(A)=0$，就有 $P(A)=0$。这称为 **$P$ 对 $Q$ 绝对连续**，记为 $P\ll Q$。如果这个条件不成立，KL 为 $+\infty$；条件成立也不保证积分一定有限。
+写得更一般一些，KL 有限要求对任意可测集合 $A$，只要 $Q(A)=0$，就有 $P(A)=0$。这叫作 **$P$ 对 $Q$ 绝对连续**，记作 $P\ll Q$。满足这个条件后，还要看积分是否收敛。
 
 <span id="2-它为什么不是距离"></span>
 
@@ -101,21 +102,24 @@ D_{\mathrm{KL}}(P\|Q)
 \end{aligned}
 $$
 
-这里每一项都要乘上 $P(x)$，因为我们求的是按 $P$ 加权的平均。若某处 $P(x)>0$ 而 $Q(x)=0$，KL 为 $+\infty$，非负性仍成立。
+最后一步用到了 $\sum_{x\in S}Q(x)\le1$。如果 $S$ 中某个位置的 $Q(x)$ 为零，第 1 节已经算出这时 KL 为 $+\infty$。
 
 若最后等于 0，上述两个不等式必须同时取等号：第一步要求 $Q(x)/P(x)$ 在 $S$ 上为常数，第二步要求 $\sum_{x\in S}Q(x)=1$。两者合起来得到常数为 1，且 $Q$ 在 $S$ 外没有概率质量，所以 $P=Q$。反过来，把 $P=Q$ 代入定义自然得到 0。
 
 ### 2.2 不对称
 
-取 $P=(0.1,0.9)$、$Q=(0.2,0.8)$：
+回到开头的例子，$P=(0.1,0.9)$、$Q=(0.2,0.8)$。先按真实概率加权，再交换两个分布：
 
 $$
-D_{\mathrm{KL}}(P\|Q)\approx0.036690,
-\qquad
-D_{\mathrm{KL}}(Q\|P)\approx0.044403.
+\begin{aligned}
+D_{\mathrm{KL}}(P\|Q)
+&=0.1\ln\frac{0.1}{0.2}+0.9\ln\frac{0.9}{0.8}\approx0.036690,\\
+D_{\mathrm{KL}}(Q\|P)
+&=0.2\ln\frac{0.2}{0.1}+0.8\ln\frac{0.8}{0.9}\approx0.044403.
+\end{aligned}
 $$
 
-两个方向的结果不同，所以 KL 不满足对称性。当然，有些特殊的 $P,Q$ 可能恰好算出相同的数。
+第一个方向上，事件发生时省下的损失，抵不过它没发生时多付出的损失。平均每次多付出约 $0.03669$ nat。交换方向后变成约 $0.04440$ nat，KL 的不对称性就体现在这里。
 
 ### 2.3 不满足三角不等式
 
@@ -130,7 +134,7 @@ D_{\mathrm{KL}}(P\|Q)+D_{\mathrm{KL}}(Q\|R)
 \end{aligned}
 $$
 
-左边大于右边，所以三角不等式在这个例子中不成立。因此 KL 可以衡量分布差异，但不是数学意义上的距离。
+从 $P$ 直接算到 $R$ 得到 $0.116322$，经过 $Q$ 分两段加起来却只有 $0.062422$。这违反了距离应满足的三角不等式。
 
 ## 3. 与熵、交叉熵和互信息的关系
 
@@ -156,12 +160,14 @@ D_{\mathrm{KL}}(P\|Q)
 \end{aligned}
 $$
 
-如果真实分布 $P$ 固定，只调整模型 $Q$，$H(P)$ 就是不随模型参数变化的常数。因此最小化交叉熵，等价于最小化这个方向的 KL。实践中通常用数据样本的平均负对数似然估计交叉熵：若 $x_1,\ldots,x_n$ 来自固定的 $P$，就最小化 $-\frac1n\sum_i\ln Q(x_i)$。分类时对每个输入有一个类别分布，真实标签 $y_i$ 对应的单样本损失便是 $-\ln Q(y_i\mid x_i)$；其他类别的 one-hot 权重为 0。
+训练时，数据分布 $P$ 固定，能调整的是模型 $Q$。上式里的 $H(P)$ 是常数，所以最小化交叉熵和最小化 $D_{\mathrm{KL}}(P\|Q)$ 会选出相同的解。
 
-这里有一个前提：真实分布 $P$ 固定不变。如果 $P$ 也随待优化参数变化，$H(P)$ 就需要参与优化。在无限或连续空间中，还要检查各项是否有定义，避免出现“无穷减无穷”；连续情形使用微分熵，并要求相应积分和差值有意义。
+实际拿到的是样本 $x_1,\ldots,x_n$，我们用它们的平均损失 $-\frac1n\sum_i\ln Q(x_i)$ 估计交叉熵。做分类时，模型根据输入 $x_i$ 预测标签，单条样本的损失就写成 $-\ln Q(y_i\mid x_i)$。
+
+如果 $P$ 也随参数变化，就要保留 $H(P)$ 这一项。连续分布用微分熵做同样的推导，前提仍是各项有限，这样相减才有意义。
 
 :::note
-如果想先理解熵为什么采用负对数，可以看我在 B站 的[介绍视频](https://www.bilibili.com/video/BV1kg411u7RP)。语言模型中的交叉熵与困惑度，可接着阅读 [Perplexity](/posts/2024-04-10-perplexity/)。
+如果想先理解熵为什么采用负对数，可以看我在 B 站的[介绍视频](https://www.bilibili.com/video/BV1kg411u7RP)。语言模型中的交叉熵与困惑度，可接着阅读 [Perplexity](/posts/2024-04-10-perplexity/)。
 :::
 
 <span id="32-互信息是特定两个分布之间的-kl"></span>
@@ -170,7 +176,7 @@ $$
 
 互信息衡量知道 $X$ 后，$Y$ 的不确定性平均减少了多少。它可以写成实际联合分布 $P_{XY}$ 与边缘分布乘积 $P_XP_Y$ 之间的 KL。后一个分布保留 $X$、$Y$ 各自的分布，但让两者相互独立。[1]
 
-在有限离散情形下，$p(x,y)=P(X=x,Y=y)$ 是两个变量同时取相应值的联合概率。对另一个变量的所有可能取值，将对应的联合概率相加，就得到边缘概率：$p(x)=\sum_y p(x,y)$、$p(y)=\sum_x p(x,y)$。当 $p(x)>0$ 时，条件概率为 $p(y\mid x)=p(x,y)/p(x)$，因此下面第三行可以约去分子、分母中的 $p(x)$：
+在有限离散情形下，先把联合概率 $p(x,y)$ 分别按行、按列求和，得到边缘概率 $p(x)=\sum_y p(x,y)$ 和 $p(y)=\sum_x p(x,y)$。下面只对 $p(x,y)>0$ 的组合求和，利用 $p(x,y)=p(x)p(y\mid x)$ 约去 $p(x)$：
 
 $$
 \begin{aligned}
@@ -184,16 +190,11 @@ $$
 
 ![离散熵、条件熵和互信息的关系](/images/llm-series/annotated/statistics-mutual-information-annotated.webp)
 
-两个圆分别表示 $H(X)$ 和 $H(Y)$，按图中编号读：
+从右圆 $H(Y)$ 看起。知道 $X$ 后，$Y$ 还剩多少不确定性？对每个 $x$ 算出 $Y$ 的条件熵，再按 $p(x)$ 求平均，得到右侧的③ $H(Y\mid X)$。从整个右圆减去这一块，剩下的重叠部分②就是互信息。
 
-1. ①左圆不重叠的部分是 $H(X\mid Y)$：已经知道右侧变量后，左侧变量仍然保留的不确定性。
-2. ②重叠部分对应 $I(X;Y)=H(Y)-H(Y\mid X)$。知道一个变量后，另一个变量减少了多少不确定性，就用互信息衡量；图中的逗号与正文分号是同一量的两种记法。
-3. ③右圆扣掉重叠部分，剩下的就是知道 $X$ 后仍不知道的 $H(Y\mid X)$。左右两侧条件熵不能互换，一般也不相等。
-4. ④两个圆覆盖的总量是联合熵 $H(X,Y)$。这里取两圆并集，重叠部分只算一次，而不是把两个圆直接相加。
+反过来读左圆也一样，①是知道 $Y$ 后还剩下的 $H(X\mid Y)$，重叠部分仍是同一个 $I(X;Y)$。两个圆合起来是④联合熵 $H(X,Y)$，重叠部分只算一次。
 
-这张图表示两个离散变量的信息量关系，不是概率事件的面积图，也不能直接套用到连续变量的微分熵。圆的面积没有按本文某组数据计算，任意两个分布之间的 KL 也不能都理解成这块重叠区域。原图：[《Dive into Deep Learning》Information Theory](https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/information-theory.html)，Aston Zhang、Zachary C. Lipton、Mu Li、Alexander J. Smola，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。此版本添加中文辅助标注，标注版同样采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)；[查看原始图片](/images/llm-series/sourced/mutual-information-d2l.svg)。
-
-条件熵 $H(Y\mid X)$ 是在不同 $X$ 取值下的熵再求平均。根据 KL 取零的条件：
+把 KL 取零的条件用在这里，就得到：
 
 $$
 I(X;Y)=0
@@ -201,17 +202,17 @@ I(X;Y)=0
 \iff X\text{ 与 }Y\text{ 独立}.
 $$
 
-只有比较联合分布与其边缘分布乘积时，这个 KL 才等于相应变量的互信息。对于任意两个分布，减小 $D_{\mathrm{KL}}(P\|Q)$ 并不表示两个变量变得更独立，也不只是让两个熵的数值接近：熵相同的分布之间，KL 仍然可能很大。
+举个例子，令 $X$ 等概率取 0、1，每次都让 $Y=X$。实际只会出现 $(0,0)$ 和 $(1,1)$，各占一半。若保留两个变量各自的分布，让它们独立，四种组合就各占四分之一。代入公式得
 
-用两个二元变量算一个例子：令 $X$ 等概率取 0、1，并且每次都有 $Y=X$。真实联合分布只有 $(0,0)$ 和 $(1,1)$ 两种结果，各占 $1/2$；而保留相同边缘分布、让两者独立后，四种组合各占 $1/4$。因此互信息是 $\tfrac12\ln[(1/2)/(1/4)]+\tfrac12\ln[(1/2)/(1/4)]=\ln2$ nat。知道 $X$ 后就知道 $Y$，恰好减少了 $\ln2$ nat 的不确定性。如果改成两者独立且各自仍等概率取 0、1，联合分布就等于边缘分布的乘积，互信息为 0。
+$$
+I(X;Y)=\tfrac12\ln\frac{1/2}{1/4}+\tfrac12\ln\frac{1/2}{1/4}=\ln2.
+$$
+
+原来猜 $Y$ 还要二选一，知道 $X$ 就能确定 $Y$。这正好省下 $\ln2$ nat，也就是 1 bit。若改成两枚各自独立的公平硬币，知道其中一枚的结果对预测另一枚毫无帮助，互信息就变成了 0。
 
 ## 4. 两个多元高斯分布之间的 KL
 
-下面的推导会用到矩阵乘法、协方差、期望的线性性质和积分。首次阅读可先看下面的一维公式和第 4.3 节的数值例子，暂时跳过矩阵推导。
-
-高斯分布之间的差异来自均值和协方差。均值不同意味着分布中心偏移；协方差不同意味着各方向的伸展程度不同。下面分别计算这两部分对 KL 的影响。
-
-设：
+两个高斯分布可以差在中心位置，也可以差在各个方向上伸展的幅度。前者看均值，后者看协方差。设这两个分布为
 
 $$
 P=\mathcal N(\boldsymbol\mu_p,\Sigma_p),
@@ -219,7 +220,7 @@ P=\mathcal N(\boldsymbol\mu_p,\Sigma_p),
 Q=\mathcal N(\boldsymbol\mu_q,\Sigma_q),
 $$
 
-这里 $k$ 是变量维数，$\mathbb R^k$ 表示含 $k$ 个实数的向量空间。$\boldsymbol\mu_p,\boldsymbol\mu_q\in\mathbb R^k$ 为均值列向量，$\Sigma_p,\Sigma_q\in\mathbb R^{k\times k}$ 均为对称正定矩阵。正定条件保证逆矩阵与正的行列式存在；以下密度和公式不能直接套在奇异协方差上。
+其中 $\boldsymbol\mu_p,\boldsymbol\mu_q\in\mathbb R^k$ 是均值列向量，$k$ 是维数。这里取对称正定的协方差矩阵 $\Sigma_p,\Sigma_q\in\mathbb R^{k\times k}$，这样两个矩阵都可逆，行列式也都为正。
 
 若矩阵记号不熟，可以先看一维版本，其中 $\sigma_p^2,\sigma_q^2>0$ 是方差：
 
@@ -236,15 +237,13 @@ $$
 
 ![两条高斯密度曲线及计算 KL 时需要积分的函数](/images/llm-series/sourced/kl-gaussian-mundhenk-original.png)
 
-先按“左图 → 右图”的方向读。左上蓝线是 $p(x)$，紫线是 $q(x)$；右上画的是 $p(x)\ln[p(x)/q(x)]$，不是第三个概率密度，也不是 KL 随 $x$ 变化的取值。$p(x)>q(x)$ 的地方贡献为正，$p(x)<q(x)$ 的地方贡献为负，最后把整个实数轴上的有符号贡献积分，才得到一个非负的 KL 数值。不要把两条密度曲线之间的几何面积当成 KL。
+左上图的蓝线是 $p(x)$，紫线是 $q(x)$。蓝线高于紫线的地方，$p(x)\ln[p(x)/q(x)]$ 为正，右上图的曲线就在横轴上方。两条密度曲线相交时，右边的曲线也恰好穿过零点。把右图横轴上方的面积减去下方的面积，就得到了 KL。
 
-下面一行固定蓝色分布，逐步把另一条同方差高斯分布的均值移远，右边的总积分随之增大。同方差时，KL 恰好等于均值差的平方除以两倍方差，两个方向在这个特殊情形下相等；因此这张图用于理解高斯计算与积分，不能拿来证明一般的不对称性。
-
-原图未改动：T. Nathan Mundhenk，博士论文附录 C，经作者上传 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:KL-Gauss-Example.png)，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)；[原图链接](https://upload.wikimedia.org/wikipedia/commons/a/a8/KL-Gauss-Example.png)。
+下排把蓝线固定，依次把另一条曲线的中心向右移。两边的方差相同，代入一维公式，前三项正好抵消，只剩下 $(\mu_p-\mu_q)^2/(2\sigma^2)$。均值相差越远，右图的积分就越大。这个例子里交换两个均值，结果也一样。
 
 ### 4.1 展开高斯分布的对数密度
 
-记号 $|\Sigma|$ 是行列式，不是逐元素绝对值；$\Sigma^{-1}$ 是逆矩阵；上标 $T$ 是转置。$(\mathbf x-\boldsymbol\mu)^T\Sigma^{-1}(\mathbf x-\boldsymbol\mu)$ 是一个标量，称为二次型，在一维时就是 $(x-\mu)^2/\sigma^2$。
+这里 $|\Sigma|$ 表示行列式，$\Sigma^{-1}$ 表示逆矩阵，上标 $T$ 表示转置。多维公式中经常出现的二次型 $(\mathbf x-\boldsymbol\mu)^T\Sigma^{-1}(\mathbf x-\boldsymbol\mu)$，在一维时就是熟悉的 $(x-\mu)^2/\sigma^2$。
 
 $P$ 的密度为：
 
@@ -348,7 +347,7 @@ $$
 
 ### 4.4 顺便算出高斯分布的微分熵
 
-上面的 $k$ 是平方偏差经过协方差逆矩阵加权后的期望。它只是计算熵的一部分，不等于高斯分布的熵；还要保留密度中的归一化常数，才能得到微分熵：[1]
+顺着第 4.1 节的密度公式，把 $-\ln p(\mathbf X)$ 拆成两部分。指数中的二次型取期望后贡献 $k/2$，另外一部分来自密度前面的归一化系数。相加就得到微分熵：[1]
 
 $$
 \begin{aligned}
@@ -359,7 +358,7 @@ h(P)
 \end{aligned}
 $$
 
-微分熵可能为负，也会随坐标单位改变，因此它与离散熵的性质并不完全相同。KL 散度则仍满足非负性。
+微分熵可能为负，也会随坐标单位改变。如果同时给两个分布换单位，密度比里的换算因子会约掉，KL 散度保持不变。
 
 <span id="reference"></span>
 
@@ -370,3 +369,11 @@ $$
 [2] [Zhang 等：On the Properties of Kullback-Leibler Divergence Between Multivariate Gaussian Distributions](https://arxiv.org/abs/2102.05485)
 
 [3] [原高斯推导参考：KL Divergence between 2 Gaussian Distributions](https://mr-easy.github.io/2020-04-16-kl-divergence-between-2-gaussian-distributions/)
+
+<details class="image-credits" data-pagefind-ignore>
+<summary>配图来源与许可</summary>
+
+1. [《Dive into Deep Learning》Information Theory](https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/information-theory.html)，Aston Zhang、Zachary C. Lipton、Mu Li、Alexander J. Smola，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。中文标注版沿用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，[查看原始图片](/images/llm-series/sourced/mutual-information-d2l.svg)。
+2. T. Nathan Mundhenk，博士论文附录 C，经作者上传 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:KL-Gauss-Example.png)，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)，[原图链接](https://upload.wikimedia.org/wikipedia/commons/a/a8/KL-Gauss-Example.png)。
+
+</details>

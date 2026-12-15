@@ -9,17 +9,16 @@ tags:
 - statistics
 draft: false
 ---
+
 <span id="0-前言"></span>
 
 <span id="0-正则化如何改变训练目标"></span>
 
 ## 0. 为什么要给参数加惩罚
 
-模型可能把训练集拟合得很好，却把噪声也当成了规律。L1 和 L2 正则化会在训练目标中加入参数惩罚，减少模型为了拟合训练数据而使用过大参数的倾向。下面先看它们怎样改变参数更新，再解释正则化为什么可以写成约束或贝叶斯先验，以及 L1 为什么更容易得到零系数。
+有两个模型，一个在训练集上错得更少，另一个用小得多的参数就能做到差不多的效果。训练时怎么在两者之间做选择？
 
-:::note
-阅读需要导数、向量和基本概率知识；第 3.1 节的严格条件还需要凸优化，第 3.3 节需要似然与贝叶斯公式。第一次读可按“第 1 节 → 第 3.2 节 → 第 4.2–4.3 节”的顺序，先看惩罚怎样改变一个参数，再回看约束与先验。正则化强度仍要通过验证集等方式选择；加入正则项并不保证所有模型的泛化性能都会提高。
-:::
+L1 和 L2 正则化都给大参数加了一笔代价。L1 把参数的绝对值加起来，L2 把参数的平方加起来。看起来只差一个平方，结果却很不同。**L2 往往把系数一起缩小，L1 则容易把其中几个直接压到零。** 先用两个模型算一笔账，再看这个差异是怎么来的。
 
 <span id="1-公式与系数约定"></span>
 
@@ -43,9 +42,9 @@ $$
 
 其中 $\|w\|_1=\sum_j|w_j|$，$\|w\|_2^2=\sum_jw_j^2$。L2 正则项使用的是**范数的平方**。也有资料把它写成 $(\lambda_2/2)\|w\|_2^2$，这样梯度是 $\lambda_2w$；与本文等价时需要 $\lambda_2=2\lambda$。
 
-损失取总和还是平均值也会改变正则项的相对强度，不能脱离损失定义直接比较两个实现中的 `lambda`。
+数据损失取总和还是平均值也会影响系数。把平均损失换成 $n$ 个样本的总损失时，正则项的系数也要乘 $n$，才能保持两者的相对权重。
 
-例如两个候选模型的数据损失分别为 $0.10$ 和 $0.15$，平方范数分别为 $10$ 和 $1$。当 $\lambda=0.01$ 时，它们的 L2 总目标为 $0.20$ 和 $0.16$，于是训练更偏好第二个：它在训练集上的损失稍大，但参数小了很多。这个选择能否让模型在新数据上表现更好，还要用验证集检查。
+回到开头的两个模型。假设它们的平均损失分别为 $0.10$ 和 $0.15$，参数的平方范数分别为 $10$ 和 $1$。取 $\lambda=0.01$，第一个模型的目标值为 $0.10+0.01\times10=0.20$，第二个只有 $0.15+0.01\times1=0.16$。加上 L2 后，第二个模型胜出。至于选多大的 $\lambda$ 对新数据最有利，可以用验证集来挑。
 
 参数大小依赖输入单位。例如把“米”改成“厘米”，保持同一预测所需的线性系数会缩小到原来的 $1/100$，受到的惩罚也变了。因此常先统一特征尺度；标准化所需的均值和方差只能从训练集估计。截距是否惩罚也应单独约定，以下 $w$ 只包括选定要惩罚的参数。
 
@@ -53,8 +52,7 @@ $$
 
 ## 2. 参数大小与模型对输入的敏感度
 
-
-训练数据含有噪声时，过于曲折的分类边界可能同时记住规律和偶然误差。正则化可以让优化更偏向某些简单解，但“参数小”与“函数平滑”不是普遍等价的。
+训练数据里有噪声，模型可能为了拟合几个偶然的偏差，把分类边界拧得很曲折。限制权重能不能让预测稳定一点？这取决于权重怎样影响模型对输入变化的反应。
 
 <span id="21-taylor-展开能说明什么"></span>
 
@@ -75,7 +73,7 @@ $$
 |R_3(x)|\le\frac M6|x-a|^3.
 $$
 
-这个展开式用一阶、二阶导数描述函数在附近的变化；如果还能限制三阶导数的大小，就能给出近似误差的上界。但要用它解释正则化，还需要知道这些导数怎样受权重影响。另外，任意函数未必等于自己的无穷 Taylor 级数。ReLU 在折点处不满足这里的可微条件，不能直接套用。
+一阶导数控制局部斜率，二阶导数描述斜率变化有多快。这个展开只告诉我们输入 $x$ 变一点，输出会怎么变。想知道缩小权重有什么用，还要把导数和 $w$ 联系起来。遇到 ReLU 这样的激活函数，还要注意它在折点处没有导数。
 
 在线性模型 $f(w,x)=w^\top x$ 中，Cauchy–Schwarz 不等式给出：
 
@@ -83,7 +81,7 @@ $$
 |f(w,x)-f(w,x')|\le\|w\|_2\|x-x'\|_2.
 $$
 
-在这个例子中，限制 $\|w\|_2$ 确实限制了模型对输入扰动的敏感度。但多层网络、带归一化的模型或不同的参数化方式，需要另外分析；不能仅靠一幅曲线或 Taylor 展开就得出泛化结论。
+也就是说，输入最多变化 $\delta$ 时，预测值最多变化 $\|w\|_2\delta$。缩小权重会直接降低这个上界。换成多层网络，输入的变化要一层层传下去，还要考虑各层的组合方式和归一化操作。
 
 ## 3. 正则化的三种理解
 
@@ -99,7 +97,7 @@ $$
 \min_w L(w)\quad\text{subject to}\quad R(w)\le C,\qquad C\ge0.
 $$
 
-约束形式用 $C$ 限定 $R(w)$ 的上界，要求在满足限制的参数中寻找数据损失最小的解。惩罚形式则用 $\lambda$ 调节参数惩罚与数据损失的相对权重。前者直接划定允许范围，后者在损失中加入惩罚。什么条件下，它们会选出同一个解？
+约束形式给参数划定了范围，超出 $C$ 的解一律排除。惩罚形式则允许参数继续增大，只要数据损失降得足够多，能抵过新增的惩罚。怎样选 $C$ 和 $\lambda$，才能让两种做法选出同一个解？
 
 对应的拉格朗日函数（Lagrangian）为：
 
@@ -107,7 +105,7 @@ $$
 \mathcal L(w,\lambda)=L(w)+\lambda(R(w)-C),\qquad\lambda\ge0.
 $$
 
-对固定 $\lambda$，$-\lambda C$ 与 $w$ 无关，所以最小化 Lagrangian 与最小化 $L(w)+\lambda R(w)$ 得到相同的 $w$。但这不意味着任意给定的 $C$ 与 $\lambda$ 都匹配，更不意味着可以忽略约束，直接令所有变量的导数等于零。
+固定 $\lambda$ 后，$-\lambda C$ 是常数，去掉它就得到了惩罚目标 $L(w)+\lambda R(w)$。还剩一个问题，哪个 $\lambda$ 能让最优解恰好符合原来的约束？
 
 以可微的凸函数 $L:\mathbb R^d\to\mathbb R$ 和上述凸函数 $R$ 为例，若约束问题存在最优解并满足 Slater 条件，即存在 $\bar w$ 使 $R(\bar w)<C$，则最优解可以与非负乘子 $\lambda^*$ 配对，满足 KKT 条件：
 
@@ -121,16 +119,13 @@ R(w^*)&\le C &&\text{（可行性）},\\
 \end{aligned}
 $$
 
-互补松弛可以这样理解：如果 $R(w^*)<C$，约束还没达到上界，那么只能有 $\lambda^*=0$；如果 $\lambda^*>0$，就必须有 $R(w^*)=C$。驻点条件则表示数据损失的下降方向与惩罚的作用相互抵消。
+互补松弛把 $C$ 和 $\lambda^*$ 联系起来。如果 $R(w^*)<C$，还有余量，乘子就只能是 0。如果 $\lambda^*>0$，解一定落在边界 $R(w^*)=C$ 上。驻点条件则要求数据损失的梯度与正则项的某个次梯度恰好抵消。
 
 这里 $\partial R$ 是次梯度集合，允许处理 L1 在零点不可导的情况。满足上面的凸性和约束条件时，可以用 KKT 条件判断全局最优解。换成一般的非凸问题，即使满足 KKT 条件，也未必是全局最优。[Boyd and Vandenberghe，Convex Optimization，第 5 章](https://www.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf)
 
-对应关系有两个容易忽略的细节：
+反过来，已经知道惩罚问题的全局最优解 $w_\lambda$，就可以直接取 $C=R(w_\lambda)$。假如约束范围内还有数据损失更小的解，它的惩罚也不会更大，合起来就比 $w_\lambda$ 更好，和全局最优矛盾。这个方向连凸性都用不上。
 
-- 若已经求出惩罚问题的一个**全局**最优解 $w_\lambda$，取 $C=R(w_\lambda)$，则它也是这个约束问题的全局最优解；这个方向不需要凸性
-- 反方向需要条件，且通常不能声称 $C$ 与 $\lambda$ 一一对应，或两个问题的整个解集完全相同。约束不活跃时，乘子可能为 0
-
-一个边界反例是：最小化 $(w-1)^2$，约束 $w^2\le0$。唯一可行解是 0；而惩罚目标 $(w-1)^2+\lambda w^2$ 对任何有限 $\lambda\ge0$ 的最优解都是 $1/(1+\lambda)$，不等于 0。这里严格可行点不存在。
+从约束找乘子就没这么简单。比如最小化 $(w-1)^2$，约束是 $w^2\le0$。可行解只有 0，没有严格可行点。惩罚目标 $(w-1)^2+\lambda w^2$ 的最优解是 $1/(1+\lambda)$，有限的 $\lambda\ge0$ 无论取多大，都只能让解靠近 0。
 
 <span id="32-让权重衰减先限定优化器"></span>
 
@@ -148,7 +143,7 @@ w_{t+1}
 \end{aligned}
 $$
 
-当 $0<2\eta_t\lambda<1$ 时，第一项确实把旧权重按比例缩小。注意总更新还包含数据梯度，因此不保证每一步的参数范数都下降。
+当 $0<2\eta_t\lambda<1$ 时，第一项把旧权重按比例缩小。第二项来自数据梯度，它可能又把权重推大。做 SGD 时，把上式里的 $\nabla L$ 换成当前小批量的梯度即可。
 
 这个代数等价适用于不带 momentum、没有自适应缩放的普通 SGD。将 L2 梯度加入 momentum 或 Adam 的状态，与独立衰减权重一般不同，详见 [Weight Decay 与 L2 Regularization](/posts/2024-04-20-weight-decay-and-l2-regularization/)。
 
@@ -169,9 +164,9 @@ $$
 \operatorname*{argmin}_w\left[-\log p(\mathcal D\mid w)-\log p(w)\right].
 $$
 
-似然是“假如参数取 $w$，观察到这批数据有多可能”；先验是看到数据之前对参数的偏好；后验把两者结合。$\operatorname{argmin}$ 返回使目标最小的参数，而不是最小的目标数值。取负对数后，乘积变成加法、最大化变成最小化。分母 $p(\mathcal D)$ 也叫证据，它不随 $w$ 变化，所以优化时可以去掉。
+似然衡量参数 $w$ 对观测数据的解释能力，先验描述看到数据之前对参数的偏好。后验把两者结合起来。取负对数时，乘积变成加法，最大化变成最小化。分母 $p(\mathcal D)$ 与 $w$ 无关，优化时可以去掉。
 
-若样本在给定 $w$ 后独立，$p(\mathcal D\mid w)=\prod_i p(y_i\mid x_i,w)$，因此负对数似然就是逐样本负对数概率之和。所以，以负对数似然作为数据损失时，MAP 目标就可以写成前面的“数据损失加正则项”。
+在监督学习里，固定输入 $X=(x_1,\ldots,x_n)$，记标签为 $Y=(y_1,\ldots,y_n)$。给定 $X,w$ 后，如果标签相互独立，并且每个标签只依赖对应输入和参数，条件似然就能写成 $p(Y\mid X,w)=\prod_i p(y_i\mid x_i,w)$。取负对数得到逐样本损失之和。剩下的 $-\log p(w)$ 就是正则项，它的形式由先验决定。
 
 若各坐标独立服从零均值 Gaussian 先验 $w_j\sim\mathcal N(0,\sigma^2)$，则：
 
@@ -188,7 +183,7 @@ p(w_j)=\frac1{2b}\exp\left(-\frac{|w_j|}{b}\right),\qquad
 -\log p(w)=\frac{\|w\|_1}{b}+\text{constant}.
 $$
 
-当 $L$ 是**总**负对数似然时，本文 L2 的 $\lambda=1/(2\sigma^2)$，L1 的 $\lambda=1/b$；若 $L$ 是 $n$ 个样本的平均负对数似然，则对应系数分别要除以 $n$。这是从 MAP 角度解释正则项，并不意味着训练得到的权重必须服从这个先验，也不涉及对整个后验做积分。
+当 $L$ 是**总**负对数似然时，L2 对应 $\lambda=1/(2\sigma^2)$，L1 对应 $\lambda=1/b$。若改用第 1 节的平均损失，就把整个 MAP 目标除以 $n$，两个系数也跟着除以 $n$。
 
 ## 4. 为什么 L1 更容易产生零系数
 
@@ -205,9 +200,9 @@ Laplace 在零点有尖角，Gaussian 在零点平滑；但“哪个峰更高”
 | $\operatorname{Laplace}(0,b=1.5)$ | $\frac13e^{-\lvert w\rvert/1.5}$ | $1/3\approx0.333333$ | $e^{-1}/3\approx0.122626$ | $e^{-2}/3\approx0.045112$ |
 | $\mathcal N(0,\sigma^2=2.25)$ | $\frac1{1.5\sqrt{2\pi}}e^{-w^2/4.5}$ | $0.265962$ | $0.161314$ | $0.035994$ |
 
-Gaussian 这一行的标准差是 1.5；作为对照，标准正态（Standard Normal）是 $\mathcal N(0,1)$，标准差为 1。Laplace 的 $b=1.5$ 则给出峰值 $1/(2b)=1/3$。两行尺度参数数值相同，不代表方差相同。密度定义可对照 [SciPy Laplace 文档](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.laplace.html) 与 [SciPy Normal 文档](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html)。
+表中两个尺度参数都是 1.5，含义却不同。Gaussian 的标准差是 $\sigma=1.5$，方差为 $2.25$。Laplace 的尺度是 $b=1.5$，方差为 $2b^2=4.5$。具体定义可对照 [SciPy Laplace 文档](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.laplace.html) 与 [SciPy Normal 文档](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html)。
 
-密度曲线只提供直觉。零系数的直接原因，要看惩罚项的次梯度。
+L1 为什么容易得到零系数？关键在于这个尖角。取负对数后，Laplace 密度的尖峰变成绝对值函数的尖底。
 
 ### 4.2 L1 在零点的次梯度
 
@@ -227,7 +222,9 @@ $$
 0\in\nabla L(w^*)+\lambda\partial\|w^*\|_1.
 $$
 
-在零坐标上，只要 $|\partial_jL(w^*)|\le\lambda$，就能选到一个次梯度抵消数据梯度。这允许一段范围内的数据梯度对应**恰好为零**的系数。相较之下，L2 的梯度 $2\lambda w_j$ 在 $w_j=0$ 时也是 0，通常只是连续缩小系数。L1 也不保证任何数据、任何 $\lambda$ 下都产生零；普通次梯度迭代更不保证每一步得到精确零。
+假设第 $j$ 个系数为 0。只要 $|\partial_jL(w^*)|\le\lambda$，L1 就能从 $[-\lambda,\lambda]$ 里选出一个值，刚好抵消数据梯度。换成 L2，$2\lambda w_j$ 在零点也等于 0，只有数据梯度本身就为 0，这个坐标才满足最优性条件。
+
+这里讨论的是最优解。用普通次梯度法迭代时，参数可能一步跨过零点，在两侧来回跳动。
 
 <span id="43-可以手算的-soft-thresholding"></span>
 
@@ -239,7 +236,7 @@ $$
 \min_w\frac12\|w-z\|_2^2+\lambda\|w\|_1.
 $$
 
-这里 $z$ 是一个固定的目标向量，不是新的模型参数；若没有惩罚，最优解就是 $w=z$。损失与惩罚都按坐标求和，因而每个坐标可分别最小化 $\frac12(w_j-z_j)^2+\lambda|w_j|$：
+固定目标向量 $z$。去掉惩罚时，最优解就是 $w=z$。加上 L1 后，各个坐标仍然可以分开算，每一维要最小化的都是 $\frac12(w_j-z_j)^2+\lambda|w_j|$。
 
 - 若 $w_j>0$，导数为 $w_j-z_j+\lambda$，置零得 $w_j=z_j-\lambda$，它只有在 $z_j>\lambda$ 时才符合正号假设。
 - 若 $w_j<0$，导数为 $w_j-z_j-\lambda$，置零得 $w_j=z_j+\lambda$，要求 $z_j<-\lambda$。
@@ -259,7 +256,7 @@ $$
 
 L2 的结果也可直接验算：每个坐标的导数为 $w_j-z_j+2\lambda w_j$，置零后得到 $(1+2\lambda)w_j=z_j$。L1 的“减去固定门槛”与 L2 的“按比例缩小”，在这个简单问题里便能看得很清楚。
 
-LASSO 是在线性回归的平方损失上加入 L1 惩罚的模型。这不是说一般 LASSO 都能对原始观测值直接做一次阈值操作；这里的闭式解依赖于平方损失可按坐标分离。一般设计矩阵下需要另外求解。[Ryan Tibshirani：Subgradients and Soft Thresholding](https://www.stat.cmu.edu/~ryantibs/convexopt-F13/lectures/06-sgs.pdf)
+线性回归的平方损失加上 L1 惩罚就是 LASSO。上面能直接做一次软阈值，是因为每个坐标都能单独求解。一般的线性回归里，多个系数共同影响同一个预测值，往往需要迭代求解。[Ryan Tibshirani：Subgradients and Soft Thresholding](https://www.stat.cmu.edu/~ryantibs/convexopt-F13/lectures/06-sgs.pdf)
 
 <span id="44-几何性质"></span>
 
@@ -269,24 +266,19 @@ LASSO 是在线性回归的平方损失上加入 L1 惩罚的模型。这不是�
 
 ![L1、L2 与 elastic-net 惩罚等于 1 的轮廓](/images/llm-series/sourced/sklearn-penalties.png)
 
-先看深蓝菱形落在坐标轴上的四个尖角：每个尖角都有一个参数为零。青色圆在这些位置仍然平滑；这个形状差异帮助理解 L1 的稀疏性，但是否真的取到零仍要结合数据损失判断。
+横轴和纵轴各代表一个系数。三条线分别围出惩罚值不超过 1 的区域。深蓝色菱形对应 L1，青色圆对应 L2，橙色的 elastic-net 把两种惩罚混在了一起。注意菱形的四个尖角都在坐标轴上，只要解落在其中一个尖角，就有一个系数恰好为零。
 
-图源：[scikit-learn 官方 SGD: Penalties 示例](https://scikit-learn.org/stable/auto_examples/linear_model/plot_sgd_penalties.html)，The scikit-learn developers，[BSD-3-Clause 许可](/images/llm-series/sourced/sklearn-LICENSE.txt)，原图未修改。横、纵坐标分别表示两个参数。深蓝色 L1 轮廓是菱形，青色 L2 轮廓是圆；橙色 elastic-net 轮廓展示两种惩罚混合后的形状。三条线表示各自惩罚值为 1 的边界，内部是惩罚不超过 1 的区域。图中没有画数据损失的等高线，也没有标出某个训练问题的最优解。
-
-二维 L1 球 $\{w:\|w\|_1\le C\}$ 是菱形；三维是八面体；更高维称为 **cross-polytope**。它不是高维立方体，立方体对应的是 $\|w\|_\infty\le C$。L2 球 $\{w:\|w\|_2\le r\}$ 则是通常的欧氏球；若写成 $\|w\|_2^2\le C$，半径为 $\sqrt C$。
-
-L1 边界有许多坐标为零的角和面，损失等高线与这些位置接触时会得到稀疏解。L2 边界平滑，没有同样的坐标轴偏好。几何图能帮助理解次梯度条件，但不能据此断言“L1 的最优解永远位于顶点”。
-
-
-由于 LASSO 可以把部分系数压到 0，我们也可以用它筛选特征。不过系数被压到 0 只说明该特征在当前模型、数据缩放和正则强度下没有被选中，不等于证明它在所有场景中都没有用。特别是特征高度相关时，选择结果可能不稳定。
-
-<span id="reference"></span>
+把损失函数的等高线也画出来，就能看到解落在哪里。
 
 ![损失椭圆分别与 L2 圆形、L1 菱形约束相接](/images/llm-series/sourced/lasso-ridge-astroml-original.png)
 
-再把损失函数的等高线加进来，才能看到“为什么会等于零”。图中左边是 ridge（L2），右边是 lasso（L1）；横纵轴分别是两个系数。椭圆围绕未加约束的最小二乘解，向中心收缩代表损失更小。寻找仍与约束区域接触的最小椭圆：左图接触圆弧，两个系数通常都非零；右图接触竖轴上的菱形尖角，所以横轴对应的系数恰好为零。这是一个二维示意，不能推出每个 L1 问题都一定得到零系数，也不能仅靠尖角判断有多少个零。
+图中每个椭圆的中心都是未加约束的最小二乘解，越靠近中心，损失越小。想象从中心开始把椭圆一点点撑大，第一次碰到约束区域的地方就是最优解。左图的 ridge（L2）碰到圆弧，两个系数都非零。右图的 lasso（L1）碰到竖轴上的尖角，横轴对应的系数 $\theta_1$ 就是 0。
 
-原图未改动：[astroML，Ridge and Lasso: Geometric Interpretation](https://www.astroml.org/book_figures/chapter8/fig_lasso_ridge.html)，Jake VanderPlas，教材图 8.3；作者示例标注 [BSD 许可](/images/llm-series/sourced/astroml-LICENSE.txt)。[原图链接](https://www.astroml.org/_images/fig_lasso_ridge_1.png)。
+在三维里，L1 的约束区域变成八面体，更高维时叫作交叉多胞体（cross-polytope）。解落在棱上或顶点时，多个坐标都可能为零。L2 的边界则始终是光滑的球面，约束 $\|w\|_2^2\le C$ 对应的半径为 $\sqrt C$。
+
+这也是 LASSO 可以用来筛选特征的原因。两个特征如果高度相关，模型可能只留下其中一个。换一批数据或者换个正则强度，留下的就可能是另一个。
+
+<span id="reference"></span>
 
 ## 参考资料
 
@@ -294,3 +286,11 @@ L1 边界有许多坐标为零的角和面，损失等高线与这些位置接�
 2. [Ryan Tibshirani, Subgradients](https://www.stat.cmu.edu/~ryantibs/convexopt-F13/lectures/06-sgs.pdf)，零点次梯度与 Soft Thresholding
 3. [SciPy：Laplace](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.laplace.html) 与 [Normal](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html)，密度及尺度参数
 4. [Loshchilov and Hutter, Decoupled Weight Decay Regularization](https://arxiv.org/abs/1711.05101)，L2 与 Weight Decay 的区别
+
+<details class="image-credits" data-pagefind-ignore>
+<summary>配图来源与许可</summary>
+
+1. [scikit-learn 官方 SGD: Penalties 示例](https://scikit-learn.org/stable/auto_examples/linear_model/plot_sgd_penalties.html)，The scikit-learn developers，[BSD-3-Clause 许可](/images/llm-series/sourced/sklearn-LICENSE.txt)。
+2. [astroML，Ridge and Lasso: Geometric Interpretation](https://www.astroml.org/book_figures/chapter8/fig_lasso_ridge.html)，Jake VanderPlas，教材图 8.3，作者示例标注 [BSD 许可](/images/llm-series/sourced/astroml-LICENSE.txt)。[原图链接](https://www.astroml.org/_images/fig_lasso_ridge_1.png)。
+
+</details>

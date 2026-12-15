@@ -17,25 +17,23 @@ draft: false
 
 ## 0. 文字、Token ID 和向量是什么关系
 
-语言模型接收数值输入，因此需要先把文字切成若干单位，再为每个单位分配整数编号。切分单位和编号规则由 Tokenizer 决定。
+输入 `I love NLP`，模型先拿到什么？假设我们给分词器（Tokenizer）定一条最简单的规则，遇到空格就切开，再按词表查编号。
 
-例如，我们可以人为规定一个玩具词表：`I → 0`、`love → 1`、`NLP → 2`。于是 `I love NLP` 被编码成 `[0, 1, 2]`。这只是教学例子，不是某个真实模型的输出。
+| 切出的片段（Token） | 词表编号（Token ID） | 模型里的向量（Embedding） |
+|---|---:|---|
+| `I` | 0 | `[0.2, -0.1]` |
+| `love` | 1 | `[0.7, 0.3]` |
+| `NLP` | 2 | `[-0.4, 0.8]` |
 
-这里要区分三个概念：
+按这张表，分词器交给模型的是 `[0, 1, 2]`。模型拿这些编号去自己的 Embedding 表里查向量。比如拿到 ID 2，就从第 3 行取出 `[-0.4, 0.8]`。分词器决定查哪一行，模型在训练中学习这一行该填哪些数。
 
-- **Token**：切分后的一段内容，可能是一个词、一个字符、一个子词，也可能只对应部分 UTF-8 字节
-- **Token ID**：该 token 在词表中的整数编号；编号大不代表含义更复杂
-- **Embedding**：模型根据 ID 查到的向量，由模型训练学习，而不是 Tokenizer 直接算出的语义
+词表有 $V$ 项，每项用 $d$ 个数表示，整张表就有 $V$ 行、$d$ 列。输入 $L$ 个 token，就查出一个 $L\times d$ 的矩阵。接下来 Transformer 会结合位置和上下文继续计算。同一个 token 在不同句子里，起初查的是同一行，算到后面就可能得到很不同的向量。具体过程见[从数据到文本生成](/posts/2024-04-13-text-generator-with-transformer-decoder/#1-数据模型训练与生成流程)。
 
-假设词表大小为 $V$，每个向量有 $d$ 个数，输入有 $L$ 个 token。Embedding 表就是 $E\in\mathbb{R}^{V\times d}$；这里 $\mathbb R$ 表示实数，$V\times d$ 表示表有 $V$ 行、每行 $d$ 个数。查出这 $L$ 个 ID 对应的行，得到 $L\times d$ 的输入矩阵。它随后交给 Transformer 处理。例如暂取 $d=2$，三个词条的向量分别为 `[0.2, -0.1]`、`[0.7, 0.3]`、`[-0.4, 0.8]`，那么 ID `[2, 0]` 就查出第三行和第一行。这些数值仅用于演示。Tokenizer 决定输入对应哪几行；如果 embedding 表参与训练，模型会根据梯度更新其参数，但不能假定每个训练步都会更新每一行，具体还取决于输入、权重共享和优化器实现。
-
-查表得到的是每个 token 的输入向量，不是最终的上下文表示。后续 Transformer 会结合位置信息和可见的其他 token 继续计算，因此同一个 token 出现在不同上下文中，后面的隐藏向量可以不同。想看这些向量怎样进入注意力和输出层，可读[从数据到文本生成](/posts/2024-04-13-text-generator-with-transformer-decoder/#1-数据模型训练与生成流程)。
-
-Tokenizer 把文字转换成模型可以处理的序列，模型再通过训练学习这些单位在上下文中的规律。即使切分方式不符合人的分词习惯，模型仍可能学会使用它们。不过，切得太碎会增加序列长度；如果把不认识的字符换成未知标记，也会丢失原文信息。下面分别讨论**怎样训练词表**和**怎样使用词表分词**。
+换成 GPT-2 的分词器，同一句 `I love NLP` 却会切成 `I`、`Ġlove`、`ĠN` 和 `LP`，其中 `Ġ` 表示前面的空格。为什么 `love` 可以完整保留，`NLP` 却被拆开了？要回答这个问题，得看分词器怎样学出词表，又怎样用它切分新文本。
 
 ---
 
-第一次读，可以先看字符和子词怎么切分、BPE 怎么训练和使用，再运行第 6 节的代码。WordPiece 和 Unigram 是可比较的替代方案；理解 BPE 不要求先掌握 EM 或动态规划。第 7.3 节的计算量分析则留给需要选词表规模时阅读。
+想先动手试试，可以读完第 2 节的 BPE 就去跑第 6 节的代码。第 3、4 节会用 WordPiece 和 Unigram 讲另外两种切法，第 7 节再算一算，词表大了，模型会多花多少空间和算力。
 
 <span id="1-先想清楚-难点在哪"></span>
 
@@ -45,41 +43,33 @@ Tokenizer 把文字转换成模型可以处理的序列，模型再通过训练�
 
 ### 1.1 字符级别 (Character-level)
 
-如果每个字符都是一个 token，连空格一起算，这句话有 23 个 token。词表可以只收录语料中出现过的字符，常见英语字符集很小；但多语言、符号和 emoji 会扩大字符集合，不能把“字符级词表”一概理解成约 100 个条目。
+逐个字符切，连空格一起算，这句话要用 23 个 token。好处是词表只要收录这些字符，就能拼出用它们写成的任何新词。代价是句子会变长。
 
-字符级模型仍然可以学习词义和句义，只是通常需要用更长的序列表示一句话。另一个细节是，Unicode 码点不等于人眼看到的完整字符：带组合附加符号的字母或某些 emoji 可能由多个码点组成。
+到了多语言场景，连“一个字符”怎么数都要先约定好。比如 `é` 可以写成一个 Unicode 码点，也可以写成 `e` 加一个重音符号。按码点切，读者眼中同一个字母就可能占一个或两个 token。
 
 ### 1.2 词级别 (Word-level)
 
 如果先按空格切词，上面的句子只有 4 个 token。但新词、拼写变体、专有名词会不断出现，有限词表无法全部收录。遇到 OOV（Out-of-Vocabulary，词表外内容）时，简单的词级方案会用 `<UNK>` 代替，原词的信息就丢了。
 
-此外，中文并不能直接照搬英文的空格切词规则。
+中文里，词和词之间通常没有空格。拿“我爱自然语言处理”来说，照上面的办法切，整句话就成了一个词。
 
 ### 1.3 子词级别 (Subword-level)
 
-子词分词希望用较短的序列表示尽可能多的文字：把常见片段合成一个 token，再把不常见的组合拆成较小的单位。例如，在人为设定的词表里，`tokenization` 可以拆成 `token` 和 `ization`；真实切分取决于具体词表。
+有没有办法让常见词少占几个位置，又能拼出没见过的新词？可以把常用的片段收进词表，遇到生词就试着拆开。比如词表里有 `token` 和 `ization`，就能用这两块拼出 `tokenization`。这种片段叫子词（subword），长短取决于训练语料和切分规则。
 
-这也是许多主流语言模型的选择。但“子词”只是历史名称，实际 token 不一定对应词根、词缀或完整字符。
-
-是否出现 `<UNK>`，关键在于**基础单位是否覆盖输入，以及有没有回退机制**，不是词表越小就越安全。包含全部 256 个字节的 Byte-level tokenizer，可以把有效 Unicode 文本编码成 UTF-8 字节再表示；仅包含训练语料字符的子词词表，则可能遇到没见过的字符。
+要是连某个字都没见过呢？有的分词器会输出 `<UNK>`，有的会把字拆成 UTF-8 字节。只要词表里有全部 256 种字节，就能把新字也拼出来。
 
 ---
 
 <span id="2-bpe-byte-pair-encoding--最常用的方案"></span>
 
-下面是 Karpathy 分词教学中保存的一张真实工具截图，可以先检查“token 是否等于一个词”这个直觉。
+看一个有点反直觉的例子。用 GPT-2 的分词器单独编码 `Egg`，会得到 `E` 和 `gg` 两块。在最前面加一个空格，字符串变长了，反倒只用一个 token 就能装下。
 
-![Karpathy minbpe 讲义中的 Tiktokenizer 原截图：左边为输入，右边用不同颜色显示 GPT-2 分词边界，包含数字、大小写、韩文和代码](/images/llm-series/sourced/karpathy-minbpe-tokenization.png)
+![GPT-2 把算式 1275 + 6773 = 8048 切成八块。Egg 占两个 token，前面加空格或改成小写后都只占一个。](/images/llm-series/gpt2-token-boundaries.svg)
 
-图源：[Andrej Karpathy，minbpe 分词讲义](https://github.com/karpathy/minbpe/blob/master/lecture.md)（[原图](https://raw.githubusercontent.com/karpathy/minbpe/master/assets/tiktokenizer.png)，仓库 [MIT 许可](https://github.com/karpathy/minbpe/blob/master/LICENSE)，原样引用；截图工具为 Tiktokenizer）。
+再看图里的算式。第一个数 `1275` 被拆成 `12` 和 `75`，第二个数的第一位 `6` 跟前面的空格合在一起，剩下的 `773` 又是一块。模型拿到的就是下方那串整数编号。
 
-读图时看右侧的三个局部：
-
-1. **最上面的英文。** `Tokenization` 被分成几块，一个词未必只占一个 token。颜色表示边界，不表示词性或语义类别。
-2. **两行数字和几种 Egg 写法。** 数字不是固定每位一块；大小写、前导空格也可能改变切分，所以不能只按词数估算 token 数。
-3. **韩文和代码。** 非英语文本、空格与缩进同样需要编码。图中选的是 GPT-2 tokenizer，不能把它的边界和总数当作所有模型的共同规则。
-
-这张图展示的是**使用已训练好的 tokenizer**。下一节再看：这些片段是怎样从训练语料里逐次合并出来的。
+为什么有些片段能连在一起？我们从一小段语料开始，自己训练一个词表。
 
 ## 2. BPE：合并高频的相邻片段
 
@@ -89,7 +79,7 @@ BPE 原本是一种压缩思路。Sennrich 等人把它用于机器翻译中的�
 
 ### 2.1 BPE 的训练步骤
 
-直观地说，如果语料中 `l` 后面经常紧跟 `o`，把它们合成 `lo`，就能少用一个位置。随后，如果 `lo` 又经常紧跟 `w`，就可以继续得到 `low`。
+如果语料中 `l` 后面经常紧跟 `o`，就把它们合成 `lo`，每碰到一次就能省一个位置。接着，如果 `lo` 后面经常出现 `w`，就可以再把它们合成 `low`。
 
 训练时，每一轮都执行：
 
@@ -98,7 +88,7 @@ BPE 原本是一种压缩思路。Sennrich 等人把它用于机器翻译中的�
 3. 在 token 边界上合并该 pair 的非重叠出现，记录合并顺序
 4. 重新统计，直到满足词表大小或其他停止条件
 
-这里的 pair 是**当前相邻 token**，不一定还是单个字符。训练后要保存两样东西：词表，以及按先后顺序排列的合并规则。
+一轮合并之后，新片段也会参与下一轮的统计。训练结束时，除了词表，还要保存合并规则和它们的先后顺序。
 
 <span id="22-一步一步的推导-带例子"></span>
 
@@ -116,11 +106,11 @@ BPE 原本是一种压缩思路。Sennrich 等人把它用于机器翻译中的�
 | wider | 5 | `w i d e r </w>` |
 | new | 2 | `n e w </w>` |
 
-`</w>` 是本例保留的词尾标记，不是所有 BPE 实现都使用它。初始有 11 种 token：10 个字母加词尾标记。
+在这个例子里，每个词末尾都加一个 `</w>`。这样就能区分独立的 `low` 和 `lowest` 开头的 `low`。加上这个词尾标记，初始词表一共有 11 项。
 
 第一轮中，`(l, o)` 和 `(o, w)` 都出现 $10+5=15$ 次，`(w, </w>)` 出现 $10+2=12$ 次。我们约定并列时选择扫描语料最先遇到的一对，所以先合并 `(l, o)`。
 
-之后 `low` 的表示变成 `lo w </w>`。原来的 `(o, w)` 已经不存在了，不能沿用旧统计。重新计数后，`(lo, w)` 出现 15 次，下一轮得到 `low`。
+合并后，`low` 变成 `lo w </w>`。这时 `o` 已经并入 `lo`，原来的 `(o, w)` 随之消失。重新计数，`(lo, w)` 出现 15 次，下一轮就把它们合成 `low`。
 
 沿用这个并列规则，做到词表大小 18 时，完整的 7 次合并为：
 
@@ -134,23 +124,23 @@ BPE 原本是一种压缩思路。Sennrich 等人把它用于机器翻译中的�
 7. (ne, w)      → new
 ```
 
-本例每次都新增一个条目，因此 $11+7=18$。真实训练还要考虑基础字符集、特殊 token、重复候选和停止条件，不能对所有实现都套用“目标词表减字符数就是合并次数”。
+每轮新增一个条目，7 轮下来，词表从 11 项长到了 18 项。再看第三轮，`low` 后面碰到词尾标记，就能合成完整的 `low</w>`。而在 `lowest` 里，紧跟着它的是 `e`，这条规则就用不上。
 
-如果想逐步观察合并，可以打开 Philip Müller 与 Peter Steinbach 的 [BPE Explainer](https://philipmueller.dev/bpe-explainer/)：在训练视图里同时看当前 token 序列、相邻对频次和增长的词表，每前进一步只观察一次合并；再切换到验证视图，看已学到的规则如何切分新文本。它把“训练词表”和“使用词表”分开演示。不同预切分设置会限制哪些相邻对可以合并，比较结果时也要固定这个设置。
+也可以打开 Philip Müller 与 Peter Steinbach 的 [BPE Explainer](https://philipmueller.dev/bpe-explainer/)，在训练视图里逐轮看相邻片段的频次怎么变，再切到验证视图，看同一套规则怎样处理新文本。比较两次结果时记得用相同的预切分设置，它决定了哪些片段有机会合并。
 
 ### 2.3 推理时如何分词
 
-推理时不重新统计词频，而是遵循训练得到的 **merge rank（合并优先级）**：
+分词时直接查训练留下的 **merge rank（合并优先级）**。越早学会的规则，优先级越高。
 
-1. 按相同的规范化、预分词和基础单位规则处理输入：规范化是按配置整理文本，如统一某些字符形式；预分词是先划出允许内部合并的片段，例如按空格、标点或正则规则划分；基础单位则决定片段最初拆成字符还是字节
+1. 沿用训练时的文本处理规则。先做规范化（比如统一字符形式），再做预分词，划出允许合并的范围，最后把每段拆成字符或字节
 2. 在当前可合并的相邻 pair 中，优先选择训练时排名最靠前的规则
 3. 更新序列，继续执行，直到没有可用规则
 
 对上述从字符逐步训练出来的规则，也可以按训练顺序逐条应用，得到相同结果。第 6.4 节为了直接体现优先级，显式选择当前 rank 最小的 pair。
 
-合并顺序由 rank 决定，不能改成从左到右优先合并，也不能直接选词表中的最长片段。例如，假设规则顺序是先合并 `(b, c)`，再合并 `(a, b)`，那么 `a b c` 应当得到 `a bc`；先看最左边就合并，会误得 `ab c`。
+比如规则表里 `(b, c)` 排在 `(a, b)` 前面。遇到 `a b c` 时，虽然 `a b` 在最左边，优先合并的却是 `b c`，结果是 `a bc`。
 
-再用这组规则切分一个新词 `newest`：
+回到第 2.2 节的 7 条规则，试着切一个没见过的新词 `newest`：
 
 ```text
 n e w e s t </w>
@@ -160,15 +150,15 @@ n e w e s t </w>
 
 它的字符都在基础词表中，所以即使整个词没有出现过，仍然能表示出来。
 
-一个字节有 8 个二进制位，共有 256 种取值。UTF-8 规定如何把文字编码成字节：例如 `A` 用一个字节 `41`（十六进制）表示，`你` 用三个字节 `E4 BD A0` 表示。若词表覆盖每种字节，没见过的字也能先拆成这些字节表示，不必用一个未知标记抹掉内容。若某次合并只覆盖 `E4 BD`，这个 token 就还不是一个完整的 `你`，需要把后续字节接齐再解码。
+[GPT-2 的 Byte-level BPE](https://github.com/openai/gpt-2/blob/master/src/encoder.py) 把基础单位换成了字节。它先用正则划分文本，再对每段的 UTF-8 字节做合并。一个字节有 8 位，$2^8=256$ 种取值全部收进词表，就能覆盖所有合法的 UTF-8 文本。
 
-GPT-2 的 Byte-level BPE 则从 UTF-8 字节出发，保留全部 256 种字节作为基础单位；同时有自己的正则预分词规则。它能够表示有效 Unicode 文本，不需要因未见过某个字符而输出 `<UNK>`。不过，单个 token 可能只含一个字符的部分字节，不能保证单独解码每个 token 都是完整字符。参见 [GPT-2 官方编码实现](https://github.com/openai/gpt-2/blob/master/src/encoder.py)。
+比如 `A` 只占一个字节 `41`，而 `你` 占三个字节 `E4 BD A0`（十六进制）。GPT-2 把前两个字节合成一个 token，剩下的 `A0` 单独成一个 token。要还原出这个字，得先把两个 token 的字节接起来，再一起解码。
 
 ### 2.4 BPE 的优缺点
 
 - 训练思路直接，能把高频片段压缩成更少的 token
 - 切分由语料、预处理、基础单位和合并顺序共同决定
-- 高频不等于语义完整，因此 BPE 不保证按词根或词缀切分
+- 训练时优先合并高频片段，有时会把一个词根从中间切开
 - 没有字节覆盖或其他回退机制的字符级 BPE，仍可能遇到未知字符
 
 ---
@@ -185,7 +175,7 @@ WordPiece 在 BERT 之前就已提出，后来被 BERT 采用。它的词表训�
 
 BPE 的典型训练按相邻 pair 频率合并。WordPiece 的文献描述强调语言模型似然，即选择能让训练语料获得更高概率的词表；[GNMT 论文第 4.1 节](https://arxiv.org/pdf/1609.08144)给出了这种方向。
 
-网上常见的相邻频率比值，可以帮助理解“共现紧密”和“出现得多”的区别。这种评分是**教程根据公开资料写出的简化训练方法，并不是 Google 公开的完整原始训练算法**。[Hugging Face 的教学实现](https://huggingface.co/learn/llm-course/en/chapter6/6)也明确说明这一限制。
+[Hugging Face 的教学实现](https://huggingface.co/learn/llm-course/en/chapter6/6)根据公开资料近似还原了训练过程。我们借用其中的打分公式，看看一对片段“碰到的次数多”和“总是一起出现”到底差在哪儿。
 
 <span id="32-例子"></span>
 
@@ -195,7 +185,7 @@ BPE 的典型训练按相邻 pair 频率合并。WordPiece 的文献描述强调
 
 先看一个简化的统计例子：
 
-- 一对 token 相邻出现 4 次，而它们各自也都只出现 4 次，说明这两段几乎总是一起出现
+- 一对 token 相邻出现 4 次，它们各自也都只出现 4 次，每次都在一起
 - 另一对相邻出现 10 次，但两个 token 各自都出现了 100 次，说明它们也经常和别的 token 搭配
 
 用 $c(x)$ 表示当前 token $x$ 的出现次数，$c(x,y)$ 表示相邻 pair $(x,y)$ 的次数，教学评分为：
@@ -206,7 +196,7 @@ $$
 
 前一对得到 $4/(4\times4)=0.25$，后一对是 $10/(100\times100)=0.001$。虽然后一对出现更多，前一对在这种评分下优先。
 
-这个例子只说明评分如何使用出现次数，不是完整的 WordPiece 训练流程。BERT 风格词表还区分词首 token 和以 `##` 开头的续接 token，训练统计也应对应这些实际 token；同一个字母在不同位置可能对应不同 token，需要分别计数。这种评分衡量共现关系，并不直接衡量切分的语义质量。
+放到 BERT 的词表里，词首的 `a` 和接在别的片段后面的 `##a` 是两个不同的条目，统计时也要分开计数。
 
 <span id="33-实际使用最长匹配不重放合并规则"></span>
 
@@ -225,7 +215,7 @@ BERT 风格 WordPiece 推理依赖**最终词表**，使用 greedy longest-match
 ["un", "##aff", "##able"]
 ```
 
-`##` 表示续接，不是原文真的有两个井号。实际切分取决于这份 BERT checkpoint（保存下来的模型权重及配套配置）使用的词表，未必与这个例子相同。
+`##` 是续接标记，告诉解码器把后面的片段接在前一个片段上。假如词表里缺了 `##able`，剩下的 `able` 也找不到其他切法，BERT 就会把整个 `unaffable` 换成 `[UNK]`。
 
 两者的推理规则不同：**BPE 看合并优先级，WordPiece 看当前位置的最长词表匹配。** 两者即使拥有相似的片段，也可能切出不同结果。
 
@@ -252,7 +242,7 @@ BERT 风格 WordPiece 推理依赖**最终词表**，使用 greedy longest-match
 
 Unigram 假设一条路径中各 token 独立出现，以 token 概率的乘积给路径评分。最优路径是 `[ab]`，但另一条路径也能拼出这段文本，训练时不应直接忽略它。
 
-词表学习通常先准备一个较大的候选集合，例如训练语料中的字符和高频子串；反复估计概率，评估删除候选造成的损失，再缩小词表。不是枚举所有可能字符串，也不是保证找到全局最优词表。参见 [Kudo 的 Unigram 论文第 3.2 节](https://aclanthology.org/P18-1007.pdf)。
+[Kudo 的 Unigram 论文第 3.2 节](https://aclanthology.org/P18-1007.pdf)从一份较大的候选词表开始，里面有训练语料中的字符和高频子串。先估计每个片段的概率，再看去掉哪些片段对语料的似然影响最小，逐轮缩减词表。
 
 ### 4.2 训练用边缘似然，确定性分词用 Viterbi
 
@@ -264,7 +254,7 @@ P(s)=\prod_{i=1}^{k}p(t_i),
 P(X)=\sum_{s\in\mathcal{S}(X)}P(s).
 $$
 
-这里 $\prod$ 表示把各项连乘，$\sum$ 表示把各项相加；上下标说明哪些项参与运算。对不同路径求和后，上例字符串 `ab` 的边缘概率为 $0.2+0.16=0.36$，不是只取最大值 $0.2$。“边缘”指看见了文本，却不知道它走的是哪条切分路径，因此把所有能产生它的路径分数相加。这里计算的是 Unigram 切分模型中的文本概率，用于评价切分方案，与后文语言模型预测下一个 token 的概率不同。
+训练时能看到的是原文 `ab`，至于它是一个 token 还是两个，没人告诉我们。于是先把每条路径上各个 token 的概率连乘，再把所有能拼出原文的路径加起来，得到 $0.2+0.16=0.36$。这一步把未知的切分方式求和消掉，就叫边缘化。
 
 对包含 $N$ 条文本的训练集，记第 $n$ 条为 $X^{(n)}$，最小化的负对数边缘似然是：
 
@@ -275,7 +265,7 @@ $$
 \right).
 $$
 
-这里 $\log$ 是自然对数：它把连乘变成对数之和，并且严格递增，所以不改变最大值所在的候选。训练集各条文本概率的连乘取对数后，成为上面的外层求和；加负号，就把最大化概率改成最小化损失。注意内层对不同切分的求和仍留在对数里面，不能把“和的对数”拆成“对数的和”。
+先对每条文本的所有切分求和，再取自然对数。这样整批文本的似然从连乘变成了求和。前面再加个负号，就可以用最小化损失来训练。
 
 乘积中的 $t\in s$ 按路径上的每次出现计算，重复 token 也要重复相乘。固定词表后，基本的 **soft EM** 思路是：
 
@@ -283,9 +273,9 @@ $$
 2. **M 步**：把这些期望次数归一化，更新 token 概率；具体实现还可能加入平滑等细节
 3. 迭代后评估删词造成的似然损失，保留必要的基础单位，剪去影响较小的候选，再重新估计
 
-这里的“后验”是指：已经知道原文是 `ab`，两种切分各占多大比例。“期望次数”可以是小数，因为路径还没选定，计数要按各条路径的比例分摊；这不表示实际切分会产生半个 token。
+仍然看 `ab`。原文已经确定，接下来要算两条路径各占多大比例，也就是它们的后验概率。
 
-在玩具例子里，两条路径的后验权重是 $0.2/0.36=5/9$ 和 $0.16/0.36=4/9$。因此 `ab` 的期望次数是 $5/9$，`a`、`b` 各是 $4/9$。如果只统计最佳路径中的整数次数，得到的是 hard EM 的做法；这里的 soft EM 则保留了其他路径的贡献。
+整体切成 `[ab]` 的概率是 $0.2/0.36=5/9$，拆成 `[a, b]` 的概率是 $0.16/0.36=4/9$。所以 `ab` 分到 $5/9$ 次，`a` 和 `b` 同时出现在第二条路径上，各分到 $4/9$ 次。soft EM 就是这样把一次观察分摊到不同路径上的。
 
 把这一个样本的期望次数接着用于一次 M 步：总次数为 $5/9+4/9+4/9=13/9$，因此更新后的概率是 $p(\text{ab})=5/13$、$p(\text{a})=p(\text{b})=4/13$。这演示了“先按当前概率分摊次数，再用次数更新概率”的循环；真实训练会汇总全部文本，也要处理平滑和剪枝。
 
@@ -295,21 +285,15 @@ $$
 s^*=\operatorname*{argmax}_{s\in\mathcal{S}(X)}\sum_{t\in s}\log p(t).
 $$
 
-这里 $\operatorname*{argmax}$ 返回使分数最大的切分本身，而不是最大分数；例如前面的 `ab` 返回 `[ab]`。
-
-这一步用 **Viterbi 动态规划**完成，不必穷举所有路径。动态规划在这里可以理解成“记住每个文本前缀的最好结果，后面的计算复用它”。仍看 `ab`：空前缀的乘积是 1；到 `a` 的最好分数为 0.4；到 `ab` 时，比较从空前缀接 `ab` 得到的 $1\times0.2$，和从 `a` 接 `b` 得到的 $0.4\times0.4$，保留前者，并记录它从哪里来。
-
-训练时若想把所有路径加起来，同一张路径图就把“取最大值”换成“求和”：到 `ab` 的总量成为 0.36。forward-backward 还会从文本末尾反向累计，用前后两边的信息计算每条边属于完整路径的权重。因此，训练时需要汇总多条路径的贡献，确定性分词时则只需找出概率最高的一条路径。
+**Viterbi 动态规划**会记住每个前缀的最佳切法。用更新前的概率看，走到 `a` 时，最好的分数是 0.4。接下来有两条路抵达 `ab`。从 `a` 接一个 `b` 得到 $0.4\times0.4=0.16$，从开头直接取 `ab` 得到 0.2。所以最后选 `[ab]`。对比一下训练时算出的 0.36，区别就在于这里取两条路径的最大值，训练时把它们相加。
 
 :::note[选读：候选查找的计算量]
-trie 是按字符共享前缀的查找树；例如 `a` 与 `ab` 的查找可以共用首字符 `a`。若输入长度为 $L$、token 最大长度为 $M$，用 trie 等结构在每个起点至多沿字符检查 $M$ 步，可以在 $O(LM)$ 时间内构建候选并完成这种简单情形的解码；该界限依赖实现，不能忽略子串复制或匹配的成本。$O(LM)$ 只描述计算量随 $L$、$M$ 增大的量级，不是运行秒数；更一般的复杂度记号见第 7.3 节，第一遍可跳过这个框。
+把词表存成一棵前缀树（trie），`a` 和 `ab` 就能共用第一个节点。设输入长 $L$，最长的 token 长 $M$。从每个起点沿树往下找，最多走 $M$ 步。假设每走一步、更新一次最佳分数都只花常数时间，找候选和解码合起来就是 $O(LM)$。
 :::
 
 ### 4.3 和 BPE/WordPiece 的对比
 
-Unigram 为多条切分路径分别计算概率，既能选最优路径，也能采样不同切分做 subword regularization（训练时采用不同合法切分，增加同一文本的表示变化）。
-
-它并不天然保证语义更合理，也不能只凭“用了 Viterbi”就断言一定比所有 BPE 实现慢。训练、分词的速度还取决于候选数量、数据结构和实现。BPE 同样可以设置目标词表大小，这也不是 Unigram 独有的能力。
+BPE 看合并顺序，WordPiece 看当前能匹配多长，Unigram 比较整条路径的分数。有了路径概率，还可以在训练时按概率抽取切法，让模型见到同一段文字的多种表示。这种做法叫子词正则化（subword regularization）。
 
 ---
 
@@ -319,7 +303,7 @@ Unigram 为多条切分路径分别计算概率，既能选最优路径，也能
 
 ## 5. SentencePiece：训练和使用分词器的工具包
 
-**SentencePiece 是支持 BPE 和 Unigram 的 Tokenizer 工具包。** 除了训练子词模型，它还会保存规范化、空白处理、编码和解码规则。因此，SentencePiece 描述的是工具及其处理流程，BPE 和 Unigram 描述的则是子词学习方法。参见 [SentencePiece 论文](https://aclanthology.org/D18-2012/)。
+用 [SentencePiece](https://aclanthology.org/D18-2012/) 训练分词器时，可以选 BPE，也可以选 Unigram。除了学出词表，工具包还会保存文本规范化、空白处理和编解码规则。
 
 <span id="51-sentencepiece-的核心思想"></span>
 
@@ -327,15 +311,12 @@ Unigram 为多条切分路径分别计算概率，既能选最优路径，也能
 
 ### 5.1 怎样处理原始文本、空格和字符形式
 
-前面的玩具例子先按空格切词，这是为了讲解方便，不是所有子词算法的必要条件。SentencePiece 能直接从原始句子训练，无需调用外部的中文分词器或英文分词器。
-
-例如，空格可以在内部表示成 `▁`（U+2581）。假设某个词表包含对应片段，`I love NLP` 的 token 可能显示为 `['▁I', '▁love', '▁NLP']`。这是空格表示方式的示意，不是某个模型的实测切分。
+第 2 节训练 BPE 时，我们先按空格把句子切成了词。SentencePiece 可以直接从整句开始训练，把空格也当成文本的一部分。比如处理 `I love NLP` 时，默认会先补一个句首空格，再用 `▁`（U+2581）标出空格的位置，得到 `▁I▁love▁NLP`。如果词表刚好有对应的片段，就能切成 `['▁I', '▁love', '▁NLP']`。
 
 SentencePiece 虽然不依赖外部分词器，仍会按配置处理文本：
 
 - 训练配置可以限制是否跨空格、Unicode script 或数字边界形成片段
-- 默认规范化采用基于 NFKC 的规则，也可以自定义；NFKC 是 Unicode 的兼容性规范化，例如可能把全角拉丁字母变成对应的半角形式。空白还可能被整理，因此这一步有时会改变原始写法
-- `decode(encode(text))` 是否与原始文本逐字符一致，要看规范化和回退配置，不能仅凭使用 SentencePiece 就保证
+- 默认采用基于 NFKC 的 Unicode 规范化规则。例如全角的 `Ａ` 会变成半角的 `A`，连续的空格也可能被合并。这时 `decode(encode(text))` 还原的是整理过的文本。如果要保留原文的拼写和排版，就要先检查规范化、空白处理和未知字符回退的配置
 
 这些行为都可在 [SentencePiece 的训练选项](https://github.com/google/sentencepiece/blob/master/doc/options.md)中核对。
 
@@ -345,7 +326,7 @@ SentencePiece 虽然不依赖外部分词器，仍会按配置处理文本：
 
 LLaMA 1/2 使用 SentencePiece BPE，并对未知字符使用 byte fallback；这种“字符子词 + 字节回退”与 GPT-2“从全部字节开始做 BPE”的设计不同。LLaMA 原始论文明确说明了 [SentencePiece 和 UTF-8 字节回退](https://arxiv.org/pdf/2302.13971)。Llama 3 则使用基于 tiktoken 的 BPE，见 [Meta 官方实现](https://github.com/meta-llama/llama3/blob/main/llama/tokenizer.py)。T5 是 Unigram 的常见应用，见 [T5 Tokenizer 文档](https://huggingface.co/docs/transformers/model_doc/t5#transformers.T5Tokenizer)。
 
-另外，`character_coverage=1.0` 表示保留训练数据里观察到的全部字符，不等于预先收录未来可能出现的所有 Unicode 字符。是否启用 byte fallback，需要单独检查配置。
+`character_coverage=1.0` 管的是训练语料中出现过的字符。以后遇到新字符时能否拆成字节，要看另一项配置 `byte_fallback`。
 
 ---
 
@@ -353,11 +334,11 @@ LLaMA 1/2 使用 SentencePiece BPE，并对未知字符使用 byte fallback；�
 
 ## 6. Tokenizer 的训练与使用示例
 
-下面分别演示怎样训练一个小 Tokenizer、查看已有模型的分词结果、统计文本长度，以及自己实现 BPE 的训练和分词循环。它们不共享同一份词表。
+第 6.1 节只用到 `tokenizers`，第 6.2、6.3 节还需要 `transformers`。下面的结果用 `transformers==4.57.6`、`tokenizers==0.22.2` 复现。第 6.4 节的手写 BPE 只用 Python 标准库。
 
 ### 6.1 用 Hugging Face `tokenizers` 训练一个 BPE
 
-仅创建 `models.BPE()` 不会自动得到 GPT-2 风格的 Byte-level 预处理。下面显式配置字节字母表、预分词器和解码器，语料直接写在代码里，不依赖额外的 `corpus.txt`。
+用三句话训练一个小词表。要让 BPE 从字节开始合并，除了指定算法，还要配置基础字节表、预分词器和解码器。
 
 ```python
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
@@ -388,22 +369,22 @@ assert tokenizer.decode(output.ids) == text
 assert tokenizer.token_to_id("<unk>") not in output.ids
 ```
 
-这个例子保留全部字节，所以即使语料没见过 `🙂`，也能回退到字节表示。300 是目标上限，小语料和最小频率限制可能让实际词表更小。声明 `<s>`、`</s>` 为特殊 token，并不会自动在每条序列首尾插入它们；那需要后处理规则。
+这三句话里一次也没出现过 `🙂`。最后两个断言能通过，是因为它的每个 UTF-8 字节都在基础词表里。代码里要求相邻片段至少出现两次才合并，所以虽然目标是 300 项，实际只学到了 270 项。`<s>` 和 `</s>` 已经进了词表，如果想让它们自动出现在句首和句尾，还要加后处理规则。
 
-输出中的可见符号可能是内部字节映射，不能当作原文字符。token 和 ID 取决于这次训练得到的词表，其他 Tokenizer 的输出不能直接套用。接口可对照 [Tokenizers 官方 Quicktour](https://huggingface.co/docs/tokenizers/python/latest/quicktour.html)。
+用 `tokenizer.get_vocab_size()` 可以查看实际的词表大小。打印出来的符号是字节映射。例如 `Ġlove` 开头的 `Ġ` 对应一个空格。完整的训练接口见 [Tokenizers 官方 Quicktour](https://huggingface.co/docs/tokenizers/python/latest/quicktour.html)。
 
 <span id="62-查看一个真实-checkpoint-的-tokenizer"></span>
 
 ### 6.2 查看 GPT-2 的切分结果与 Token ID
 
-下面以公开的 GPT-2 checkpoint 为例，只加载 Tokenizer，不下载模型权重。运行需要安装 `transformers` 和 `tokenizers`，并能访问模型仓库。为了复现实验，应记录包版本，并把 `REVISION` 换成所使用仓库的固定 commit SHA（仓库某次提交的固定标识，避免 `main` 更新后加载到不同内容）。
+这里只加载 GPT-2 的分词器，首次运行需要能访问模型仓库。代码把 `REVISION` 固定到[这次提交](https://huggingface.co/openai-community/gpt2/tree/607a30d783dfa663caf39e06633721c8d4cfcd7e)，方便复现切分结果。
 
 ```python
 from importlib.metadata import version
 from transformers import AutoTokenizer
 
 MODEL_ID = "openai-community/gpt2"
-REVISION = "main"  # 演示用；正式复现实验请改为固定 commit SHA
+REVISION = "607a30d783dfa663caf39e06633721c8d4cfcd7e"
 
 tokenizer = AutoTokenizer.from_pretrained(
     MODEL_ID, revision=REVISION, use_fast=True
@@ -422,7 +403,7 @@ for text in ["Tokenization is the first step", "大语言模型分词器"]:
     print("with special tokens:", len(model_ids))
 ```
 
-切分结果取决于加载的 Tokenizer。`add_special_tokens=True` 具体添加什么，由 checkpoint 配置决定，有些 Tokenizer 甚至不会因此增加 token。若换成 LLaMA 2 等默认添加 BOS（Beginning of Sequence，序列起始标记）的 Tokenizer，直接比较 `tokenize(text)` 和默认 `encode(text)` 的长度，就可能差一个 BOS。
+英文这句切成 6 个 token，其中 `Tokenization` 分成 `Token` 和 `ization`，ID 分别是 30642 和 1634。中文这句只有 8 个汉字，却切出了 19 个 token。两句打开 `add_special_tokens` 后长度都没变。换成默认会加 BOS（序列起始标记）的分词器，第二个计数就会多 1。
 
 <span id="63-token-长度分布测量什么就解释什么"></span>
 
@@ -443,9 +424,9 @@ for lang, text in texts:
     print(f"{lang}: {len(ids)} tokens, {chars_per_token:.2f} code points/token")
 ```
 
-Python 的 `len(text)` 在这里统计 Unicode 码点，不是 UTF-8 字节，也不是信息量。这三句话不是相同内容的翻译，不能据此得出“表达同样的信息，中文固定多花多少 token”。
+运行后，三句话依次占 9、32、29 个 token。中文这句有 16 个 Unicode 码点，所以输出是 $16/32=0.50$。这是 Python 的 `len(text)` 统计的长度。一个汉字被拆成好几个 token 时，平均每个 token 对应的码点数就可能小于 1。
 
-评估跨语言效率，应使用足够多的可比文本或平行语料，同时固定 Tokenizer 版本、文本规范化规则、是否加入特殊 token，以及数量的统计方式。上下文窗口限制的是 token 数；可容纳多少汉字、英文词或代码行，取决于具体输入，不能用单条示例比例作保证。
+想知道中文和英文表达同一个意思要花多少 token，可以找一批中英对照文本，用同一版分词器、同样的规范化和特殊标记设置分别计数。要估算上下文窗口能装多少内容，直接拿自己的文章、对话或代码来测会更有用。
 
 ### 6.4 自己实现一个简化版 BPE
 
@@ -458,12 +439,10 @@ from collections import Counter
 
 EOW = "</w>"
 
-
 def split_words(text):
     if EOW in text:
         raise ValueError("</w> is reserved by this teaching tokenizer")
     return [tuple(word) + (EOW,) for word in text.split()]
-
 
 def merge_pair(symbols, pair):
     """Only merge complete, adjacent, non-overlapping token pairs."""
@@ -477,7 +456,6 @@ def merge_pair(symbols, pair):
             merged.append(symbols[i])
             i += 1
     return tuple(merged)
-
 
 def train_bpe(corpus, vocab_size):
     words = Counter(word for text in corpus for word in split_words(text))
@@ -504,7 +482,6 @@ def train_bpe(corpus, vocab_size):
         vocab.add(best_pair[0] + best_pair[1])
     return vocab, merges
 
-
 def apply_bpe(text, vocab, merges):
     ranks = {}
     for rank, pair in enumerate(merges):
@@ -524,7 +501,6 @@ def apply_bpe(text, vocab, merges):
         result.extend(tokens)
     return result
 
-
 corpus = ["low"] * 10 + ["lowest"] * 5 + ["newer"] * 5
 corpus += ["wider"] * 5 + ["new"] * 2
 vocab, merges = train_bpe(corpus, vocab_size=18)
@@ -535,9 +511,9 @@ print(apply_bpe("newest", vocab, merges))
 
 这段实现按重复词频加权，并在推理时复用自己训练出来的规则。相邻重复模式也采用非重叠合并，例如把 `a a a` 中的 `(a, a)` 合并为 `aa a`。
 
-实际项目还不能直接用这段代码替代完整 Tokenizer：按空白切词会丢失原始空白格式，没有 Unicode 规范化、字节回退、ID 分配和高效索引。遇到未见字符会明确报错。若全部词都已不可再合并，训练会提前停止，词表不一定达到目标大小。
+这段代码专门用来观察合并过程。`split()` 会丢掉原来的空白格式，遇到词表外的字符，`apply_bpe` 会直接报错。完整的分词器还要处理规范化、字节回退和 ID 分配。训练时如果所有词都已经各自合成一块，循环就会提前结束。
 
-从复杂度看，设规则有 $R$ 条、单个词最初有 $T$ 个基本单位。先建 rank 表需要 $O(R)$；推理每轮扫描相邻 pair，至少减少一个 token，因此这个朴素循环最多进行 $O(T^2)$ 次 token 检查。这里忽略 Python 字符串哈希和拼接成本，不能把这个教学版本的耗时直接推广到有优先队列、缓存等优化的实际 BPE 实现。
+假设有 $R$ 条规则，单个词起初有 $T$ 个基本单位。建优先级表需要 $O(R)$ 时间。每轮都要扫描相邻片段，每成功合并一轮至少少一个 token，所以最多检查 $O(T^2)$ 对片段。这里按每次检查花常数时间估算，实际还要算字符串哈希和拼接的开销。
 
 ---
 
@@ -556,10 +532,10 @@ print(apply_bpe("newest", vocab, merges))
 | 具体模型或配置 | Tokenizer | 词表大小及包含的条目 |
 |---|---|---|
 | `openai-community/gpt2` | Byte-level BPE | 模型 `vocab_size` 为 50,257，包含特殊 token |
-| `google-bert/bert-base-uncased` | WordPiece | 模型 `vocab_size` 为 30,522；不能代表所有 BERT 版本 |
-| LLaMA 1/2 | SentencePiece BPE + byte fallback | 32,000 词表；具体特殊 token 和配置需随 checkpoint 核对 |
+| `google-bert/bert-base-uncased` | WordPiece | 这个版本的 `vocab_size` 为 30,522 |
+| LLaMA 1/2 | SentencePiece BPE + byte fallback | 模型词表大小为 32,000 |
 | 初代 Llama 3 | 基于 tiktoken 的 Byte-level BPE | 128,000 个基础/可合并条目，加 256 个特殊 token 槽位，共 128,256 |
-| `google-t5/t5-small` | Unigram | 模型 `vocab_size` 为 32,128；Tokenizer 还涉及基础 SentencePiece 词表和 100 个 sentinel（占位用的特殊标记），不能把模型行数直接当普通子词数 |
+| `google-t5/t5-small` | Unigram | 模型有 32,128 行，分词器在 SentencePiece 词表之外还设置了 100 个占位标记（sentinel） |
 
 数字分别可核对 [GPT-2 配置](https://huggingface.co/openai-community/gpt2/blob/main/config.json)、[BERT 配置](https://huggingface.co/google-bert/bert-base-uncased/blob/main/config.json)、[LLaMA 配置文档](https://huggingface.co/docs/transformers/model_doc/llama#transformers.LlamaConfig)、[Llama 3 的特殊 token 定义](https://github.com/meta-llama/llama3/blob/main/llama/tokenizer.py)及 [BOS 起始 ID 测试](https://github.com/meta-llama/llama3/blob/main/llama/test_tokenizer.py)、[T5 配置](https://huggingface.co/google-t5/t5-small/blob/main/config.json)和 [T5 的 sentinel 配置](https://huggingface.co/google-t5/t5-small/blob/main/tokenizer_config.json)。
 
@@ -569,18 +545,16 @@ print(apply_bpe("newest", vocab, merges))
 
 ### 7.2 根据模型和语料选择 Tokenizer
 
-- **使用或微调已有模型**：优先使用该 checkpoint 配套的 Tokenizer、特殊 token 和 chat template（把角色与消息排成模型预期输入的格式）；不能随意更换词表，否则 ID 与 Embedding 的对应关系会错位
-- **从头训练模型**：在目标语言、领域和代码样本上比较平均 token 数、最长的那些样本有多少 token、未知字符比例，以及解码后能否还原文本，再决定算法和词表大小
-- **多语言需求**：检查各语言在训练语料中的覆盖，不要只用一个总平均值，也没有“必须 100K 以上”的通用门槛
-- **效率需求**：把序列长度、模型参数、输出层计算和实际吞吐一起测；更大的词表通常能把一些文本切得更短，但不保证模型运行得更快
+- **使用或微调已有模型**，沿用模型配套的分词器、特殊标记和 chat template。后者负责把角色和消息排成模型训练时见过的格式。换一张词表，同一个 ID 可能就查到了别的词的向量
+- **从头训练模型**，拿目标语言、专业文本和代码分别试切。除了平均长度，也看看最长的样本占多少 token、未知字符多不多、解码后能否还原原文
+- **做多语言模型**，分语言统计。总平均数很好看时，样本较少的语言仍可能被切得很碎
+- **关心速度**，把切分后的长度、参数量和实际吞吐放在一起看。大词表能缩短一些序列，也会加重输出层的计算负担
 
 <span id="73-一个重要的权衡"></span>
 
 ### 7.3 词表大小对参数量和计算量的影响
 
-本节是选读，涉及模型计算量。记号 $O(\cdot)$ 表示只追踪输入规模增大时的主要增长项，暂时忽略常数，因此不能直接把式子换算成毫秒。FFN 是在每个位置独立处理特征的前馈网络；全注意力会计算位置两两之间的匹配。KV Cache 是生成时缓存以前 token 的 key/value，避免每一步都重算它们。理解这一节时，先掌握这些计算各自处理什么即可。
-
-例如，把常见的三个小片段合成一个 token，可以缩短序列，同时也会给词表增加一行。这会同时影响模型的参数量和每次计算的运算量，两者需要分别考虑。
+把三个常用片段合成一个 token，每遇到一次就能省下两个位置，但词表里也得多加一行。下面分别算这两笔账。用 $O(\cdot)$ 表示计算量时，只看规模增大时的主要增长项，省略常数。
 
 令 $V$ 为模型词表行数，$d$ 为隐藏维度，$L$ 为序列长度，$N_{\mathrm{layer}}$ 为层数。输入 Embedding 的参数量是：
 
@@ -588,7 +562,7 @@ $$
 P_{\mathrm{embed}}=Vd.
 $$
 
-若输出投影不与输入 Embedding 共享权重，输出层还要约 $Vd$ 个参数。**Embedding 查表不是每个 token 都与整个 $V\times d$ 矩阵相乘**，所以不能把 $Vd$ 参数量直接写成整个输入序列的查表计算量。
+输入时，每个 token 按 ID 读一行，$L$ 个位置共读出 $Ld$ 个数。输出时，模型要给整个词表打分。如果输出层用独立的权重矩阵，还要再加 $Vd$ 个参数。即使输入输出共享权重，打分这一步的计算仍然要做。
 
 对稠密 Transformer、全注意力、单条长度 $L$ 的序列，在所有位置都计算词表 logits 的训练前向中，忽略常数、偏置和逐元素操作，主要矩阵运算量可写成下面的量级。这是按矩阵尺寸逐项计算的估计，attention 和 FFN 的结构可对照 [Transformer 原始论文第 3 节](https://arxiv.org/pdf/1706.03762)：
 
@@ -600,9 +574,9 @@ $$
 - $L^2d$：全注意力中的 token 间交互
 - $LdV$：在所有位置生成完整词表 logits 的输出投影
 
-使用 KV Cache 一次生成一个新 token 时，若当前共有 $S$ 个可见位置，每步大致对应 $O(N_{\mathrm{layer}}(d^2+Sd)+dV)$，不能继续把整段训练的 $L^2$ 成本照搬过来。实际延迟还受内存带宽、batch size、内核和硬件影响。
+逐个生成 token 时，KV Cache 已经存下了之前各位置的 key 和 value。若当前能看到 $S$ 个位置，只需拿新位置的 query 和这 $S$ 个位置做注意力计算。每步的主要运算量就变成了 $O(N_{\mathrm{layer}}(d^2+Sd)+dV)$。
 
-例如 $d=4096$ 时，32,000 行的单个 Embedding 表有 131,072,000 个参数，128,000 行则有 524,288,000 个参数。这个算例只比较 Embedding 表的参数量，没有计算两个真实 checkpoint 的完整模型，也不足以判断总体运行速度。
+例如固定 $d=4096$，单张 Embedding 表从 32,000 行增加到 128,000 行，参数量就从 131,072,000 增到 524,288,000。用 BF16 存，这张表从 250 MiB 增到 1,000 MiB。每步给词表打分的计算量也变成原来的 4 倍。多花的这部分开销，能否靠更短的序列省回来，就要看实际语料和硬件了。
 
 ---
 
@@ -617,11 +591,9 @@ $$
 | Character-level | 选择字符集合 | 按规定的字符单位切分 |
 | Word-level | 选择词和预分词规则 | 查词表，处理未知词 |
 | BPE | 逐步合并高频相邻 pair | 按 merge rank 合并 |
-| WordPiece | 文献强调似然；原始训练细节不能用教学公式完全代替 | BERT 风格为 greedy longest-match-first |
+| WordPiece | 选择能提高语料似然的片段 | BERT 从当前位置选最长匹配 |
 | Unigram | 概率估计与词表剪枝，目标涉及所有切分的边缘似然 | Viterbi 选最优路径，或按概率采样 |
 | SentencePiece | 集成规范化和子词模型的工具包 | 取决于选用的 BPE / Unigram 与配置 |
-
-比较分词方法时，既要看词表如何训练，也要看推理时采用什么切分规则。Token 可以是词、字符或字节片段。比较效果时，分别检查原文能否完整保留、切分后有多少 token，以及模型在实际任务中表现如何。
 
 ### 参考资料
 
@@ -633,3 +605,4 @@ $$
 6. Kudo & Richardson. [SentencePiece](https://aclanthology.org/D18-2012/), EMNLP 2018：不依赖外部分词的工具包
 7. Google [SentencePiece 选项](https://github.com/google/sentencepiece/blob/master/doc/options.md)：字符覆盖、规范化和 byte fallback
 8. OpenAI [GPT-2 编码实现](https://github.com/openai/gpt-2/blob/master/src/encoder.py)：Byte-level BPE 的基础字节映射与合并顺序
+9. Andrej Karpathy 的 [minbpe 讲义](https://github.com/karpathy/minbpe/blob/master/lecture.md)提供了分词示例。图中使用 [GPT-2 词表](https://huggingface.co/openai-community/gpt2/blob/607a30d783dfa663caf39e06633721c8d4cfcd7e/tokenizer.json)实测了算式和英文单词的切分结果。

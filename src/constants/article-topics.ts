@@ -50,7 +50,7 @@ export const articleTopics: readonly ArticleTopic[] = [
 		id: "llm-memory",
 		title: "大模型 · 显存子系列",
 		description:
-			"先认识模型保存的数据，再讲训练状态如何分摊、微调怎样省显存，最后进入推理缓存与 FlashAttention。篇次是专题阅读顺序；FlashAttention 和 ZeRO 可按需求选读，单卡 SFT 不要求先学 ZeRO。",
+			"从权重、梯度和缓存算起，看看训练和推理各需要多少显存。只做单卡微调，读完第一篇就可以跳到第三篇。",
 		articles: [
 			{
 				slug: "2026-06-12-llm-mem-opt-1-fundamentals",
@@ -184,7 +184,7 @@ export const articleTopics: readonly ArticleTopic[] = [
 		articles: [
 			{
 				slug: "2024-04-26-introduction-to-causal-inference-i",
-				title: "因果推断（一）：相关不等于因果，处理效应怎么算",
+				title: "因果推断（一）：为什么分组看和合起来看，结论会相反？",
 				purpose: "从辛普森悖论出发，解释潜在结果和平均处理效应。",
 			},
 			{
