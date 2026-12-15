@@ -150,7 +150,8 @@
 
     .copy-btn {
         all: initial;
-        @apply opacity-0 shadow-lg shadow-black/40 absolute active:scale-90 h-8 w-8 top-3 right-3 text-sm rounded-lg transition-[opacity,background-color,transform] duration-200 ease-in-out z-20 cursor-pointer;
+        @apply opacity-0 shadow-lg shadow-black/40 absolute h-8 w-8 top-3 right-3 text-sm rounded-lg z-20 cursor-pointer;
+        transition: transform var(--control-return), opacity 200ms ease, background-color 180ms ease;
         display: flex;
         align-items: center;
         justify-content: center;

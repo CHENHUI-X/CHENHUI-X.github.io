@@ -102,7 +102,7 @@ const status = navigation.isKnowledgeMap
         font-weight: 600;
         background: var(--btn-regular-bg);
         color: var(--primary);
-        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease;
+        transition: transform var(--control-return), background-color 180ms ease, color 180ms ease;
     }
     .path-chip:hover {
         background: var(--primary);
@@ -123,7 +123,7 @@ const status = navigation.isKnowledgeMap
         color: var(--primary);
         background: rgba(128, 128, 128, 0.05);
         border: 1px solid var(--border-subtle);
-        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease;
+        transition: transform var(--control-return), border-color 180ms ease, background-color 180ms ease;
     }
     .path-pill:hover {
         border-color: var(--primary);
@@ -145,7 +145,7 @@ const status = navigation.isKnowledgeMap
         background: rgba(128, 128, 128, 0.025);
         border-radius: var(--radius-inner);
         overflow-wrap: anywhere;
-        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        transition: transform var(--control-return),
                     border-color 200ms ease,
                     background-color 200ms ease,
                     box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -184,7 +184,7 @@ const status = navigation.isKnowledgeMap
     }
     .path-arrow {
         display: inline-block;
-        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform var(--control-return);
     }
     .path-step:hover .path-arrow--left {
         transform: translateX(-3px);

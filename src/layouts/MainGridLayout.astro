@@ -129,7 +129,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   <!-- 悬浮按钮（无 backdrop-filter，完美适配暗黑模式） -->
   <button id="mobile-toc-btn"
     type="button"
-    class="mobile-toc-fab fixed bottom-6 right-5 z-[45] lg:hidden flex items-center justify-center w-11 h-11 rounded-full cursor-pointer select-none active:scale-95"
+    class="mobile-toc-fab fixed bottom-6 right-5 z-[45] lg:hidden flex items-center justify-center w-11 h-11 rounded-full cursor-pointer select-none"
     aria-label="文章目录" aria-controls="mobile-toc-panel" aria-expanded="false"
   >
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -307,7 +307,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   box-shadow: var(--card-highlight), 0 4px 16px -2px rgba(15, 23, 42, 0.14);
   color: var(--primary);
   -webkit-tap-highlight-color: transparent;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, border-color 180ms ease;
+  transition: transform var(--control-return), opacity 200ms ease, border-color 180ms ease;
 }
 :global(:root.dark) .mobile-toc-fab {
   box-shadow: var(--card-highlight), 0 6px 20px rgba(0, 0, 0, 0.44);
