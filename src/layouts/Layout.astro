@@ -589,10 +589,26 @@ const canonicalUrl = Astro.site
 			// Swup 默认 scrollIntoView 之后执行，用实测位置修正 content-visibility 的估算偏差
 			if (data && data.hash) scrollToHash(data.hash);
 		});
-		window.swup.hooks.on('content:replace', () => {
+		// Swup clones each container. Keep the already parsed math tree out of
+		// that deep copy, then adopt it before anchor scrolling and page hooks.
+		const incomingBodies = new WeakMap<Document, Element>();
+		type IncomingVisit = { to: { document?: Document } };
+		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
 			countUpObserver?.disconnect();
 			countUpObserver = null;
+			const page = visit.to.document;
+			const body = page?.querySelector('#post-container .custom-md');
+			if (!page || !body?.querySelector('.katex')) return;
+			incomingBodies.set(page, body);
+			body.replaceWith(body.cloneNode(false));
 		}, { before: true });
+		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
+			const page = visit.to.document;
+			const body = page && incomingBodies.get(page);
+			if (!page || !body) return;
+			document.querySelector('#post-container .custom-md')?.replaceWith(body);
+			incomingBodies.delete(page);
+		}, { priority: -100 });
 		window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
 			// 标记已进入 Swup SPA 导航；is-rendering 由 Swup 在 content:replace 阶段自行添加，
 			// 这里不再提前加，否则离场 180ms 淡出会被瞬间置为 opacity:0 而从未播放。

@@ -14,7 +14,7 @@
 }
 
 /* ── 离场：干脆微移淡出，不做缩放避免整页文字发虚 ── */
-html.is-changing .transition-swup-fade {
+html.is-leaving .transition-swup-fade {
 	transition:
 		opacity 180ms cubic-bezier(0.4, 0, 1, 1),
 		transform 180ms cubic-bezier(0.4, 0, 1, 1);
@@ -24,17 +24,16 @@ html.is-animating .transition-swup-fade {
 	transform: translateY(-6px);
 }
 
-/* ── 入场初始帧：无过渡置位，待下一帧移除 is-rendering 后触发丝滑过渡 ── */
+/* Keep the incoming duration measurable. Swup reads it before the
+   first frame to schedule focus restoration after the fade. */
 html.is-rendering .transition-swup-fade {
 	opacity: 0;
 	transform: translateY(8px);
-	transition: none !important;
 }
 
-/* Swup installs the new DOM while its container is transparent. Lay out
-   the article header first, then the text with the incoming styles applied.
+/* Defer the transparent article until its route styles are attached.
    Hash navigation needs the target's real position immediately. */
-html.is-animating:not(.is-leaving) #post-container .custom-md:not(:has(:target)),
+html.is-animating:not(.is-leaving) #post-container:not(:has(:target)),
 html.is-animating:not(.is-leaving) #toc-left-scroll {
 	content-visibility: hidden;
 	contain-intrinsic-block-size: auto 100vh;
