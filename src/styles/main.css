@@ -448,3 +448,18 @@ a.pagination-page:focus-visible { outline-offset: -2px }
 .custom-md > section:first-of-type {
   contain-intrinsic-block-size: auto 250vh;
 }
+
+/* A math chapter can contain thousands of KaTeX nodes. Let each subsection
+   enter the render window separately. Containment stops margin collapse,
+   so move the prose heading and paragraph margins to the section itself. */
+.custom-md > section > section:has(> h3:first-child):has(> p:last-child):has(.katex) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 740px;
+  margin-block: 2em 1.25em;
+
+  & > h3:first-child { margin-top: 0; }
+  & > p:last-child { margin-bottom: 0; }
+
+  /* Empty legacy anchor paragraphs also collapse with the previous block. */
+  & > p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
+}
