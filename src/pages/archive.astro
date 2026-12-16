@@ -1,5 +1,6 @@
 ---
 import ArchivePanel from "@components/ArchivePanel.svelte";
+import AtlasChart from "@components/AtlasChart.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
@@ -9,6 +10,14 @@ const sortedPostsList = await getSortedPostsList();
 ---
 
 <MainGridLayout title={i18n(I18nKey.archive)}>
+    <header class="atlas-band atlas-band--standalone atlas-page-head mb-4">
+        <div class="atlas-band-inner">
+            <div class="atlas-eyebrow mb-3">CHRONICLE · 时间归档</div>
+            <h1 class="atlas-title atlas-title--page">时间归档</h1>
+            <p class="atlas-lead">按发表时间回看全部笔记，共 {sortedPostsList.length} 篇；年份之间以竖线相系。</p>
+        </div>
+        <AtlasChart />
+    </header>
     <ArchivePanel sortedPosts={sortedPostsList} client:only="svelte"></ArchivePanel>
 </MainGridLayout>
 

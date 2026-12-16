@@ -1,4 +1,5 @@
 ---
+import AtlasChart from "@components/AtlasChart.astro";
 import { articleTopics } from "@constants/article-topics";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getPostUrlBySlug } from "@utils/url-utils";
@@ -10,103 +11,102 @@ const totalArticles = articleTopics.reduce(
 );
 ---
 <MainGridLayout title="主题目录" description="按问题组织全部文章：LLM 入门、深入专题、应用部署、数学基础与因果推断。">
-    <article class="card-base p-6 md:p-9 mb-4 text-black/75 dark:text-white/75" data-topic-directory>
+    <article class="card-base mb-4 text-black/75 dark:text-white/75" data-topic-directory>
         <!-- Header -->
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h1 class="text-2xl md:text-3xl font-bold text-black/90 dark:text-white/90 flex items-center gap-2.5">
-                <span class="w-1.5 h-6 rounded-full bg-[var(--primary)]"></span>
-                文章主题目录
-            </h1>
-            <span class="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--btn-regular-bg)] text-[var(--primary)] tabular-nums">
-                共 {articleTopics.length} 个专题 · {totalArticles} 篇文章
-            </span>
-        </div>
-
-        <p class="text-sm md:text-[0.95rem] text-black/60 dark:text-white/60 mb-4 leading-relaxed">
-            这里按技术问题整理了全部文章。若想按时间顺序查看近期更新，可前往
-            <a class="text-[var(--primary)] font-medium hover:underline underline-offset-4" href="/archive/">时间归档 →</a>
-        </p>
-
-        <!-- Featured Roadmap Banner -->
-        <div class="mb-6 p-4 rounded-xl border border-[var(--primary)]/20 bg-[var(--btn-regular-bg)]/55 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shrink-0 shadow-sm">
-                    <Icon name="material-symbols:route-outline" class="text-lg" />
+        <header class="atlas-band atlas-band--flush atlas-page-head">
+            <AtlasChart />
+            <div class="atlas-band-inner">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2.5">
+                    <span class="atlas-eyebrow">ATLAS · 主题目录</span>
+                    <span class="atlas-chip tabular-nums">共 {articleTopics.length} 个专题 · {totalArticles} 篇文章</span>
                 </div>
-                <div class="text-sm leading-relaxed">
-                    <span class="font-bold text-black/85 dark:text-white/85">第一次系统学习 LLM？</span>
-                    <span class="text-black/60 dark:text-white/60 ml-1">推荐先走通 9 步主线，进阶专题遇到实际问题再按需查阅。</span>
-                </div>
+                <h1 class="atlas-title atlas-title--page">文章主题目录</h1>
+                <p class="atlas-lead">
+                    这里按技术问题整理了全部文章。若想按时间顺序查看近期更新，可前往
+                    <a href="/archive/">时间归档 →</a>
+                </p>
             </div>
-            <a class="btn-primary inline-flex items-center gap-1 px-3.5 py-1.5 text-xs shrink-0" href="/posts/2026-06-03-llm-knowledge-map/">
-                9 步入门路线
-                <Icon name="material-symbols:arrow-forward-rounded" class="text-sm" />
-            </a>
-        </div>
 
-        <!-- Topic Jump Index -->
-        <nav aria-label="主题索引" class="flex flex-wrap gap-2 mb-9 pb-6 border-b border-[var(--border-subtle)]">
-            {articleTopics.map((topic) => (
-                <a
-                    class="tag-pill group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-btn)] text-sm font-medium bg-black/[0.035] dark:bg-white/[0.05] text-black/75 dark:text-white/75 hover:bg-[var(--btn-regular-bg)] hover:text-[var(--primary)] border border-[var(--border-subtle)] hover:border-[var(--primary)]/30 transition-[transform,background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5"
-                    href={`#${topic.id}`}
-                >
-                    <span>{topic.title}</span>
-                    <span class="text-[0.7rem] px-1.5 py-0.2 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-black/45 dark:text-white/45 group-hover:bg-[var(--primary)]/15 group-hover:text-[var(--primary)] tabular-nums transition-colors">
-                        {topic.articles.length}
+            <!-- Featured Roadmap Banner -->
+            <div class="atlas-roadmap">
+                <div class="atlas-roadmap-note">
+                    <span class="atlas-roadmap-icon" aria-hidden="true">
+                        <Icon name="material-symbols:route-outline" />
                     </span>
+                    <p>
+                        <strong>第一次系统学习 LLM？</strong>推荐先走通 9 步主线，进阶专题遇到实际问题再按需查阅。
+                    </p>
+                </div>
+                <a class="atlas-cta" href="/posts/2026-06-03-llm-knowledge-map/">
+                    9 步入门路线
+                    <Icon name="material-symbols:arrow-forward-rounded" class="text-sm" />
                 </a>
-            ))}
-        </nav>
+            </div>
+        </header>
 
-        <!-- Topic Sections -->
-        <div class="space-y-10">
-            {articleTopics.map((topic) => (
-                <section id={topic.id} class="scroll-mt-24" data-topic-group={topic.id}>
-                    <div class="flex items-center justify-between gap-2 mb-1.5">
-                        <h2 class="text-xl md:text-[1.35rem] font-bold text-black/90 dark:text-white/90 flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-[var(--primary)]"></span>
-                            {topic.title}
-                        </h2>
-                        <span class="text-xs text-black/40 dark:text-white/40 tabular-nums">{topic.articles.length} 篇</span>
-                    </div>
-                    <p class="text-sm text-black/55 dark:text-white/55 mb-4 pl-4 leading-relaxed">{topic.description}</p>
+        <div class="px-6 md:px-9 py-6 md:py-7">
+            <!-- Topic Jump Index -->
+            <nav aria-label="主题索引" class="flex flex-wrap gap-2 mb-9 pb-6 border-b border-[var(--border-subtle)]">
+                {articleTopics.map((topic) => (
+                    <a
+                        class="tag-pill atlas-index-pill"
+                        href={`#${topic.id}`}
+                    >
+                        <span>{topic.title}</span>
+                        <span class="atlas-index-count">{topic.articles.length}</span>
+                    </a>
+                ))}
+            </nav>
 
-                    <ol class="grid gap-2.5">
-                        {topic.articles.map((article, index) => (
-                            <li class="topic-row group relative rounded-[var(--radius-inner)] border border-[var(--border-subtle)] bg-black/[0.015] dark:bg-white/[0.02] hover:bg-[var(--btn-plain-bg-hover)] hover:border-[var(--primary)]/35 p-3.5 md:px-4 transition-[transform,background-color,border-color,box-shadow] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5">
-                                <div class="flex items-start gap-3">
-                                    <span
-                                        class="w-6 h-6 rounded-md bg-[var(--btn-regular-bg)] text-[var(--primary)] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums transition-colors duration-200 group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)]"
-                                        aria-label={topic.id === "llm-memory" ? `第 ${index + 1} 篇` : undefined}
-                                    >
-                                        {index + 1}
-                                    </span>
-                                    <div class="min-w-0 flex-1">
-                                        <a
-                                            class="font-bold text-[0.95rem] text-black/85 dark:text-white/85 group-hover:text-[var(--primary)] transition-colors after:absolute after:inset-0 flex items-center justify-between gap-2"
-                                            href={getPostUrlBySlug(article.slug)}
-                                            data-topic-article
+            <!-- Topic Sections -->
+            <div>
+                {articleTopics.map((topic, topicIndex) => (
+                    <section id={topic.id} class="scroll-mt-24 atlas-topic" data-topic-group={topic.id}>
+                        <div class="atlas-topic-head">
+                            <h2 class="atlas-topic-title">
+                                <span class="atlas-topic-no" aria-hidden="true">{String(topicIndex + 1).padStart(2, "0")}</span>
+                                {topic.title}
+                            </h2>
+                            <span class="atlas-topic-count">{topic.articles.length} 篇</span>
+                        </div>
+                        <p class="atlas-topic-desc">{topic.description}</p>
+
+                        <ol class="grid gap-2.5">
+                            {topic.articles.map((article, index) => (
+                                <li class="topic-row atlas-topic-row group relative hover:-translate-y-0.5 p-3.5 md:px-4">
+                                    <div class="flex items-start gap-3">
+                                        <span
+                                            class="atlas-node"
+                                            aria-label={topic.id === "llm-memory" ? `第 ${index + 1} 篇` : undefined}
                                         >
-                                            <span>{article.title}</span>
-                                            <Icon name="material-symbols:chevron-right-rounded" class="text-lg text-black/25 dark:text-white/25 group-hover:text-[var(--primary)] group-hover:translate-x-0.5 transition-[transform,color] duration-200 shrink-0" />
-                                        </a>
-                                        <p class="text-xs md:text-[0.825rem] text-black/55 dark:text-white/55 mt-1 leading-relaxed">
-                                            {article.purpose}
-                                        </p>
+                                            {index + 1}
+                                        </span>
+                                        <div class="min-w-0 flex-1">
+                                            <a
+                                                class="atlas-topic-row-title text-90 group-hover:text-[var(--primary)] transition-colors after:absolute after:inset-0 flex items-center justify-between gap-2"
+                                                href={getPostUrlBySlug(article.slug)}
+                                                data-topic-article
+                                            >
+                                                <span>{article.title}</span>
+                                                <Icon name="material-symbols:chevron-right-rounded" class="text-lg text-[var(--secondary)] opacity-70 group-hover:opacity-100 group-hover:text-[var(--primary)] group-hover:translate-x-0.5 transition-[transform,color,opacity] duration-200 shrink-0" />
+                                            </a>
+                                            <p class="atlas-topic-row-purpose">
+                                                {article.purpose}
+                                            </p>
+                                        </div>
                                     </div>
-                                </div>
-                            </li>
-                        ))}
-                    </ol>
+                                </li>
+                            ))}
+                        </ol>
 
-                    {topic.id === "llm-memory" && (
-                        <p class="mt-3 pl-4 text-xs md:text-sm text-black/55 dark:text-white/55">
-                            相关补充：<a class="text-[var(--primary)] font-medium hover:underline underline-offset-4" href="/posts/2026-05-16-llm-quantization-guide/">量化专题：INT4、GPTQ 与 AWQ</a> 单独保留，按需要配合阅读。
-                        </p>
-                    )}
-                </section>
-            ))}
+                        {topic.id === "llm-memory" && (
+                            <p class="atlas-topic-note">
+                                相关补充：<a href="/posts/2026-05-16-llm-quantization-guide/">量化专题：INT4、GPTQ 与 AWQ</a> 单独保留，按需要配合阅读。
+                            </p>
+                        )}
+                    </section>
+                ))}
+            </div>
         </div>
     </article>
 </MainGridLayout>

@@ -81,11 +81,11 @@ onMount(async () => {
 });
 </script>
 
-<div class="card-base px-5 md:px-8 py-6">
+<div class="card-base atlas-archive px-5 md:px-8 py-6">
     {#each groups as group}
         <div class="mb-4 last:mb-0">
             <div class="flex flex-row w-full items-center h-14">
-                <div class="w-[16%] md:w-[11%] text-xl md:text-[1.85rem] font-editorial text-right text-90 tabular-nums">
+                <div class="w-[16%] md:w-[11%] text-xl md:text-[1.85rem] font-editorial font-display text-right text-90 tabular-nums">
                     {group.year}
                 </div>
                 <div class="w-[14%] md:w-[9%]">
@@ -126,7 +126,7 @@ onMount(async () => {
 
                         <!-- post title -->
                         <div
-                            class="w-[70%] md:max-w-[58%] md:w-[58%] text-left font-editorial text-sm md:text-[1rem]
+                            class="w-[70%] md:max-w-[58%] md:w-[58%] text-left font-editorial font-display text-sm md:text-[1rem]
                             group-hover:translate-x-1 transition-[transform,color] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-[var(--primary)]
                             text-75 pr-4 whitespace-nowrap overflow-ellipsis overflow-hidden"
                         >

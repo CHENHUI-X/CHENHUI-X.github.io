@@ -1,6 +1,7 @@
 ---
 
 import { getCollection, getEntry, render } from "astro:content";
+import AtlasChart from "@components/AtlasChart.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import BlogStats from "@components/widget/BlogStats.astro";
 import I18nKey from "../i18n/i18nKey";
@@ -44,6 +45,14 @@ const foundedMs = new Date(FOUNDED).getTime();
 const runningDays = Math.floor((Date.now() - foundedMs) / 86400000);
 ---
 <MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
+    <header class="atlas-band atlas-band--standalone atlas-page-head mb-4">
+        <div class="atlas-band-inner">
+            <div class="atlas-eyebrow mb-3">PROFILE · 关于</div>
+            <h1 class="atlas-title atlas-title--page">吾生也有涯，而知也无涯。</h1>
+            <p class="atlas-lead">格物 —— 观测与记录数学、机器学习、深度学习的学习笔记，也收藏入门路线与专题目录。</p>
+        </div>
+        <AtlasChart />
+    </header>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
         <div class="card-base z-10 px-6 md:px-10 py-7 md:py-8 relative w-full ">
             <Markdown class="mt-1">

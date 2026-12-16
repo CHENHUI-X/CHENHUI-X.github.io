@@ -1,6 +1,7 @@
 ---
 import path from "node:path";
 import ArticleContext from "@components/ArticleContext.astro";
+import AtlasChart from "@components/AtlasChart.astro";
 import LearningPathNav from "@components/LearningPathNav.astro";
 import License from "@components/misc/License.astro";
 import Markdown from "@components/misc/Markdown.astro";
@@ -62,86 +63,83 @@ const jsonLd = {
         <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
     </Fragment>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
-        <div id="post-container" class:list={["card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
-            {}
-        ]}>
-            <!-- word count and reading time -->
-            <div class="flex flex-wrap flex-row text-[var(--secondary)] gap-4 md:gap-5 mb-3 onload-animation tabular-nums">
-                <div class="flex flex-row items-center">
-                    <div class="meta-icon">
-                        <Icon name="material-symbols:notes-rounded" class="text-[0.95rem]"></Icon>
+        <div id="post-container" class:list={["card-base z-10 relative w-full", {}]}>
+            <header class="atlas-band atlas-band--flush atlas-article-head">
+                <AtlasChart />
+                <div class="atlas-band-inner">
+                    <!-- word count and reading time -->
+                    <div class="flex flex-wrap flex-row atlas-article-meta gap-4 md:gap-5 mb-3 onload-animation tabular-nums">
+                        <div class="flex flex-row items-center">
+                            <div class="meta-icon">
+                                <Icon name="material-symbols:notes-rounded" class="text-[0.95rem]"></Icon>
+                            </div>
+                            <div class="text-sm">{remarkPluginFrontmatter.words} {" " + i18n(I18nKey.wordsCount)}</div>
+                        </div>
+                        <div class="flex flex-row items-center">
+                            <div class="meta-icon">
+                                <Icon name="material-symbols:schedule-outline-rounded" class="text-[0.95rem]"></Icon>
+                            </div>
+                            <div class="text-sm">
+                                {remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
+                            </div>
+                        </div>
+                        <!-- page view counter -->
+                        <div class="flex flex-row items-center">
+                            <div class="meta-icon">
+                                <Icon name="material-symbols:visibility-outline-rounded" class="text-[0.95rem]"></Icon>
+                            </div>
+                            <div class="text-sm">
+                                <span id="busuanzi_container_page_pv">
+                                    <span id="busuanzi_value_page_pv"></span> {" " + i18n(I18nKey.viewsCount)}
+                                </span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="text-sm">{remarkPluginFrontmatter.words} {" " + i18n(I18nKey.wordsCount)}</div>
+
+                    <!-- title -->
+                    <div class="relative onload-animation">
+                        <div class="atlas-eyebrow mb-2.5">
+                            {entry.data.category || "Note"} · 阅读笔记
+                        </div>
+                        <h1
+                            data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
+                            class="relative transition w-full block atlas-title"
+                        >
+                            {entry.data.title}
+                        </h1>
+                    </div>
+
+                    <!-- metadata -->
+                    <div class="onload-animation">
+                        <PostMetadata
+                                class=""
+                                published={entry.data.published}
+                                updated={entry.data.updated}
+                                tags={entry.data.tags}
+                                category={entry.data.category}
+                                hideTagsForMobile={true}
+                        ></PostMetadata>
+                    </div>
                 </div>
-                <div class="flex flex-row items-center">
-                    <div class="meta-icon">
-                        <Icon name="material-symbols:schedule-outline-rounded" class="text-[0.95rem]"></Icon>
-                    </div>
-                    <div class="text-sm">
-                        {remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
-                    </div>
-                </div>
-                <!-- page view counter -->
-                <div class="flex flex-row items-center">
-                    <div class="meta-icon">
-                        <Icon name="material-symbols:visibility-outline-rounded" class="text-[0.95rem]"></Icon>
-                    </div>
-                    <div class="text-sm">
-                        <span id="busuanzi_container_page_pv">
-                            <span id="busuanzi_value_page_pv"></span> {" " + i18n(I18nKey.viewsCount)}
-                        </span>
-                    </div>
-                </div>
+            </header>
+
+            <div class="px-6 md:px-9 pt-5 md:pt-6 pb-4">
+                <!-- always show cover as long as it has one -->
+                {entry.data.image &&
+                    <ImageWrapper id="post-cover" src={entry.data.image} basePath={path.join("content/posts/", getDir(entry.id))} class="mb-8 rounded-xl banner-container onload-animation"/>
+                }
+
+                <ArticleContext slug={entry.slug} />
+                <Markdown class="mb-6 markdown-content onload-animation">
+                    <Content />
+                </Markdown>
+
+                {licenseConfig.enable && <License title={entry.data.title} slug={entry.slug} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation"></License>}
+
+                <ShareButtons title={entry.data.title} url={Astro.url} />
+
+                <WalineComment postEntry={entry} />
             </div>
-
-            <!-- title -->
-            <div class="relative onload-animation">
-                <div class="eyebrow eyebrow-accent mb-2.5">
-                    {entry.data.category || "Note"} · 阅读笔记
-                </div>
-                <div
-                    data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
-                    class="relative transition w-full block font-editorial mb-3
-                    text-3xl md:text-[2.4rem]/[2.9rem]
-                    text-90
-                    md:before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
-                    before:absolute before:top-[0.75rem] before:left-[-1.125rem]
-                ">
-                    {entry.data.title}
-                </div>
-            </div>
-
-            <!-- metadata -->
-            <div class="onload-animation">
-                <PostMetadata
-                        class="mb-5"
-                        published={entry.data.published}
-                        updated={entry.data.updated}
-                        tags={entry.data.tags}
-                        category={entry.data.category}
-                        hideTagsForMobile={true}
-                ></PostMetadata>
-                {!entry.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
-            </div>
-
-            <!-- always show cover as long as it has one -->
-
-            {entry.data.image &&
-                <ImageWrapper id="post-cover" src={entry.data.image} basePath={path.join("content/posts/", getDir(entry.id))} class="mb-8 rounded-xl banner-container onload-animation"/>
-            }
-
-
-            <ArticleContext slug={entry.slug} />
-            <Markdown class="mb-6 markdown-content onload-animation">
-                <Content />
-            </Markdown>
-
-            {licenseConfig.enable && <License title={entry.data.title} slug={entry.slug} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation"></License>}
-
-            <ShareButtons title={entry.data.title} url={Astro.url} />
-
-            <WalineComment postEntry={entry} />
-
         </div>
     </div>
 

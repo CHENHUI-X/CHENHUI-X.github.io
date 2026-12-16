@@ -96,7 +96,11 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
                 {isPostsRoute && headings.length > 0 && (
                     <div id="toc-left-inner" class="sticky top-24 transition-swup-fade">
                         <div class="card-base !overflow-visible">
-                            <div id="toc-left-scroll" class="overflow-y-auto max-h-[calc(100vh-10rem)] hide-scrollbar px-3 md:px-4 py-4 relative">
+                            <div class="atlas-toc-head">
+                                <span class="atlas-toc-title">目录</span>
+                                <span class="atlas-toc-kicker">CONTENTS</span>
+                            </div>
+                            <div id="toc-left-scroll" class="overflow-y-auto max-h-[calc(100vh-12.5rem)] hide-scrollbar px-3 md:px-4 py-3 relative">
                                 <TOC headings={headings} />
                             </div>
                         </div>
@@ -155,7 +159,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
       <!-- 头部 -->
       <div class="mobile-toc-header flex items-start justify-between gap-2 px-5 py-4 shrink-0">
         <div class="min-w-0">
-          <h2 class="font-editorial text-xl text-90">文章目录</h2>
+          <h2 class="font-editorial font-display text-xl text-90">文章目录</h2>
           <p class="mt-1 text-xs leading-relaxed text-[var(--secondary)]">{title}</p>
         </div>
         <button id="mobile-toc-close"
@@ -313,8 +317,27 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   box-shadow: var(--card-highlight), 0 6px 20px rgba(0, 0, 0, 0.44);
 }
 .mobile-toc-header {
-  border-bottom: 1px solid var(--line-color);
-  background: linear-gradient(110deg, var(--btn-regular-bg), transparent 80%);
+  border-bottom: 1px solid rgba(148, 217, 255, 0.16);
+  background:
+    radial-gradient(120% 170% at 90% -30%, rgba(86, 176, 255, 0.28), transparent 58%),
+    linear-gradient(135deg, #0a2148, var(--sky-900) 60%, var(--sky-950));
+}
+.mobile-toc-header .text-90 {
+  color: var(--sky-text);
+}
+.mobile-toc-header p {
+  color: var(--sky-muted);
+}
+.mobile-toc-header #mobile-toc-close {
+  color: var(--sky-copy);
+}
+.mobile-toc-header #mobile-toc-close:hover {
+  background: rgba(195, 237, 255, 0.12);
+  color: #fff;
+}
+.mobile-toc-header #mobile-toc-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 #mobile-toc-list :global(a) {
   position: relative;
@@ -330,7 +353,8 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   transition: background-color 160ms ease, color 160ms ease;
 }
 #mobile-toc-list :global(.toc-major) {
-  font: 600 1.05rem/1.55 var(--font-editorial);
+  font: 600 1.05rem/1.55 var(--font-display);
+  letter-spacing: .02em;
 }
 #mobile-toc-list :global(.toc-major:not(:first-child)) {
   margin-top: .45rem;
