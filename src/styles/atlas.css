@@ -1,13 +1,13 @@
 /* ============================================================================
    格物 · 星图内页语言
-   把首页观星台的夜蓝、宋体标题与淡青光点延伸到内页：
+   把首页观星台的夜蓝、圆体标题与淡青光点延伸到内页：
    文章页 / 主题目录 / 时间归档 / 关于 / 侧栏与目录共用一套纯 CSS 母题。
    不引入图片、脚本与滚动监听；重排与细节仅在既有按压、悬停反馈上收口。
    ============================================================================ */
 
 :root {
-  --font-display: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC",
-    "SimSun", "PingFang SC", Georgia, "Times New Roman", serif;
+  --font-display: "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --sky-950: #020f30;
   --sky-900: #071838;
   --sky-800: #10294d;
@@ -35,7 +35,7 @@
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .atlas-diamond {
@@ -132,7 +132,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: 0.045em;
+  letter-spacing: 0.025em;
   line-height: 1.32;
   color: var(--sky-text);
   text-wrap: balance;
@@ -215,6 +215,12 @@
 }
 @media (pointer: coarse) {
   .atlas-cta {
+    min-height: 44px;
+  }
+  .atlas-index-nav {
+    gap: 8px;
+  }
+  .atlas-index-pill {
     min-height: 44px;
   }
 }
@@ -397,7 +403,7 @@
   font-family: var(--font-display);
   font-weight: 600;
   font-size: clamp(1.2rem, 1.08rem + 0.4vw, 1.38rem);
-  letter-spacing: 0.035em;
+  letter-spacing: 0.02em;
   line-height: 1.35;
   color: var(--text-90);
 }
@@ -497,7 +503,7 @@
   font-weight: 600;
   font-size: 1.12rem;
   line-height: 1.4;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.025em;
   color: var(--text-90);
 }
 .atlas-widget-title::before {
@@ -531,7 +537,7 @@
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.02rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--text-90);
 }
 .atlas-toc-title::before {

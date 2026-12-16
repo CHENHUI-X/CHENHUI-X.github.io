@@ -423,7 +423,7 @@
 .eg-seal-hit__caption {
 	padding: 5px 14px;
 	border-radius: 9999px;
-	font: 600 13px/1 "Songti SC", "Noto Serif SC", "PingFang SC", serif;
+	font: 600 13px/1 "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 	letter-spacing: 0.22em;
 	padding-left: calc(14px + 0.22em);
 	color: #1c131d;

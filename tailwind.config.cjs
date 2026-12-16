@@ -10,7 +10,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["-apple-system", "BlinkMacSystemFont", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", ...defaultTheme.fontFamily.sans],
+        sans: ['"LXGW 975 Yuan SC"', '"Yuanti SC"', '"YouYuan"', "ui-rounded", '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', '"Noto Sans SC"', ...defaultTheme.fontFamily.sans],
       },
     },
   },

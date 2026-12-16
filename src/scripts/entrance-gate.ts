@@ -691,7 +691,7 @@ function renderNavCanvas(
 
 	const titleSize = clamp(h * 0.25, 13, 18);
 	ctx.fillStyle = ink;
-	ctx.font = `600 ${titleSize}px "PingFang SC", "Roboto", system-ui, sans-serif`;
+	ctx.font = `600 ${titleSize}px "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
 	ctx.textBaseline = "middle";
 	ctx.textAlign = "left";
 	ctx.fillText(meta.siteTitle, mx + markR + 12, cy + 0.5);
@@ -707,7 +707,7 @@ function renderNavCanvas(
 		ctx.stroke();
 
 		const badgeSize = clamp(h * 0.165, 10, 12);
-		ctx.font = `500 ${badgeSize}px "JetBrains Mono Variable", "PingFang SC", ui-monospace, monospace`;
+		ctx.font = `500 ${badgeSize}px "JetBrains Mono Variable", "LXGW 975 Yuan SC", "PingFang SC", ui-monospace, monospace`;
 		ctx.fillStyle = muted;
 		ctx.textAlign = "right";
 		ctx.fillText(
@@ -831,7 +831,7 @@ function renderPanelCanvas(
 	// Giant subtle watermark ghost glyph behind the 3D crystal astrolabe
 	ctx.save();
 	const ghostSize = isPortrait ? w * 0.36 : Math.min(w * 0.22, h * 0.52);
-	ctx.font = `700 ${ghostSize}px "Songti SC", "Noto Serif SC", "STSong", Georgia, serif`;
+	ctx.font = `700 ${ghostSize}px "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
 	ctx.fillStyle = isDark ? "rgba(255,255,255,0.032)" : "rgba(28,18,30,0.036)";
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
@@ -873,7 +873,7 @@ function renderPanelCanvas(
 		h1Grad.addColorStop(1, "#4a334d");
 	}
 
-	ctx.font = `600 ${h1Size}px "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "PingFang SC", Georgia, serif`;
+	ctx.font = `600 ${h1Size}px "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
 	ctx.fillStyle = h1Grad;
 	ctx.textAlign = "left";
 	ctx.textBaseline = "middle";
@@ -901,7 +901,7 @@ function renderPanelCanvas(
 	const subSize = clamp(isPortrait ? w * 0.033 : w * 0.0125, 12, 16.5);
 	const subLineH = subSize * 1.58;
 	const subStartY = epigraphEndY + subSize * 1.75;
-	ctx.font = `400 ${subSize}px "PingFang SC", "Roboto", system-ui, sans-serif`;
+	ctx.font = `400 ${subSize}px "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
 	ctx.fillStyle = inkSub;
 	const sub1EndY = drawWrappedText(
 		ctx,
@@ -943,7 +943,7 @@ function renderPanelCanvas(
 			ctx.fillStyle = ink;
 			ctx.fillText(stats[i].val, sx, metricsY);
 
-			ctx.font = `500 ${clamp(w * 0.0085, 10, 11.5)}px "PingFang SC", "Roboto", sans-serif`;
+			ctx.font = `500 ${clamp(w * 0.0085, 10, 11.5)}px "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
 			ctx.fillStyle = inkMuted;
 			ctx.fillText(stats[i].lbl, sx, metricsY + 22);
 		}
@@ -994,7 +994,7 @@ function renderPanelCanvas(
 	ctx.stroke();
 
 	if (!isPortrait) {
-		ctx.font = `500 ${clamp(w * 0.0078, 9.5, 11)}px "PingFang SC", "JetBrains Mono Variable", sans-serif`;
+		ctx.font = `500 ${clamp(w * 0.0078, 9.5, 11)}px "LXGW 975 Yuan SC", "PingFang SC", "JetBrains Mono Variable", sans-serif`;
 		ctx.fillStyle = inkMuted;
 		ctx.textAlign = "center";
 		ctx.fillText(meta.siteTitle, 0, -sealR - 18);
@@ -1004,7 +1004,7 @@ function renderPanelCanvas(
 	ctx.restore();
 
 	const footSize = clamp(isPortrait ? w * 0.025 : w * 0.0082, 9.5, 12);
-	ctx.font = `500 ${footSize}px "JetBrains Mono Variable", "PingFang SC", ui-monospace, monospace`;
+	ctx.font = `500 ${footSize}px "JetBrains Mono Variable", "LXGW 975 Yuan SC", "PingFang SC", ui-monospace, monospace`;
 	ctx.fillStyle = inkMuted;
 	ctx.textBaseline = "middle";
 
