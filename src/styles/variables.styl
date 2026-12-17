@@ -116,19 +116,21 @@ define({
 
 /* 格物：月白与深蓝，强调色跟随读者选择。 */
 define({
-  --primary: oklch(0.55 0.16 var(--hue)) oklch(0.75 0.13 var(--hue))
+  --primary: oklch(0.50 0.16 var(--hue)) oklch(0.75 0.13 var(--hue))
+  /* 高对比强调墨色：用于小字号/高亮文本，浅色更深一档，暗色更亮一档 */
+  --primary-strong: oklch(0.44 0.16 var(--hue)) oklch(0.82 0.12 var(--hue))
   /* 实心强调色上的前景：浅色白字，暗色用深墨保证 >= 4.5:1 */
   --on-primary: #ffffff #091425
   --page-bg: #eef4fb #091425
   --card-bg: #ffffff #11223b
 
-  --btn-content: oklch(0.48 0.13 var(--hue)) oklch(0.78 0.11 var(--hue))
-  --btn-regular-bg: tint(0.55,0.16,0.07) tint(0.75,0.13,0.12)
-  --btn-regular-bg-hover: tint(0.55,0.16,0.12) tint(0.75,0.13,0.18)
-  --btn-regular-bg-active: tint(0.55,0.16,0.18) tint(0.75,0.13,0.24)
+  --btn-content: oklch(0.45 0.13 var(--hue)) oklch(0.80 0.11 var(--hue))
+  --btn-regular-bg: tint(0.50,0.16,0.07) tint(0.75,0.13,0.12)
+  --btn-regular-bg-hover: tint(0.50,0.16,0.12) tint(0.75,0.13,0.18)
+  --btn-regular-bg-active: tint(0.50,0.16,0.18) tint(0.75,0.13,0.24)
 
-  --btn-plain-bg-hover: tint(0.55,0.16,0.06) tint(0.75,0.13,0.10)
-  --btn-plain-bg-active: tint(0.55,0.16,0.10) tint(0.75,0.13,0.14)
+  --btn-plain-bg-hover: tint(0.50,0.16,0.06) tint(0.75,0.13,0.10)
+  --btn-plain-bg-active: tint(0.50,0.16,0.10) tint(0.75,0.13,0.14)
 
   --deep-text: #15243b #dceaff
   --title-active: oklch(0.45 0.14 var(--hue)) oklch(0.82 0.1 var(--hue))
@@ -137,21 +139,21 @@ define({
   --line-color: rgba(18, 39, 68, 0.12) rgba(225, 238, 255, 0.12)
   --meta-divider: rgba(18, 39, 68, 0.24) rgba(225, 238, 255, 0.24)
 
-  --inline-code-bg: tint(0.55,0.16,0.07) tint(0.75,0.13,0.12)
-  --selection-bg: tint(0.55,0.16,0.18) tint(0.75,0.13,0.30)
+  --inline-code-bg: tint(0.50,0.16,0.07) tint(0.75,0.13,0.12)
+  --selection-bg: tint(0.50,0.16,0.18) tint(0.75,0.13,0.30)
   --codeblock-bg: #0b1629 #0b1629
   --codeblock-topbar-bg: #112440 #081324
 
-  --link-underline: tint(0.55,0.16,0.28) tint(0.75,0.13,0.36)
-  --link-hover: tint(0.55,0.16,0.55) tint(0.75,0.13,0.62)
-  --link-active: tint(0.55,0.16,0.75) tint(0.75,0.13,0.8)
+  --link-underline: tint(0.50,0.16,0.28) tint(0.75,0.13,0.36)
+  --link-hover: tint(0.50,0.16,0.55) tint(0.75,0.13,0.62)
+  --link-active: tint(0.50,0.16,0.75) tint(0.75,0.13,0.8)
 
   --float-panel-bg: #ffffff #12253f
 
-  --toc-badge-bg: tint(0.55,0.16,0.10) tint(0.75,0.13,0.14)
-  --toc-btn-hover: tint(0.55,0.16,0.06) tint(0.75,0.13,0.10)
-  --toc-btn-active: tint(0.55,0.16,0.11) tint(0.75,0.13,0.16)
-  --toc-item-active: oklch(0.52 0.15 var(--hue)) oklch(0.78 0.12 var(--hue))
+  --toc-badge-bg: tint(0.50,0.16,0.10) tint(0.75,0.13,0.14)
+  --toc-btn-hover: tint(0.50,0.16,0.06) tint(0.75,0.13,0.10)
+  --toc-btn-active: tint(0.50,0.16,0.11) tint(0.75,0.13,0.16)
+  --toc-item-active: oklch(0.47 0.15 var(--hue)) oklch(0.80 0.12 var(--hue))
 
   --surface-card: rgba(255, 255, 255, 0.96) rgba(17, 34, 57, 0.97)
   --surface-card-hover: rgba(255, 255, 255, 0.94) rgba(21, 46, 74, 0.92)
@@ -174,8 +176,9 @@ define({
 
 :root
   --card-highlight inset 0 1px 0 rgba(255, 255, 255, 0.88)
-  --font-editorial "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif
-  --font-mono-ui "SFMono-Regular", Menlo, Consolas, "LXGW 975 Yuan SC", monospace
+  --font-lxgw "LXGW 975 Yuan SC"
+  --font-editorial var(--font-lxgw), "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif
+  --font-mono-ui "SFMono-Regular", Menlo, Consolas, var(--font-lxgw), "LXGW 975 Yuan SC", monospace
   --ease-editorial cubic-bezier(0.16, 1, 0.3, 1)
 
 :root.dark

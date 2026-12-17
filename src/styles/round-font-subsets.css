@@ -1,0 +1,563 @@
+/* 霞鹜 975 圆体（LXGW 975 Yuan, OFL-1.1）逐页字形子集 —— 由 scripts/build-font-subsets.py 生成，请勿手改。
+
+   每个页面通过 --font-lxgw 指向自己的子集 family；未覆盖字符会回退到 round-font.css 的完整字族或系统圆体。 */
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P0143a3c6";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-0143a3c6-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P0143a3c6";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-0143a3c6-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P0575a7e5";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-0575a7e5-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P0575a7e5";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-0575a7e5-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P0c23003b";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-0c23003b-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P0c23003b";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-0c23003b-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P161cfa36";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-161cfa36-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P161cfa36";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-161cfa36-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P19e2ad9e";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-19e2ad9e-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P19e2ad9e";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-19e2ad9e-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P1ff22134";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-1ff22134-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P1ff22134";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-1ff22134-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P2261ea49";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-2261ea49-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P2261ea49";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-2261ea49-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P26a7d955";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-26a7d955-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P26a7d955";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-26a7d955-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P2f7239ad";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-2f7239ad-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P2f7239ad";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-2f7239ad-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P3eda1ea8";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-3eda1ea8-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P3eda1ea8";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-3eda1ea8-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P4016139f";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-4016139f-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P4016139f";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-4016139f-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P517377cf";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-517377cf-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P517377cf";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-517377cf-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P6189d05d";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-6189d05d-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P6189d05d";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-6189d05d-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P67baf565";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-67baf565-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P67baf565";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-67baf565-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P7d000c3c";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-7d000c3c-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P7d000c3c";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-7d000c3c-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P83649318";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-83649318-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P83649318";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-83649318-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P9f817fea";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-9f817fea-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC P9f817fea";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-9f817fea-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pa3b94ff0";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-a3b94ff0-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pa3b94ff0";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-a3b94ff0-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pb7140a32";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-b7140a32-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pb7140a32";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-b7140a32-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pb8290770";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-b8290770-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pb8290770";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-b8290770-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pb8f885d0";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-b8f885d0-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pb8f885d0";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-b8f885d0-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pbadb17a5";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-badb17a5-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pbadb17a5";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-badb17a5-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pbd96013a";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-bd96013a-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pbd96013a";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-bd96013a-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pbdccade4";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-bdccade4-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pbdccade4";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-bdccade4-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pc40238a4";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-c40238a4-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pc40238a4";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-c40238a4-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pd4b3cc2e";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-d4b3cc2e-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pd4b3cc2e";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-d4b3cc2e-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pd732a268";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-d732a268-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pd732a268";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-d732a268-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pddd80a28";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-ddd80a28-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pddd80a28";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-ddd80a28-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pe6fa37e6";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-e6fa37e6-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pe6fa37e6";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-e6fa37e6-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pe8757a4b";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-e8757a4b-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pe8757a4b";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-e8757a4b-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Peaa1e805";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-eaa1e805-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Peaa1e805";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-eaa1e805-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pee13e8ee";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-ee13e8ee-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pee13e8ee";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-ee13e8ee-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pf8de1e16";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-f8de1e16-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pf8de1e16";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-f8de1e16-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pfd27f65f";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-fd27f65f-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pfd27f65f";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-fd27f65f-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pff77fdcb";
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-ff77fdcb-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LXGW 975 Yuan SC Pff77fdcb";
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/subsets/lxgw-ff77fdcb-700.woff2") format("woff2");
+}

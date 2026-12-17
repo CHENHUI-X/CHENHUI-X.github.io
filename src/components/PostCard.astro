@@ -75,7 +75,7 @@ const { remarkPluginFrontmatter } = await entry.render();
         </div>
 
         <!-- word count and read time -->
-        <div class="text-[0.72rem] text-[var(--secondary)] flex items-center gap-2.5 post-meta-mono">
+        <div class="text-[0.8125rem] text-[var(--secondary)] flex items-center gap-2.5 post-meta-mono">
             <span class="inline-flex items-center gap-1 tabular-nums">
                 <Icon name="material-symbols:notes-rounded" class="text-[0.85rem] opacity-60" />
                 {remarkPluginFrontmatter.words} {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}

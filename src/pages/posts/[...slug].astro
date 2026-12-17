@@ -83,8 +83,8 @@ const jsonLd = {
                                 {remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
                             </div>
                         </div>
-                        <!-- page view counter -->
-                        <div class="flex flex-row items-center">
+                        <!-- page view counter：数值到达前整项隐藏，避免出现孤立的“阅读”占位 -->
+                        <div class="post-view-stat flex flex-row items-center">
                             <div class="meta-icon">
                                 <Icon name="material-symbols:visibility-outline-rounded" class="text-[0.95rem]"></Icon>
                             </div>
@@ -130,7 +130,7 @@ const jsonLd = {
                 }
 
                 <ArticleContext slug={entry.slug} />
-                <Markdown class="mb-6 markdown-content onload-animation">
+                <Markdown class="mb-6 markdown-content">
                     <Content />
                 </Markdown>
 

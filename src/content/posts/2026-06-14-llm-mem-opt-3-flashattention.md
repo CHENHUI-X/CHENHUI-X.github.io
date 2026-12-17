@@ -106,7 +106,7 @@ FlashAttention 将分数计算、softmax 和对 Value 的加权求和融合到�
 
 下图展示了这一过程。红色和蓝色分别表示第一块和第二块的计算，浅蓝色背景表示存放在 HBM 中的数据，橙色虚线框表示只在片上计算的中间结果。
 
-![同一批 Query 先后读取红、蓝两块 K/V，右侧按累计指数和调整第一块输出，再加入第二块的贡献](/images/llm-series/sourced/tri-dao-flashattention-two-blocks.png)
+![同一批 Query 先后读取红、蓝两块 K/V，橙色虚线框表示只在片上计算的中间结果，右侧按累计指数和调整第一块输出，再加入第二块的贡献](/images/llm-series/annotated/foundation-flashattention-two-blocks-zh.webp)
 
 先看图中的红色公式。第一块分数 $S^{(1)}$ 逐项取指数后得到 $A^{(1)}$。底部的 $l^{(1)}$ 是第一块中每行的指数和，右侧的 $O^{(1)}$ 是归一化后的局部输出。在上面的算例中，两者分别对应 3 和 $10/3$。
 

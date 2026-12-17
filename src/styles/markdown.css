@@ -150,66 +150,53 @@
 
     .copy-btn {
         all: initial;
-        @apply opacity-0 shadow-lg shadow-black/40 absolute h-8 w-8 top-3 right-3 text-sm rounded-lg z-20 cursor-pointer;
-        transition: transform var(--control-return), opacity 200ms ease, background-color 180ms ease;
-        display: flex;
+        position: relative;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: oklch(0.45 0.01 var(--hue));
+        flex: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 0.5rem;
+        background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-    @media (hover: none) {
-        .copy-btn {
-            opacity: 0.78;
-        }
+        cursor: pointer;
+        transition: background-color 180ms ease, border-color 180ms ease, transform var(--control-return);
+        -webkit-tap-highlight-color: transparent;
     }
     @media (hover: hover) and (pointer: fine) {
         .copy-btn:hover {
-            background: oklch(0.50 0.01 var(--hue));
-        }
-        :root.dark .copy-btn:hover {
-            background: oklch(0.35 0.03 var(--hue));
-        }
-        .frame:hover .copy-btn {
-            opacity: 1;
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 255, 255, 0.24);
         }
     }
     .copy-btn:active {
-        background: oklch(0.55 0.01 var(--hue));
+        background: rgba(255, 255, 255, 0.22);
+        transform: scale(0.94);
     }
-    :root.dark .copy-btn {
-        background: oklch(0.30 0.02 var(--hue));
-    }
-    :root.dark .copy-btn:active {
-        background: oklch(0.40 0.03 var(--hue));
+    .copy-btn:focus-visible {
+        outline: 2px solid oklch(0.82 0.12 var(--hue));
+        outline-offset: 2px;
     }
     .copy-btn.success {
-        background: oklch(0.75 0.14 var(--hue));
-    }
-    :root.dark .copy-btn.success {
-        background: oklch(0.75 0.14 var(--hue));
-    }
-    .frame:focus-within .copy-btn,
-    .copy-btn:focus-visible {
-        opacity: 1;
-        outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
-        outline-offset: 2px;
+        background: oklch(0.80 0.14 var(--hue));
+        border-color: transparent;
     }
 
     .copy-btn-icon {
         @apply absolute top-1/2 left-1/2 transition -translate-x-1/2 -translate-y-1/2 w-4 h-4 fill-white pointer-events-none;
     }
     .copy-btn .copy-icon {
-        @apply opacity-100 fill-white dark:fill-white/75;
+        @apply opacity-100 fill-white;
     }
     .copy-btn.success .copy-icon {
-        @apply opacity-0 fill-[var(--deep-text)]
+        @apply opacity-0;
     }
     .copy-btn .success-icon {
-        @apply opacity-0 fill-white;
+        @apply opacity-0;
     }
     .copy-btn.success .success-icon {
-        @apply opacity-100
+        @apply opacity-100 fill-[#081425];
     }
 
     .expressive-code {
@@ -303,6 +290,161 @@
         box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
     }
 
+    /* 动画演示：GIF 已由插件替换为轻量视频，封面静态展示、进入视口才播放 */
+    .md-anim {
+        margin: 1.5rem auto;
+        max-width: 100%;
+    }
+
+    .md-anim-stage {
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 0.5rem;
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-bg) transparent;
+    }
+
+    .md-anim-stage:focus-visible {
+        outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
+        outline-offset: 3px;
+    }
+
+    .md-anim-frame {
+        width: min(100%, var(--anim-w, 100%));
+        margin-inline: auto;
+        overflow: hidden;
+        border-radius: 0.5rem;
+        background: #fff;
+        box-shadow: 0 0 0 1px var(--border-subtle), 0 10px 26px -20px rgba(9, 20, 37, 0.45);
+    }
+
+    .md-anim-media {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        border-radius: 0;
+        background: #fff;
+        object-fit: contain;
+    }
+
+    .md-anim-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+        padding-inline: 0.15rem;
+        line-height: 1.4;
+    }
+
+    .md-anim-label {
+        font-family: var(--font-mono-ui);
+        font-size: 0.68rem;
+        letter-spacing: 0.08em;
+        color: var(--secondary);
+    }
+
+    .md-anim-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .md-anim-hint {
+        display: none;
+        font-size: 0.72rem;
+        color: var(--secondary);
+    }
+
+    .md-anim-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        min-height: 30px;
+        padding: 0 0.7rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: 9999px;
+        background: var(--card-bg);
+        color: var(--deep-text);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+
+    .md-anim-toggle:hover {
+        border-color: color-mix(in oklab, var(--primary) 45%, var(--border-subtle));
+        background: color-mix(in oklab, var(--primary) 8%, var(--card-bg));
+    }
+
+    .md-anim-toggle:active {
+        transform: scale(0.97);
+    }
+
+    .md-anim-toggle:focus-visible {
+        outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
+        outline-offset: 2px;
+    }
+
+    .md-anim-icon {
+        width: 10px;
+        height: 12px;
+        flex: none;
+    }
+
+    .md-anim-icon--pause,
+    .md-anim.is-playing .md-anim-icon--play {
+        display: none;
+    }
+
+    .md-anim.is-playing .md-anim-icon--pause {
+        display: inline-block;
+    }
+
+    .md-anim.is-playing .md-anim-toggle {
+        border-color: color-mix(in oklab, var(--primary) 55%, var(--border-subtle));
+        background: color-mix(in oklab, var(--primary) 10%, var(--card-bg));
+        color: var(--primary-strong, var(--primary));
+    }
+
+    .md-anim.is-error .md-anim-toggle {
+        opacity: 0.65;
+        cursor: default;
+    }
+
+    @media (max-width: 767px) {
+        .md-anim--wide .md-anim-frame {
+            width: max(100%, 720px);
+            margin-inline: 0;
+        }
+
+        .md-anim--wide .md-anim-hint {
+            display: inline;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .md-anim-toggle {
+            min-width: 44px;
+            min-height: 44px;
+            padding-inline: 0.9rem;
+            font-size: 0.8rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .md-anim-toggle,
+        .md-anim-toggle:active {
+            transition: none;
+            transform: none;
+        }
+    }
+
     .katex-display {
         max-width: 100%;
         overflow-x: auto;
@@ -347,6 +489,10 @@
 /* Preserve the transparent paper figure on its intended white canvas. */
 .custom-md img[src$="/sourced/roformer-figure-1.svg"] {
     background: #fff;
+}
+
+:root.dark .custom-md .md-anim-frame {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 28px -18px rgba(0, 0, 0, 0.85);
 }
 
 @media (pointer: coarse) {

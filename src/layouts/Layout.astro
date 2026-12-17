@@ -1,5 +1,7 @@
 ---
 import "@/styles/round-font.css";
+import "@/styles/round-font-subsets.css";
+import fontSubsets from "../data/font-subsets.json";
 import "@/styles/jetbrains-mono-latin.css";
 import "@/styles/variables.styl";
 import "@/styles/main.css";
@@ -42,6 +44,10 @@ const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
 // defines global css variables
 // why doing this in Layout instead of GlobalStyles: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
 const configHue = siteConfig.themeColor.hue;
+type FontSubsetEntry = { family: string; file400: string; file700: string };
+const fontSubset = (fontSubsets as Record<string, FontSubsetEntry>)[
+	Astro.url.pathname
+];
 if (!banner || typeof banner !== "string" || banner.trim() === "") {
 	banner = siteConfig.banner.src;
 }
@@ -80,13 +86,14 @@ const canonicalUrl = Astro.site
 ---
 
 <!DOCTYPE html>
-<html lang={siteLang} class="bg-transparent text-[14px] md:text-[16px]"
+<html lang={siteLang} class="bg-transparent text-[14px] md:text-[16px]" style={fontSubset ? `--font-lxgw: "${fontSubset.family}"` : undefined}
 >
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
 
 		<title>{pageTitle}</title>
+		{fontSubset && <link rel="preload" as="font" type="font/woff2" href={fontSubset.file400} crossorigin="anonymous" />}
 
 		<!-- Google tag (gtag.js) stub + idle-deferred third-party analytics -->
 		<script is:inline>
@@ -100,6 +107,7 @@ const canonicalUrl = Astro.site
 				|| (typeof navigator.deviceMemory === 'number'
 					? navigator.deviceMemory <= 4
 					: (navigator.hardwareConcurrency || 8) <= 4);
+			if (window.__lowPower) document.documentElement.classList.add('low-power');
 			if (!window.__analyticsDeferred) {
 				window.__analyticsDeferred = true;
 				var busuanziPresent = function () {
@@ -258,17 +266,9 @@ const canonicalUrl = Astro.site
 				inset: 0;
 				background: radial-gradient(var(--line-color) .8px, transparent 1px) 0 0 / 26px 26px;
 			}
-			/* 壁纸以极慢的推拉呼吸，避免一张静止照片显得死板（图层由 JS 动态创建，需 :global） */
-			:global(.bg-wallpaper) { transform-origin: 50% 46%; }
-			@media (prefers-reduced-motion: no-preference) {
-				:global(.bg-wallpaper) { animation: wallpaper-drift 72s ease-in-out infinite alternate; }
-			}
-			/* 滚动 / 标签页隐藏时暂停漂移：滚动期间释放合成帧预算 */
-			:global(.bg-scroll-active .bg-wallpaper) { animation-play-state: paused !important; }
-			@keyframes wallpaper-drift {
-				from { transform: scale(1.035) translate3d(-0.5%, 0.3%, 0); }
-				to { transform: scale(1.075) translate3d(0.6%, -0.4%, 0); }
-			}
+			/* 壁纸使用本地精选天空图，静态呈现，仅在切换时由 JS 做一次短交叉淡入；
+			   不再做全屏 72s 持续漂移，避免低端机长期占用合成帧预算。 */
+			:global(.bg-wallpaper) { background-size: cover; background-position: center center; }
 
 			/* 顶部极简渐变阅读进度条：纯 GPU scaleX 合成，零 Layout 重排，1:1 紧贴滚动 */
 			#reading-progress-bar {
@@ -295,13 +295,15 @@ const canonicalUrl = Astro.site
 				if (location.hash === "#from-portal") {
 					history.replaceState(history.state, "", location.pathname + location.search);
 					if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-						const lens = document.createElement("div");
-						lens.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:radial-gradient(circle, white, #cefbff 42%, #8cdbff)";
-						document.body.append(lens);
-						lens.animate([
-							{ transform: "scale(1)", opacity: 1 },
-							{ transform: "scale(1.3)", opacity: 0 },
-						], { duration: 420, fill: "forwards", easing: "cubic-bezier(.5,0,.25,1)" }).onfinish = () => lens.remove();
+						const halo = document.createElement("div");
+						halo.setAttribute("aria-hidden", "true");
+						halo.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:radial-gradient(circle at 50% 44%, transparent 0 26%, color-mix(in oklab, var(--primary) 26%, transparent) 44%, color-mix(in oklab, var(--primary) 10%, transparent) 56%, transparent 70%)";
+						document.body.append(halo);
+						halo.animate([
+							{ opacity: 0, transform: "scale(.82)" },
+							{ opacity: 1, offset: 0.32 },
+							{ opacity: 0, transform: "scale(1.32)" },
+						], { duration: 760, easing: "cubic-bezier(.22,1,.36,1)" }).onfinish = () => halo.remove();
 					}
 				}
 			</script>
@@ -364,6 +366,7 @@ const canonicalUrl = Astro.site
 
 	<script>
 	import "../scripts/control-press";
+	import { initMarkdownAnimations, resetMarkdownAnimations } from "../scripts/md-anim";
 	import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
 	import {pathsEqual, url} from "../utils/url-utils";
 	import {
@@ -463,10 +466,10 @@ const canonicalUrl = Astro.site
 	/* ── Swup 页面缓存上限：长会话下避免缓存无限增长占用低端机内存 ── */
 	function trimSwupCache() {
 		const cache = (window as any).swup?.cache;
-		if (!cache || typeof cache.size !== 'number' || cache.size <= 8 || typeof cache.prune !== 'function') return;
+		if (!cache || typeof cache.size !== 'number' || cache.size <= 5 || typeof cache.prune !== 'function') return;
 		const keys = cache.all instanceof Map ? (Array.from(cache.all.keys()) as string[]) : [];
 		if (!keys.length) return;
-		const keep = new Set(keys.slice(-8));
+		const keep = new Set(keys.slice(-5));
 		keep.add(location.pathname + location.search);
 		keep.add(location.href.split('#')[0]);
 		cache.prune((url: string) => !keep.has(url));
@@ -596,9 +599,18 @@ const canonicalUrl = Astro.site
 		// that deep copy, then adopt it before anchor scrolling and page hooks.
 		const incomingBodies = new WeakMap<Document, Element>();
 		type IncomingVisit = { to: { document?: Document } };
+		// 字体逐页子集：跟随目标页面 <html style="--font-lxgw: ..."> 切换字族，
+		// 新内容替换前生效，避免整包圆体或旧页子集多下载。
+		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
+			const nextFamily = visit.to.document?.documentElement?.style.getPropertyValue('--font-lxgw').trim();
+			if (nextFamily) document.documentElement.style.setProperty('--font-lxgw', nextFamily);
+			else document.documentElement.style.removeProperty('--font-lxgw');
+		}, { before: true, priority: 1 });
 		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
 			countUpObserver?.disconnect();
 			countUpObserver = null;
+			orreryObserver?.disconnect();
+			orreryObserver = null;
 			const page = visit.to.document;
 			const body = page?.querySelector('#post-container .custom-md');
 			if (!page || !body?.querySelector('.katex')) return;
@@ -613,6 +625,8 @@ const canonicalUrl = Astro.site
 			incomingBodies.delete(page);
 		}, { priority: -100 });
 		window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
+			// 离场即暂停文章动画并释放旧 observer
+			resetMarkdownAnimations();
 			// 标记已进入 Swup SPA 导航；is-rendering 由 Swup 在 content:replace 阶段自行添加，
 			// 这里不再提前加，否则离场 180ms 淡出会被瞬间置为 opacity:0 而从未播放。
 			document.documentElement.classList.add('swup-navigated');
@@ -675,6 +689,8 @@ const canonicalUrl = Astro.site
 			if (location.hash) scrollToHash(location.hash);
 			trimSwupCache();
 			initCountUps();
+			initOrreryPause();
+			initMarkdownAnimations();
 		});
 		window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
 			setTimeout(() => {
@@ -705,6 +721,30 @@ const canonicalUrl = Astro.site
 	let lastNavbarHidden = false;
 	let lastScrollRatio = -1;
 	let countUpObserver: IntersectionObserver | null = null;
+	let orreryObserver: IntersectionObserver | null = null;
+
+	function initOrreryPause() {
+		// 星仪离开视口即暂停旋转动画；回到视口再继续，保留首屏微动特效。
+		orreryObserver?.disconnect();
+		orreryObserver = null;
+		const orreries = document.querySelectorAll<HTMLElement>('.atlas-orrery');
+		if (!orreries.length || !('IntersectionObserver' in window)) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const io = new IntersectionObserver((entries) => {
+			for (const entry of entries) {
+				entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+			}
+		}, { rootMargin: '80px 0px' });
+		orreries.forEach((el) => io.observe(el));
+		orreryObserver = io;
+	}
+
+	if (!(window as any).__pageVisibilityBound) {
+		(window as any).__pageVisibilityBound = true;
+		document.addEventListener('visibilitychange', () => {
+			document.documentElement.classList.toggle('is-page-hidden', document.hidden);
+		});
+	}
 
 	function initCountUps() {
 		// 每次导航先断开旧 observer，避免 home → about → home 后实例累积
@@ -806,6 +846,8 @@ const canonicalUrl = Astro.site
 	}, { passive: true });
 	scrollFunction();
 	initCountUps();
+	initOrreryPause();
+	initMarkdownAnimations();
 
 	function resizeHandler() {
 		// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
@@ -879,10 +921,11 @@ const canonicalUrl = Astro.site
 			if (element instanceof HTMLImageElement) {
 				itemData.src = element.src
 
-				itemData.w = Number(element.naturalWidth || window.innerWidth)
-				itemData.h = Number(element.naturalHeight || window.innerHeight)
+				// 内联图可能使用小尺寸响应式候选；灯箱仍以原图尺寸打开，保证可放大细节
+				itemData.w = Number(element.dataset.pswpWidth || element.naturalWidth || window.innerWidth)
+				itemData.h = Number(element.dataset.pswpHeight || element.naturalHeight || window.innerHeight)
 
-				itemData.msrc = element.src
+				itemData.msrc = element.currentSrc || element.src
 			}
 
 			return itemData

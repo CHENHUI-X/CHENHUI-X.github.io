@@ -152,7 +152,11 @@ html {
         transition-delay: 0s, 0s, 200ms;
     }
     .search-panel mark {
-        @apply bg-transparent text-[var(--primary)]
+        background: color-mix(in oklab, var(--primary) 14%, transparent);
+        color: var(--primary-strong);
+        font-weight: 600;
+        border-radius: 0.2em;
+        padding: 0 0.08em;
     }
 
     .btn-primary {
@@ -260,6 +264,11 @@ html {
     background-color: var(--selection-bg)
 }
 
+/* 浏览量脚本按需延迟加载：数值就绪前隐藏整项，避免空占位 */
+.post-view-stat:has(#busuanzi_value_page_pv:empty) {
+    display: none;
+}
+
 .dash-line {
     position: relative;
 }
@@ -316,7 +325,7 @@ html {
   .tag-pill:hover, .preset-btn:hover { transform: translateY(-1.5px) }
 }
 #navbar button.btn-plain[aria-expanded="true"] {
-  color: var(--primary);
+  color: var(--primary-strong);
 }
 #navbar button.btn-plain[aria-expanded="true"]::before {
   transform: scale(1);
@@ -389,7 +398,7 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   opacity: 0.45;
 }
 .eyebrow-accent {
-  color: var(--primary);
+  color: var(--primary-strong);
 }
 .font-editorial {
   font-family: var(--font-editorial);
@@ -411,7 +420,7 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: color-mix(in oklab, var(--primary) 78%, var(--text-90));
+  color: var(--primary-strong);
   opacity: 1;
 }
 .post-meta-mono {
@@ -457,7 +466,7 @@ a.pagination-page:focus-visible { outline-offset: -2px }
    section containment in the shared CSS for that very first layout. */
 .custom-md > section {
   content-visibility: auto;
-  contain-intrinsic-size: auto 800px;
+  contain-intrinsic-size: auto 1400px;
 }
 
 /* A provisional first block prevents the browser from laying out multiple
@@ -471,7 +480,7 @@ a.pagination-page:focus-visible { outline-offset: -2px }
    so move the prose heading and paragraph margins to the section itself. */
 .custom-md > section > section:has(> h3:first-child):has(> p:last-child):has(.katex) {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 740px;
+  contain-intrinsic-block-size: auto 960px;
   margin-block: 2em 1.25em;
 
   & > h3:first-child { margin-top: 0; }
@@ -479,4 +488,52 @@ a.pagination-page:focus-visible { outline-offset: -2px }
 
   /* Empty legacy anchor paragraphs also collapse with the previous block. */
   & > p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
+}
+
+
+/* 关于页：B 站入口按钮（品牌玫红加深到 AA 对比度，保持圆润胶囊质感） */
+.about-bili-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1.15rem;
+  margin: 0.35rem 0 0.15rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #d81e72 0%, #ad1257 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px -8px rgba(173, 18, 87, 0.65);
+  transition: transform var(--control-return), filter 180ms ease, box-shadow 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.about-bili-btn:focus-visible {
+  outline: 2px solid #ad1257;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .about-bili-btn:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 20px -10px rgba(173, 18, 87, 0.7);
+  }
+}
+.about-bili-btn:active {
+  transform: translateY(1px) scale(0.98);
+  filter: brightness(0.96);
+}
+@media (pointer: coarse) {
+  .about-bili-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-bili-btn {
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -6,7 +6,7 @@
    ============================================================================ */
 
 :root {
-  --font-display: "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC",
+  --font-display: var(--font-lxgw), "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --sky-950: #020f30;
   --sky-900: #071838;
@@ -111,6 +111,9 @@
   width: 100%;
   height: 100%;
   opacity: 0.82;
+}
+.atlas-chart-map text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, var(--font-lxgw), "LXGW 975 Yuan SC", monospace;
 }
 
 /* ---------- 格物星仪：内页页眉的静态主星升级为轻量 CSS 3D 旋钮 ---------- */
@@ -332,6 +335,28 @@
   .atlas-orrery:hover .orrery-core {
     scale: 1;
   }
+}
+/* 低功耗设备：保留静态星仪构图，停止所有旋转与悬停缩放 */
+html.low-power .orrery-ring,
+html.low-power .orrery-core {
+  animation: none;
+}
+html.low-power .atlas-orrery {
+  pointer-events: none;
+  transition: none;
+}
+html.low-power .atlas-orrery:hover,
+html.low-power .atlas-orrery:hover .orrery-core,
+html.low-power .atlas-orrery:hover .orrery-glow {
+  scale: 1;
+  opacity: 0.78;
+}
+/* 离开视口 / 标签页不可见时暂停星仪动画，回到视口内继续 */
+.atlas-orrery.is-offscreen .orrery-ring,
+.atlas-orrery.is-offscreen .orrery-core,
+html.is-page-hidden .orrery-ring,
+html.is-page-hidden .orrery-core {
+  animation-play-state: paused;
 }
 
 .atlas-eyebrow {
@@ -605,7 +630,7 @@
   .atlas-index-pill:hover {
     background: var(--btn-regular-bg);
     border-color: color-mix(in oklab, var(--primary) 35%, var(--atlas-border));
-    color: var(--primary);
+    color: var(--primary-strong);
   }
 }
 .atlas-index-count {
@@ -621,7 +646,7 @@
 @media (hover: hover) and (pointer: fine) {
   .atlas-index-pill:hover .atlas-index-count {
     background: color-mix(in oklab, var(--primary) 16%, transparent);
-    color: var(--primary);
+    color: var(--primary-strong);
   }
 }
 
@@ -654,7 +679,7 @@
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: color-mix(in oklab, var(--primary) 72%, var(--secondary));
+  color: var(--primary-strong);
 }
 .atlas-topic-count {
   flex: none;
@@ -678,7 +703,7 @@
   color: var(--secondary);
 }
 .atlas-topic-note a {
-  color: var(--primary);
+  color: var(--primary-strong);
   font-weight: 500;
   text-underline-offset: 4px;
 }
@@ -710,7 +735,7 @@
   border-radius: 50%;
   border: 1px solid color-mix(in oklab, var(--primary) 30%, var(--atlas-border));
   background: var(--atlas-tint-strong);
-  color: var(--primary);
+  color: var(--primary-strong);
   font-family: var(--font-mono-ui);
   font-size: 0.7rem;
   font-weight: 600;

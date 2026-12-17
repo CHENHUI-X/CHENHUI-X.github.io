@@ -1,5 +1,6 @@
-/* 霞鹜 975 圆体（LXGW 975 Yuan, OFL-1.1）
-   自托管子集：覆盖站内现有中文与拉丁字符，避免第三方字体 CDN 与整包字体体积。 */
+/* 霞鹜 975 圆体（LXGW 975 Yuan, OFL-1.1）完整回退字族。
+   日常页面使用 round-font-subsets.css 中的逐页子集；只有子集中缺失的极少数
+   （如运行时搜索结果里的跨页字符）才会触发这里的完整字体下载。 */
 @font-face {
 	font-family: "LXGW 975 Yuan SC";
 	src: url("../assets/fonts/lxgw-975-yuan-400.woff2") format("woff2");

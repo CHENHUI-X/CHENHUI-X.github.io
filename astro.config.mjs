@@ -16,7 +16,6 @@ import remarkGithubAdmonitionsToDirectives from "remark-github-admonitions-to-di
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
 import { expressiveCodeConfig } from "./src/config.ts";
-import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { rehypeImageOptimize } from "./src/plugins/rehype-image-optimize.mjs";
@@ -48,7 +47,8 @@ export default defineConfig({
 			containers: ["main", "#toc", "#toc-left-wrapper"],
 			smoothScrolling: false,
 			cache: true,
-			preload: true,
+			// 关闭悬停预取：避免一次浏览触发多篇完整页面抓取与缓存，按点击按需加载
+			preload: false,
 			accessibility: true,
 			updateHead: true,
 			updateBodyClass: false,
@@ -67,7 +67,6 @@ export default defineConfig({
 			plugins: [
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
-				pluginLanguageBadge(),
 				pluginCustomCopyButton()
 			],
 			defaultProps: {

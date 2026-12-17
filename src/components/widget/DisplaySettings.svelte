@@ -2,8 +2,11 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
+import { onMount } from "svelte";
 
-let hue = getHue();
+// SSR 输出默认色相，组件空闲水合后再读取 localStorage，避免 client:only 留下空面板
+let hue = getDefaultHue();
+let mounted = false;
 let hueFrame = 0;
 const defaultHue = getDefaultHue();
 const presets = [
@@ -27,7 +30,12 @@ function scheduleHue() {
 	});
 }
 
-$: if (Number.isFinite(hue)) scheduleHue();
+onMount(() => {
+	mounted = true;
+	hue = getHue();
+});
+
+$: if (mounted && Number.isFinite(hue)) scheduleHue();
 </script>
 
 <div id="display-setting" class="float-panel float-panel-closed absolute w-80 max-w-[calc(100vw-2rem)] right-4 px-4 py-4">

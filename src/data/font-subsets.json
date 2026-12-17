@@ -1,0 +1,177 @@
+{
+	"/": {
+		"family": "LXGW 975 Yuan SC Pa3b94ff0",
+		"file400": "/fonts/subsets/lxgw-a3b94ff0-400.woff2",
+		"file700": "/fonts/subsets/lxgw-a3b94ff0-700.woff2"
+	},
+	"/2/": {
+		"family": "LXGW 975 Yuan SC Pff77fdcb",
+		"file400": "/fonts/subsets/lxgw-ff77fdcb-400.woff2",
+		"file700": "/fonts/subsets/lxgw-ff77fdcb-700.woff2"
+	},
+	"/3/": {
+		"family": "LXGW 975 Yuan SC P6189d05d",
+		"file400": "/fonts/subsets/lxgw-6189d05d-400.woff2",
+		"file700": "/fonts/subsets/lxgw-6189d05d-700.woff2"
+	},
+	"/4/": {
+		"family": "LXGW 975 Yuan SC Pbd96013a",
+		"file400": "/fonts/subsets/lxgw-bd96013a-400.woff2",
+		"file700": "/fonts/subsets/lxgw-bd96013a-700.woff2"
+	},
+	"/about/": {
+		"family": "LXGW 975 Yuan SC P26a7d955",
+		"file400": "/fonts/subsets/lxgw-26a7d955-400.woff2",
+		"file700": "/fonts/subsets/lxgw-26a7d955-700.woff2"
+	},
+	"/archive/": {
+		"family": "LXGW 975 Yuan SC P2f7239ad",
+		"file400": "/fonts/subsets/lxgw-2f7239ad-400.woff2",
+		"file700": "/fonts/subsets/lxgw-2f7239ad-700.woff2"
+	},
+	"/posts/2024-04-10-gama-beta-dirichlet/": {
+		"family": "LXGW 975 Yuan SC Pb8290770",
+		"file400": "/fonts/subsets/lxgw-b8290770-400.woff2",
+		"file700": "/fonts/subsets/lxgw-b8290770-700.woff2"
+	},
+	"/posts/2024-04-10-perplexity/": {
+		"family": "LXGW 975 Yuan SC P67baf565",
+		"file400": "/fonts/subsets/lxgw-67baf565-400.woff2",
+		"file700": "/fonts/subsets/lxgw-67baf565-700.woff2"
+	},
+	"/posts/2024-04-10-probability-calibration/": {
+		"family": "LXGW 975 Yuan SC Pf8de1e16",
+		"file400": "/fonts/subsets/lxgw-f8de1e16-400.woff2",
+		"file700": "/fonts/subsets/lxgw-f8de1e16-700.woff2"
+	},
+	"/posts/2024-04-11-gan-loss-derivation/": {
+		"family": "LXGW 975 Yuan SC Pbadb17a5",
+		"file400": "/fonts/subsets/lxgw-badb17a5-400.woff2",
+		"file700": "/fonts/subsets/lxgw-badb17a5-700.woff2"
+	},
+	"/posts/2024-04-11-sampling-method/": {
+		"family": "LXGW 975 Yuan SC Pddd80a28",
+		"file400": "/fonts/subsets/lxgw-ddd80a28-400.woff2",
+		"file700": "/fonts/subsets/lxgw-ddd80a28-700.woff2"
+	},
+	"/posts/2024-04-12-auc-gauc/": {
+		"family": "LXGW 975 Yuan SC P2261ea49",
+		"file400": "/fonts/subsets/lxgw-2261ea49-400.woff2",
+		"file700": "/fonts/subsets/lxgw-2261ea49-700.woff2"
+	},
+	"/posts/2024-04-13-text-generator-with-transformer-decoder/": {
+		"family": "LXGW 975 Yuan SC Pb7140a32",
+		"file400": "/fonts/subsets/lxgw-b7140a32-400.woff2",
+		"file700": "/fonts/subsets/lxgw-b7140a32-700.woff2"
+	},
+	"/posts/2024-04-19-kullback-leibler-divergence/": {
+		"family": "LXGW 975 Yuan SC Pe8757a4b",
+		"file400": "/fonts/subsets/lxgw-e8757a4b-400.woff2",
+		"file700": "/fonts/subsets/lxgw-e8757a4b-700.woff2"
+	},
+	"/posts/2024-04-20-l1-and-l2-regularization/": {
+		"family": "LXGW 975 Yuan SC Pbdccade4",
+		"file400": "/fonts/subsets/lxgw-bdccade4-400.woff2",
+		"file700": "/fonts/subsets/lxgw-bdccade4-700.woff2"
+	},
+	"/posts/2024-04-20-weight-decay-and-l2-regularization/": {
+		"family": "LXGW 975 Yuan SC P161cfa36",
+		"file400": "/fonts/subsets/lxgw-161cfa36-400.woff2",
+		"file700": "/fonts/subsets/lxgw-161cfa36-700.woff2"
+	},
+	"/posts/2024-04-24-lang-chain-series/": {
+		"family": "LXGW 975 Yuan SC Pee13e8ee",
+		"file400": "/fonts/subsets/lxgw-ee13e8ee-400.woff2",
+		"file700": "/fonts/subsets/lxgw-ee13e8ee-700.woff2"
+	},
+	"/posts/2024-04-26-introduction-to-causal-inference-i/": {
+		"family": "LXGW 975 Yuan SC Pb8f885d0",
+		"file400": "/fonts/subsets/lxgw-b8f885d0-400.woff2",
+		"file700": "/fonts/subsets/lxgw-b8f885d0-700.woff2"
+	},
+	"/posts/2024-04-30-deep-reinforcement-learning/": {
+		"family": "LXGW 975 Yuan SC Pc40238a4",
+		"file400": "/fonts/subsets/lxgw-c40238a4-400.woff2",
+		"file700": "/fonts/subsets/lxgw-c40238a4-700.woff2"
+	},
+	"/posts/2025-02-05-introduction-to-causal-inference-ii/": {
+		"family": "LXGW 975 Yuan SC P7d000c3c",
+		"file400": "/fonts/subsets/lxgw-7d000c3c-400.woff2",
+		"file700": "/fonts/subsets/lxgw-7d000c3c-700.woff2"
+	},
+	"/posts/2025-12-05-a-series-on-llm-training-i/": {
+		"family": "LXGW 975 Yuan SC Pfd27f65f",
+		"file400": "/fonts/subsets/lxgw-fd27f65f-400.woff2",
+		"file700": "/fonts/subsets/lxgw-fd27f65f-700.woff2"
+	},
+	"/posts/2026-05-06-recommendations/": {
+		"family": "LXGW 975 Yuan SC Pd4b3cc2e",
+		"file400": "/fonts/subsets/lxgw-d4b3cc2e-400.woff2",
+		"file700": "/fonts/subsets/lxgw-d4b3cc2e-700.woff2"
+	},
+	"/posts/2026-05-15-hermes-agent-wsl-setup/": {
+		"family": "LXGW 975 Yuan SC Pd732a268",
+		"file400": "/fonts/subsets/lxgw-d732a268-400.woff2",
+		"file700": "/fonts/subsets/lxgw-d732a268-700.woff2"
+	},
+	"/posts/2026-05-16-llm-decoding-strategies/": {
+		"family": "LXGW 975 Yuan SC Pe6fa37e6",
+		"file400": "/fonts/subsets/lxgw-e6fa37e6-400.woff2",
+		"file700": "/fonts/subsets/lxgw-e6fa37e6-700.woff2"
+	},
+	"/posts/2026-05-16-llm-long-context-yarn/": {
+		"family": "LXGW 975 Yuan SC P0575a7e5",
+		"file400": "/fonts/subsets/lxgw-0575a7e5-400.woff2",
+		"file700": "/fonts/subsets/lxgw-0575a7e5-700.woff2"
+	},
+	"/posts/2026-05-16-llm-quantization-guide/": {
+		"family": "LXGW 975 Yuan SC P0143a3c6",
+		"file400": "/fonts/subsets/lxgw-0143a3c6-400.woff2",
+		"file700": "/fonts/subsets/lxgw-0143a3c6-700.woff2"
+	},
+	"/posts/2026-05-16-llm-rope-rotary-position-embedding/": {
+		"family": "LXGW 975 Yuan SC P3eda1ea8",
+		"file400": "/fonts/subsets/lxgw-3eda1ea8-400.woff2",
+		"file700": "/fonts/subsets/lxgw-3eda1ea8-700.woff2"
+	},
+	"/posts/2026-05-16-llm-tokenization-guide/": {
+		"family": "LXGW 975 Yuan SC P0c23003b",
+		"file400": "/fonts/subsets/lxgw-0c23003b-400.woff2",
+		"file700": "/fonts/subsets/lxgw-0c23003b-700.woff2"
+	},
+	"/posts/2026-06-03-llm-knowledge-map/": {
+		"family": "LXGW 975 Yuan SC P4016139f",
+		"file400": "/fonts/subsets/lxgw-4016139f-400.woff2",
+		"file700": "/fonts/subsets/lxgw-4016139f-700.woff2"
+	},
+	"/posts/2026-06-12-llm-mem-opt-1-fundamentals/": {
+		"family": "LXGW 975 Yuan SC P517377cf",
+		"file400": "/fonts/subsets/lxgw-517377cf-400.woff2",
+		"file700": "/fonts/subsets/lxgw-517377cf-700.woff2"
+	},
+	"/posts/2026-06-13-llm-mem-opt-2-inference/": {
+		"family": "LXGW 975 Yuan SC P83649318",
+		"file400": "/fonts/subsets/lxgw-83649318-400.woff2",
+		"file700": "/fonts/subsets/lxgw-83649318-700.woff2"
+	},
+	"/posts/2026-06-14-llm-mem-opt-3-flashattention/": {
+		"family": "LXGW 975 Yuan SC P1ff22134",
+		"file400": "/fonts/subsets/lxgw-1ff22134-400.woff2",
+		"file700": "/fonts/subsets/lxgw-1ff22134-700.woff2"
+	},
+	"/posts/2026-06-15-llm-mem-opt-4-zero/": {
+		"family": "LXGW 975 Yuan SC P19e2ad9e",
+		"file400": "/fonts/subsets/lxgw-19e2ad9e-400.woff2",
+		"file700": "/fonts/subsets/lxgw-19e2ad9e-700.woff2"
+	},
+	"/posts/2026-06-16-llm-mem-opt-5-sft/": {
+		"family": "LXGW 975 Yuan SC Peaa1e805",
+		"file400": "/fonts/subsets/lxgw-eaa1e805-400.woff2",
+		"file700": "/fonts/subsets/lxgw-eaa1e805-700.woff2"
+	},
+	"/topics/": {
+		"family": "LXGW 975 Yuan SC P9f817fea",
+		"file400": "/fonts/subsets/lxgw-9f817fea-400.woff2",
+		"file700": "/fonts/subsets/lxgw-9f817fea-700.woff2"
+	}
+}

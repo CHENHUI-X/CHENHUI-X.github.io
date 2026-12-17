@@ -208,6 +208,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
       a.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
+        try { history.replaceState(history.state, '', '#' + encodeURIComponent(id)); } catch (_) {}
         closeDrawer();
         setTimeout(function () {
           // content-visibility 会让 smooth scroll 落点偏移，交给统一校正函数

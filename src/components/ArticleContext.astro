@@ -17,18 +17,18 @@ const article = topic?.articles.find((item) => item.slug === slug);
         aria-label="文章定位"
         data-article-context
     >
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2 text-xs text-[var(--secondary)]">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2 text-[0.8125rem] text-[var(--secondary)]">
             <span class="inline-flex items-center gap-1 font-medium">
                 <Icon name="material-symbols:layers-outline-rounded" class="text-[0.95rem] text-[var(--primary)]" />
                 本文位置：
-                <a class="text-[var(--primary)] font-semibold hover:underline underline-offset-4" href={`/topics/#${topic.id}`}>{topic.title}</a>
+                <a class="text-[var(--primary-strong)] font-semibold hover:underline underline-offset-4" href={`/topics/#${topic.id}`}>{topic.title}</a>
             </span>
             <span class="opacity-35">·</span>
-            <a class="text-[var(--primary)] font-medium hover:underline underline-offset-4" href="/topics/">全站主题目录</a>
+            <a class="text-[var(--primary-strong)] font-medium hover:underline underline-offset-4" href="/topics/">全站主题目录</a>
             {series && (
                 <>
                     <span class="opacity-35">·</span>
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--primary)]/12 text-[var(--primary)] font-semibold tabular-nums" data-series-position>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--primary)]/12 text-[var(--primary-strong)] font-semibold tabular-nums" data-series-position>
                         显存系列第 {series.position} / {series.total} 篇 · <a class="underline-offset-2 hover:underline" href="/topics/#llm-memory">查看顺序</a>
                     </span>
                 </>

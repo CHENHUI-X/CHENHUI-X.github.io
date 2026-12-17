@@ -54,12 +54,14 @@ import { Icon } from "astro-icon/components";
 	/* 纯 GPU transform + opacity，零 margin 重排 */
 	transform: translateY(0) scale(1);
 	opacity: 0.94;
+	visibility: visible;
 	transition:
 		transform var(--control-return),
 		opacity 200ms ease,
 		box-shadow 220ms ease,
 		background-color 180ms ease,
-		border-color 180ms ease;
+		border-color 180ms ease,
+		visibility 0s linear 0s;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -81,6 +83,17 @@ import { Icon } from "astro-icon/components";
 	transform: translateY(12px) scale(0.88);
 	opacity: 0;
 	pointer-events: none;
+	/* 淡出后再从可聚焦/可访问性树中移除，避免隐藏按钮抢占 Tab 焦点 */
+	visibility: hidden;
+	transition:
+		transform var(--control-return),
+		opacity 200ms ease,
+		visibility 0s linear 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+	.nav-fab.hide {
+		transition-delay: 0s;
+	}
 }
 
 .fab-ring-svg {

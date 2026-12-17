@@ -27,8 +27,6 @@ const removeTailingHash = (text: string) => {
 	return text.substring(0, lastIndexOfHash);
 };
 
-let heading1Count = 1;
-
 const maxLevel = siteConfig.toc.depth;
 ---
 {isPostsRoute &&
@@ -37,21 +35,22 @@ const maxLevel = siteConfig.toc.depth;
             <a href={`#${heading.slug}`} class="px-2 flex gap-2 relative transition w-full min-h-9 rounded-xl
         hover:bg-[var(--toc-btn-hover)] active:bg-[var(--toc-btn-active)] py-2
     ">
-                <div class:list={["transition w-5 h-5 shrink-0 rounded-lg text-xs flex items-center justify-center font-bold",
+                <div class:list={["transition w-5 h-5 shrink-0 rounded-lg flex items-center justify-center",
                     {
-                        "bg-[var(--toc-badge-bg)] text-[var(--btn-content)]": heading.depth == minDepth,
+                        "bg-[var(--toc-badge-bg)]": heading.depth == minDepth,
                         "ml-4": heading.depth == minDepth + 1,
                         "ml-8": heading.depth == minDepth + 2,
                     }
                 ]}
                 >
-                    {heading.depth == minDepth && heading1Count++}
+                    {heading.depth == minDepth && <span class="toc-diamond" aria-hidden="true"></span>}
                     {heading.depth == minDepth + 1 && <div class="transition w-2 h-2 rounded-[0.1875rem] bg-[var(--toc-badge-bg)]"></div>}
-                    {heading.depth == minDepth + 2 && <div class="transition w-1.5 h-1.5 rounded-sm bg-black/5 dark:bg-white/10"></div>}
+                    {heading.depth == minDepth + 2 && <div class="transition w-1.5 h-1.5 rounded-sm bg-black/10 dark:bg-white/20"></div>}
                 </div>
                 <div class:list={["transition text-sm", {
-                    "text-50": heading.depth == minDepth || heading.depth == minDepth + 1,
-                    "text-30": heading.depth == minDepth + 2,
+                    "text-[var(--text-90)] font-medium": heading.depth == minDepth,
+                    "text-[var(--text-75)]": heading.depth == minDepth + 1,
+                    "text-[var(--secondary)]": heading.depth == minDepth + 2,
                 }]}>{removeTailingHash(heading.text)}</div>
             </a>
     )}
@@ -76,9 +75,21 @@ const maxLevel = siteConfig.toc.depth;
     a.visible {
         background: var(--toc-btn-active) !important;
     }
+    .toc-diamond {
+        width: 6px;
+        height: 6px;
+        border-radius: 1px;
+        background: var(--toc-item-active);
+        transform: rotate(45deg);
+        transition: background-color 180ms ease, box-shadow 180ms ease;
+    }
     a.visible .text-sm {
-        color: var(--primary);
+        color: var(--primary-strong);
         font-weight: 600;
+    }
+    a.visible .toc-diamond {
+        background: var(--primary-strong);
+        box-shadow: 0 0 6px color-mix(in oklab, var(--primary-strong) 55%, transparent);
     }
 </style>
 

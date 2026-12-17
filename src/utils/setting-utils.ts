@@ -4,18 +4,27 @@ import {
 	DEFAULT_THEME,
 	LIGHT_MODE,
 } from "@constants/constants.ts";
-import { expressiveCodeConfig } from "@/config";
+import { expressiveCodeConfig, siteConfig } from "@/config";
 import type { LIGHT_DARK_MODE } from "@/types/config";
 
 export function getDefaultHue(): number {
-	const fallback = "250";
+	const fallback = String(siteConfig.themeColor.hue ?? 250);
+	if (typeof document === "undefined") return Number.parseInt(fallback, 10);
 	const configCarrier = document.getElementById("config-carrier");
 	return Number.parseInt(configCarrier?.dataset.hue || fallback, 10);
 }
 
 export function getHue(): number {
-	const stored = localStorage.getItem("hue");
-	return stored ? Number.parseInt(stored, 10) : getDefaultHue();
+	if (typeof localStorage === "undefined") return getDefaultHue();
+	let stored: string | null = null;
+	try {
+		stored = localStorage.getItem("hue");
+	} catch {
+		stored = null;
+	}
+	if (!stored) return getDefaultHue();
+	const parsed = Number.parseInt(stored, 10);
+	return Number.isFinite(parsed) ? parsed : getDefaultHue();
 }
 
 let hueSaveTimer: ReturnType<typeof setTimeout> | undefined;

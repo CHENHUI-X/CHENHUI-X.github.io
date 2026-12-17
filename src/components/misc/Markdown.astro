@@ -42,7 +42,7 @@ async function handleCopyClick(e: MouseEvent) {
     const target = e.target as Element | null;
     const button = target?.closest<HTMLButtonElement>(".copy-btn");
     if (!button) return;
-    const preEle = button.closest("pre");
+    const preEle = button.closest(".frame")?.querySelector("pre") ?? button.closest(".expressive-code")?.querySelector("pre");
     const codeEle = preEle?.querySelector("code");
     const code = Array.from(codeEle?.querySelectorAll(".code:not(summary *)") ?? [])
         .map(el => el.textContent)

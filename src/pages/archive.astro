@@ -1,12 +1,31 @@
 ---
-import ArchivePanel from "@components/ArchivePanel.svelte";
 import AtlasChart from "@components/AtlasChart.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getPostUrlBySlug, url } from "@utils/url-utils";
 import { getSortedPostsList } from "../utils/content-utils";
 
-const sortedPostsList = await getSortedPostsList();
+const rawPosts = await getSortedPostsList();
+// 归档按发表时间严格倒序，不受首页置顶排序影响
+const sortedPosts = [...rawPosts].sort(
+	(a, b) =>
+		new Date(b.data.published).getTime() - new Date(a.data.published).getTime(),
+);
+
+const yearMap = new Map<number, typeof sortedPosts>();
+for (const post of sortedPosts) {
+	const year = new Date(post.data.published).getFullYear();
+	const bucket = yearMap.get(year);
+	if (bucket) bucket.push(post);
+	else yearMap.set(year, [post]);
+}
+const groups = Array.from(yearMap.entries())
+	.map(([year, posts]) => ({ year, posts }))
+	.sort((a, b) => b.year - a.year);
+
+const pad2 = (value: number) => value.toString().padStart(2, "0");
+const archiveUrl = url("/archive/");
 ---
 
 <MainGridLayout title={i18n(I18nKey.archive)}>
@@ -14,10 +33,434 @@ const sortedPostsList = await getSortedPostsList();
         <div class="atlas-band-inner">
             <div class="atlas-eyebrow mb-3">CHRONICLE · 时间归档</div>
             <h1 class="atlas-title atlas-title--page">时间归档</h1>
-            <p class="atlas-lead">按发表时间回看全部笔记，共 {sortedPostsList.length} 篇；年份之间以竖线相系。</p>
+            <p class="atlas-lead">按发表时间回看全部笔记，共 {sortedPosts.length} 篇；年份之间以竖线相系。</p>
         </div>
         <AtlasChart />
     </header>
-    <ArchivePanel sortedPosts={sortedPostsList} client:only="svelte"></ArchivePanel>
+
+    <div id="archive-panel" class="card-base atlas-archive px-4 md:px-8 py-6">
+        <div id="archive-filter-bar" class="archive-filter-bar" hidden>
+            <span id="archive-filter-summary" class="archive-filter-summary"></span>
+            <a class="archive-filter-clear" href={archiveUrl}>清除筛选</a>
+        </div>
+        <div id="archive-empty" class="archive-empty" hidden>
+            <p>没有找到符合条件的笔记。</p>
+            <a class="atlas-cta" href={archiveUrl}>查看全部笔记</a>
+        </div>
+
+        <div id="archive-list">
+            {groups.map((group) => (
+                <section class="archive-year" data-year-group aria-label={`${group.year} 年`}>
+                    <div class="archive-year-head">
+                        <div class="archive-year-label">{group.year}</div>
+                        <div class="archive-year-rule" aria-hidden="true">
+                            <span class="archive-year-dot"></span>
+                        </div>
+                        <span
+                            class="post-meta-mono archive-year-count"
+                            data-year-count
+                            data-single={i18n(I18nKey.postCount)}
+                            data-plural={i18n(I18nKey.postsCount)}
+                        >
+                            {group.posts.length} {i18n(group.posts.length === 1 ? I18nKey.postCount : I18nKey.postsCount)}
+                        </span>
+                    </div>
+
+                    <div class="archive-rows">
+                        {group.posts.map((post) => {
+                            const published = new Date(post.data.published);
+                            const tags = (post.data.tags || []).map((tag) => tag.trim()).filter(Boolean);
+                            return (
+                                <a
+                                    href={getPostUrlBySlug(post.slug)}
+                                    class="archive-row group"
+                                    data-post
+                                    data-tags={JSON.stringify(tags)}
+                                    data-category={post.data.category || ""}
+                                    aria-label={post.data.title}
+                                >
+                                    <time
+                                        class="archive-date post-meta-mono tabular-nums"
+                                        datetime={published.toISOString()}
+                                    >
+                                        {pad2(published.getMonth() + 1)}-{pad2(published.getDate())}
+                                    </time>
+                                    <span class="archive-node" aria-hidden="true">
+                                        <span class="archive-node-dot"></span>
+                                    </span>
+                                    <span class="archive-title font-editorial">{post.data.title}</span>
+                                    <span class="archive-tags">
+                                        {tags.slice(0, 2).map((tag) => (
+                                            <span class="archive-tag">#{tag}</span>
+                                        ))}
+                                    </span>
+                                </a>
+                            );
+                        })}
+                    </div>
+                </section>
+            ))}
+        </div>
+    </div>
 </MainGridLayout>
 
+<script>
+(function () {
+	function applyArchiveFilter() {
+		const list = document.getElementById("archive-list");
+		if (!list) return;
+
+		const bar = document.getElementById("archive-filter-bar");
+		const summary = document.getElementById("archive-filter-summary");
+		const empty = document.getElementById("archive-empty");
+		const params = new URLSearchParams(window.location.search);
+		const tags = params.getAll("tag").filter(Boolean);
+		const categories = params.getAll("category").filter(Boolean);
+		const uncategorized = params.get("uncategorized") === "true";
+		const hasFilter = tags.length > 0 || categories.length > 0 || uncategorized;
+
+		const rows = Array.from(list.querySelectorAll<HTMLAnchorElement>("[data-post]"));
+		let visibleCount = 0;
+
+		for (const row of rows) {
+			let rowTags: string[] = [];
+			try {
+				rowTags = JSON.parse(row.dataset.tags || "[]");
+			} catch {
+				rowTags = [];
+			}
+			const category = row.dataset.category || "";
+			let matched = true;
+			if (tags.length > 0) matched = matched && rowTags.some((tag) => tags.includes(tag));
+			if (categories.length > 0) matched = matched && categories.includes(category);
+			if (uncategorized) matched = matched && !category;
+			row.hidden = !matched;
+			if (matched) visibleCount++;
+		}
+
+		for (const group of Array.from(list.querySelectorAll<HTMLElement>("[data-year-group]"))) {
+			const count = group.querySelectorAll("[data-post]:not([hidden])").length;
+			group.hidden = count === 0;
+			const countEl = group.querySelector<HTMLElement>("[data-year-count]");
+			if (countEl) {
+				const single = countEl.dataset.single || "";
+				const plural = countEl.dataset.plural || single;
+				countEl.textContent = `${count} ${count === 1 ? single : plural}`;
+			}
+		}
+
+		if (empty) empty.hidden = !hasFilter || visibleCount > 0;
+		if (bar && summary) {
+			bar.hidden = !hasFilter;
+			if (hasFilter) {
+				const parts: string[] = [];
+				if (tags.length > 0) parts.push(`标签：${tags.join("、")}`);
+				if (categories.length > 0) parts.push(`分类：${categories.join("、")}`);
+				if (uncategorized) parts.push("未分类");
+				parts.push(`共 ${visibleCount} 篇`);
+				summary.textContent = parts.join(" · ");
+			}
+		}
+	}
+
+	(window as any).__initArchiveFilter = applyArchiveFilter;
+
+	if (!(window as any).__archiveFilterSwupBound) {
+		(window as any).__archiveFilterSwupBound = true;
+		const bindSwup = () => {
+			const swup = (window as any).swup;
+			swup?.hooks?.on("page:view", applyArchiveFilter);
+		};
+		if ((window as any).swup?.hooks) bindSwup();
+		else document.addEventListener("swup:enable", bindSwup);
+		window.addEventListener("popstate", applyArchiveFilter);
+	}
+
+	applyArchiveFilter();
+})();
+</script>
+
+<style>
+.atlas-archive {
+	position: relative;
+}
+.atlas-archive [hidden] {
+	display: none !important;
+}
+.archive-filter-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.65rem;
+	margin-bottom: 1rem;
+	padding: 0.6rem 0.8rem;
+	border-radius: var(--radius-inner);
+	border: 1px solid var(--border-subtle);
+	background: var(--atlas-tint-strong);
+}
+.archive-filter-summary {
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--text-75);
+	overflow-wrap: anywhere;
+}
+.archive-filter-clear {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	min-height: 2.25rem;
+	padding: 0.25rem 0.85rem;
+	border-radius: 999px;
+	border: 1px solid color-mix(in oklab, var(--primary) 32%, var(--border-subtle));
+	background: var(--btn-regular-bg);
+	color: var(--primary-strong);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	transition: background-color 180ms ease, border-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+	.archive-filter-clear:hover {
+		background: var(--btn-regular-bg-hover);
+		border-color: color-mix(in oklab, var(--primary) 50%, var(--border-subtle));
+	}
+}
+.archive-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.85rem;
+	padding: 2.5rem 1rem;
+	text-align: center;
+	color: var(--secondary);
+	font-size: 0.95rem;
+}
+.archive-empty p {
+	margin: 0;
+}
+.archive-year + .archive-year {
+	margin-top: 1.25rem;
+}
+.archive-year-head,
+.archive-row {
+	display: grid;
+	align-items: center;
+	grid-template-columns: 3.75rem 2rem minmax(0, 1fr);
+	column-gap: 0.35rem;
+}
+.archive-year-head {
+	grid-template-areas: "year rule count";
+	min-height: 3.5rem;
+}
+.archive-year-label {
+	grid-area: year;
+	text-align: right;
+	font-family: var(--font-display);
+	font-weight: 600;
+	font-size: 1.45rem;
+	line-height: 1.2;
+	letter-spacing: 0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-90);
+}
+.archive-year-rule {
+	grid-area: rule;
+	position: relative;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.archive-year-dot {
+	position: relative;
+	z-index: 1;
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 999px;
+	border: 2px solid var(--primary);
+	background: var(--card-bg);
+	box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 16%, transparent);
+}
+.archive-year-count {
+	grid-area: count;
+	padding-left: 0.35rem;
+	font-size: 0.8125rem;
+	letter-spacing: 0.04em;
+	color: var(--secondary);
+	font-variant-numeric: tabular-nums;
+}
+.archive-rows {
+	display: flex;
+	flex-direction: column;
+}
+.archive-row {
+	grid-template-areas:
+		"date node title"
+		". . tags";
+	row-gap: 0.3rem;
+	min-height: 44px;
+	padding: 0.5rem 0.25rem;
+	border-radius: var(--radius-btn);
+	text-decoration: none;
+	transition: background-color 180ms ease;
+}
+.archive-row:focus-visible {
+	outline-offset: -2px;
+}
+.archive-date {
+	grid-area: date;
+	text-align: right;
+	font-size: 0.875rem;
+	line-height: 1.4;
+	color: var(--text-50);
+	transition: color 180ms ease;
+}
+.archive-node {
+	grid-area: node;
+	position: relative;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.archive-node::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	transform: translateX(-1px);
+	border-left: 2px dashed var(--line-color);
+	pointer-events: none;
+}
+.archive-node-dot {
+	position: relative;
+	z-index: 1;
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 999px;
+	background: oklch(0.55 0.06 var(--hue));
+	outline: 4px solid var(--card-bg);
+	transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease,
+		outline-color 220ms ease;
+}
+.archive-title {
+	grid-area: title;
+	min-width: 0;
+	font-weight: 600;
+	font-size: 1rem;
+	line-height: 1.45;
+	color: var(--text-90);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	transition: color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.archive-tags {
+	grid-area: tags;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	min-width: 0;
+}
+.archive-tag {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding: 0.1rem 0.5rem;
+	border-radius: 0.4rem;
+	border: 1px solid var(--border-subtle);
+	background: color-mix(in oklab, var(--primary) 5%, transparent);
+	font-size: 0.8rem;
+	font-weight: 500;
+	line-height: 1.5;
+	color: var(--text-75);
+	transition: color 180ms ease, background-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+	.archive-row:hover {
+		background: var(--btn-plain-bg-hover);
+	}
+	.archive-row:hover .archive-date,
+	.archive-row:hover .archive-title,
+	.archive-row:hover .archive-tag {
+		color: var(--primary-strong);
+	}
+	.archive-row:hover .archive-title {
+		transform: translateX(3px);
+	}
+	.archive-row:hover .archive-node-dot {
+		height: 1.2rem;
+		background: var(--primary);
+		outline-color: var(--btn-plain-bg-hover);
+	}
+}
+.archive-row:active .archive-node-dot {
+	outline-color: var(--btn-plain-bg-active);
+}
+@media (min-width: 768px) {
+	.archive-year-head,
+	.archive-row {
+		grid-template-columns: 5.5rem 4.5rem minmax(0, 1fr) 12.5rem;
+		column-gap: 0;
+	}
+	.archive-year-head {
+		grid-template-areas: "year rule count .";
+		min-height: 3.75rem;
+	}
+	.archive-year-label {
+		font-size: 1.85rem;
+	}
+	.archive-year-count {
+		padding-left: 0;
+	}
+	.archive-row {
+		grid-template-areas: "date node title tags";
+		row-gap: 0;
+		min-height: 2.75rem;
+		padding: 0.35rem 0.5rem;
+	}
+	.archive-date {
+		font-size: 0.9rem;
+	}
+	.archive-title {
+		font-size: 1.04rem;
+		line-height: 1.5;
+		padding-right: 1rem;
+		display: block;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.archive-tags {
+		justify-content: flex-end;
+		flex-wrap: nowrap;
+		overflow: hidden;
+		padding-left: 0.5rem;
+	}
+	.archive-tag {
+		flex: 0 1 auto;
+		font-size: 0.75rem;
+	}
+}
+@media (pointer: coarse) {
+	.archive-filter-clear {
+		min-height: 44px;
+		min-width: 44px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.archive-row,
+	.archive-date,
+	.archive-node-dot,
+	.archive-title,
+	.archive-tag,
+	.archive-filter-clear {
+		transition-duration: 0.01ms !important;
+	}
+}
+</style>
