@@ -92,10 +92,10 @@ const stars = learningMainline.map((entry, i) => ({
     .constellation svg { width: 100%; height: 100%; opacity: .6; }
     .constellation a { position: absolute; display: grid; place-items: center; width: 11.11%; height: 44px; transform: translate(-50%,-50%); }
     .constellation a span { display: grid; place-items: center; width: 1.52rem; height: 1.52rem; border-radius: 50%; border: 1px solid #8cdfff; color: #e7f7ff; background: #143762; box-shadow: 0 0 12px #47b8ff57; font: 600 .75rem var(--font-mono-ui); }
-    .constellation a:first-of-type span, .constellation a:is(:hover,:focus-visible) span { background: #d3f4ff; color:#092443; }
+    .constellation a:first-of-type span, .constellation a:focus-visible span { background: #d3f4ff; color:#092443; }
     .constellation b { position: absolute; bottom: 100%; left: 0; width: max-content; max-width: min(20rem,70vw); padding: .5rem .8rem; border: 1px solid #97dbff6b; border-radius: .65rem; background: #10294d; font-size: .85rem; font-weight: 500; visibility: hidden; pointer-events: none; }
-    .constellation a:is(:hover,:focus-visible) { z-index: 1; }
-    .constellation a:is(:hover,:focus-visible) b { visibility: visible; }
+    .constellation a:focus-visible { z-index: 1; }
+    .constellation a:focus-visible b { visibility: visible; }
     @media (min-width: 681px) {
         .constellation a:nth-of-type(n+6) b { left: auto; right: -6rem; }
     }
@@ -109,19 +109,30 @@ const stars = learningMainline.map((entry, i) => ({
     .topic-links svg:first-child { color: #94dfff; font-size: 1.32rem; }
     .topic-links svg:last-child { opacity: .6; }
     .observatory a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; border-radius: .5rem; }
-    .topic-links a:is(:hover,:focus-visible) { background: #19416a; }
-    .route-cover:is(:hover,:focus-visible) > span { background: white; }
+    .topic-links a:focus-visible { background: #19416a; }
+    .route-cover:focus-visible > span { background: white; }
     .route-cover > span { box-shadow: inset 0 1px 0 #fff9, 0 3px 12px #03102f45; }
     .route-cover:is(:active,[data-press]) > span { background: #9ddfff; box-shadow: inset 0 2px 4px #06396838; }
     .topic-links a { transition: background-color .2s; }
     .topic-links a:is(:active,[data-press]) { background: #24517a; }
+    @media (hover: hover) and (pointer: fine) {
+        .constellation a:hover span { background: #d3f4ff; color:#092443; }
+        .constellation a:hover { z-index: 1; }
+        .constellation a:hover b { visibility: visible; }
+        .topic-links a:hover { background: #19416a; }
+        .route-cover:hover > span { background: white; }
+    }
     @media (prefers-reduced-motion: no-preference) {
         a svg, a > span { transition: transform var(--control-return), background-color .2s, box-shadow .2s; }
-        a:is(:hover,:focus-visible) svg:last-child { transform: translateX(3px); }
-        .constellation a:is(:hover,:focus-visible) span { transform: scale(1.22); }
+        a:focus-visible svg:last-child { transform: translateX(3px); }
+        .constellation a:focus-visible span { transform: scale(1.22); }
         .route-cover:is(:active,[data-press]) > span,
         .topic-links a:is(:active,[data-press]) svg { transform: translateY(1px) scale(.96); transition-duration: 95ms; }
         .constellation a:is(:active,[data-press]) span { transform: scale(.91); transition-duration: 95ms; }
+    }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        a:hover svg:last-child { transform: translateX(3px); }
+        .constellation a:hover span { transform: scale(1.22); }
     }
     @media (max-width: 680px) {
         .observatory { border-radius: 0; }

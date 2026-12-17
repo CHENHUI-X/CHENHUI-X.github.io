@@ -526,6 +526,17 @@ const canonicalUrl = Astro.site
 	setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
 	setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
 
+	document.addEventListener("keydown", event => {
+		if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+		for (const panelId of ["display-setting", "nav-menu-panel", "light-dark-panel", "search-panel"]) {
+			const panel = document.getElementById(panelId);
+			if (!panel || panel.classList.contains("float-panel-closed")) continue;
+			closeFloatPanel(panelId);
+			event.preventDefault();
+			break;
+		}
+	});
+
 
 	function loadTheme() {
 		const theme = getStoredTheme()

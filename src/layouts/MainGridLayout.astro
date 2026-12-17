@@ -153,6 +153,9 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   >
     <!-- 抽屉面板 -->
     <div id="mobile-toc-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-label="文章目录"
       class="absolute right-0 top-0 h-full shadow-2xl"
       style="width:85vw;max-width:320px;background:var(--card-bg);border-left:1px solid var(--border-subtle);transform:translateX(100%);transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column"
     >
@@ -213,7 +216,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
             scroll('#' + id);
           } else {
             var el = document.getElementById(id);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
           }
         }, 280);
       });
@@ -228,6 +231,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
     activeOverlay.inert = true;
     activeOverlay.style.opacity = '0';
     activeOverlay.style.pointerEvents = 'none';
+    document.documentElement.style.overflow = '';
     var panel = activeOverlay.querySelector('#mobile-toc-panel');
     if (panel) panel.style.transform = 'translateX(100%)';
   }
@@ -263,6 +267,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
     }
     activeOverlay.inert = false;
     activeBtn.setAttribute('aria-expanded', 'true');
+    document.documentElement.style.overflow = 'hidden';
     activeOverlay.querySelector('#mobile-toc-close').focus({ preventScroll: true });
     activeOverlay.style.opacity = '1';
     activeOverlay.style.pointerEvents = 'auto';
@@ -283,7 +288,31 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   }
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeDrawer();
+    if (e.key === 'Escape') {
+      closeDrawer();
+      return;
+    }
+    if (e.key !== 'Tab' || !activeOverlay || activeOverlay.inert) return;
+    var panel = activeOverlay.querySelector('#mobile-toc-panel');
+    if (!panel) return;
+    var focusables = Array.prototype.filter.call(
+      panel.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+      function (el) { return el.offsetParent !== null; }
+    );
+    if (!focusables.length) return;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    var active = document.activeElement;
+    if (!panel.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && active === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
   });
 
   function bindSwup() {
@@ -383,7 +412,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   content: "在读";
   flex: none;
   margin-left: auto;
-  font: 500 .72rem/1.5 system-ui, sans-serif;
+  font: 700 .72rem/1.5 var(--font-display);
   border-bottom: 1px solid currentColor;
 }
 @media (hover: hover) {

@@ -62,14 +62,12 @@ import { Icon } from "astro-icon/components";
 		border-color 180ms ease;
 }
 
-.nav-fab:hover {
-	opacity: 1;
-	background: var(--surface-card-hover);
-	border-color: color-mix(in oklab, var(--primary) 42%, var(--border-subtle));
-	box-shadow: var(--card-highlight), 0 8px 24px -4px rgba(15, 23, 42, 0.14);
-}
 @media (hover: hover) and (pointer: fine) {
 	.nav-fab:hover {
+		opacity: 1;
+		background: var(--surface-card-hover);
+		border-color: color-mix(in oklab, var(--primary) 42%, var(--border-subtle));
+		box-shadow: var(--card-highlight), 0 8px 24px -4px rgba(15, 23, 42, 0.14);
 		transform: translateY(-2px) scale(1.04);
 	}
 }
@@ -120,10 +118,12 @@ import { Icon } from "astro-icon/components";
 	box-shadow: var(--card-highlight), 0 6px 20px rgba(0, 0, 0, 0.40);
 }
 
-:global(:root.dark) .nav-fab:hover {
-	background: var(--surface-card-hover);
-	border-color: color-mix(in oklab, var(--primary) 45%, var(--border-subtle));
-	box-shadow: var(--card-highlight), 0 10px 26px rgba(0, 0, 0, 0.52);
+@media (hover: hover) and (pointer: fine) {
+	:global(:root.dark) .nav-fab:hover {
+		background: var(--surface-card-hover);
+		border-color: color-mix(in oklab, var(--primary) 45%, var(--border-subtle));
+		box-shadow: var(--card-highlight), 0 10px 26px rgba(0, 0, 0, 0.52);
+	}
 }
 
 :global(:root.dark) .fab-ring-track {
@@ -132,16 +132,21 @@ import { Icon } from "astro-icon/components";
 </style>
 
 <script is:raw is:inline>
+function scrollBehavior() {
+	return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 function backToTop() {
-	window.scroll({ top: 0, behavior: 'smooth' });
+	window.scroll({ top: 0, behavior: scrollBehavior() });
 }
 
 function goToBottom() {
+	var behavior = scrollBehavior();
 	var waline = document.getElementById('waline-container');
 	if (waline) {
-		waline.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		waline.scrollIntoView({ behavior: behavior, block: 'start' });
 	} else {
-		window.scroll({ top: document.body.scrollHeight, behavior: 'smooth' });
+		window.scroll({ top: document.body.scrollHeight, behavior: behavior });
 	}
 }
 </script>

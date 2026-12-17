@@ -44,7 +44,7 @@ const shareLinks = [
 	>
 		<Icon name="material-symbols:link-rounded" class="text-[1.05rem] copy-link-icon" />
 		<Icon name="material-symbols:check-rounded" class="text-[1.05rem] hidden copy-link-ok" />
-		<span data-copy-label>复制链接</span>
+		<span data-copy-label aria-live="polite">复制链接</span>
 	</button>
 	{shareLinks.map((link) =>
 		link.wechat ? (
@@ -54,7 +54,8 @@ const shareLinks = [
 				class="share-action btn-tonal h-9 w-9 cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--primary)] hover:text-[var(--on-primary)] hover:border-transparent"
 				title="WeChat"
 				aria-label="Share to WeChat"
-				onclick="const ov=document.getElementById('wechat-overlay');const img=ov?.querySelector('img[data-qr-src]');if(img&&!img.getAttribute('src'))img.setAttribute('src',img.getAttribute('data-qr-src')||'');if(ov)ov.style.display='flex'"
+				aria-haspopup="dialog"
+				aria-expanded="false"
 			>
 				<Icon name={link.icon} class="text-[1.15rem]" />
 			</button>
@@ -74,13 +75,15 @@ const shareLinks = [
 </div>
 
 <div id="wechat-overlay"
-	style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);align-items:center;justify-content:center"
-	onclick="this.style.display='none'"
+	role="dialog"
+	aria-modal="true"
+	aria-hidden="true"
+	aria-label="微信扫码分享"
+	style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);align-items:center;justify-content:center;overscroll-behavior:contain"
 >
 	<div
 		class="rounded-2xl p-6 shadow-2xl flex flex-col items-center min-w-[260px]"
 		style="background:var(--surface-elevated);border:1px solid var(--border-subtle);color:var(--text-90)"
-		onclick="event.stopPropagation()"
 	>
 		<div class="text-sm font-semibold mb-3">
 			微信扫码分享
@@ -101,8 +104,8 @@ const shareLinks = [
 		</p>
 		<button
 			type="button"
+			data-wechat-close
 			class="btn-tonal mt-3.5 px-4 h-8 text-xs font-medium cursor-pointer"
-			onclick="document.getElementById('wechat-overlay').style.display='none'"
 		>
 			关闭
 		</button>
@@ -111,6 +114,36 @@ const shareLinks = [
 
 <script>
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
+let wechatTrigger: HTMLElement | null = null;
+
+function openWechatOverlay(trigger?: HTMLElement | null) {
+	const overlay = document.getElementById("wechat-overlay");
+	if (!overlay) return;
+	wechatTrigger = trigger ?? (document.activeElement as HTMLElement | null);
+	const img = overlay.querySelector<HTMLImageElement>("img[data-qr-src]");
+	if (img && !img.getAttribute("src")) {
+		img.setAttribute("src", img.getAttribute("data-qr-src") || "");
+	}
+	overlay.style.display = "flex";
+	overlay.setAttribute("aria-hidden", "false");
+	wechatTrigger?.setAttribute("aria-expanded", "true");
+	document.documentElement.style.overflow = "hidden";
+	requestAnimationFrame(() => {
+		overlay.querySelector<HTMLElement>("[data-wechat-close]")?.focus({ preventScroll: true });
+	});
+}
+
+function closeWechatOverlay() {
+	const overlay = document.getElementById("wechat-overlay");
+	if (!overlay || overlay.style.display === "none") return;
+	overlay.style.display = "none";
+	overlay.setAttribute("aria-hidden", "true");
+	document.documentElement.style.overflow = "";
+	const trigger = wechatTrigger;
+	wechatTrigger = null;
+	trigger?.setAttribute("aria-expanded", "false");
+	if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+}
 
 function bindShareControls() {
 	const overlay = document.getElementById("wechat-overlay");
@@ -122,38 +155,75 @@ function bindShareControls() {
 	if (overlay && overlay.parentElement !== document.body) {
 		document.body.appendChild(overlay);
 	}
+	if (overlay && overlay.style.display === "none") {
+		document.documentElement.style.overflow = "";
+	}
+
+	const wechatBtn = document.getElementById("wechat-share-btn");
+	if (wechatBtn && !wechatBtn.dataset.bound) {
+		wechatBtn.dataset.bound = "1";
+		wechatBtn.addEventListener("click", () => openWechatOverlay(wechatBtn));
+	}
+	if (overlay && !overlay.dataset.bound) {
+		overlay.dataset.bound = "1";
+		overlay.addEventListener("click", (event) => {
+			if (event.target === overlay) closeWechatOverlay();
+		});
+	}
+	const closeBtn = overlay?.querySelector<HTMLElement>("[data-wechat-close]");
+	if (closeBtn && !closeBtn.dataset.bound) {
+		closeBtn.dataset.bound = "1";
+		closeBtn.addEventListener("click", closeWechatOverlay);
+	}
 
 	const copyBtn = document.getElementById("copy-link-btn");
 	if (copyBtn && !copyBtn.dataset.bound) {
 		copyBtn.dataset.bound = "1";
 		copyBtn.addEventListener("click", async () => {
+			let copied = false;
 			try {
 				await navigator.clipboard.writeText(window.location.href);
+				copied = true;
 			} catch {
 				// fallback for restricted contexts
-				const ta = document.createElement("textarea");
-				ta.value = window.location.href;
-				ta.style.position = "fixed";
-				ta.style.opacity = "0";
-				document.body.appendChild(ta);
-				ta.select();
-				document.execCommand("copy");
-				ta.remove();
+				let ta: HTMLTextAreaElement | null = null;
+				try {
+					ta = document.createElement("textarea");
+					ta.value = window.location.href;
+					ta.style.position = "fixed";
+					ta.style.opacity = "0";
+					document.body.appendChild(ta);
+					ta.select();
+					copied = document.execCommand("copy");
+				} catch {
+					copied = false;
+				} finally {
+					ta?.remove();
+				}
 			}
 			const label = copyBtn.querySelector<HTMLElement>("[data-copy-label]");
 			const iconLink = copyBtn.querySelector<HTMLElement>(".copy-link-icon");
 			const iconOk = copyBtn.querySelector<HTMLElement>(".copy-link-ok");
-			if (label) label.textContent = "已复制";
-			iconLink?.classList.add("hidden");
-			iconOk?.classList.remove("hidden");
-			copyBtn.classList.add("!bg-[var(--primary)]", "!text-[var(--on-primary)]", "!border-transparent");
-			clearTimeout(copyTimer);
-			copyTimer = setTimeout(() => {
+			const restore = () => {
 				if (label) label.textContent = "复制链接";
+				copyBtn.setAttribute("aria-label", "复制文章链接");
 				iconLink?.classList.remove("hidden");
 				iconOk?.classList.add("hidden");
 				copyBtn.classList.remove("!bg-[var(--primary)]", "!text-[var(--on-primary)]", "!border-transparent");
-			}, 1800);
+			};
+			clearTimeout(copyTimer);
+			if (!copied) {
+				if (label) label.textContent = "复制失败";
+				copyBtn.setAttribute("aria-label", "复制失败");
+				copyTimer = setTimeout(restore, 1800);
+				return;
+			}
+			if (label) label.textContent = "已复制";
+			copyBtn.setAttribute("aria-label", "已复制文章链接");
+			iconLink?.classList.add("hidden");
+			iconOk?.classList.remove("hidden");
+			copyBtn.classList.add("!bg-[var(--primary)]", "!text-[var(--on-primary)]", "!border-transparent");
+			copyTimer = setTimeout(restore, 1800);
 		});
 	}
 }
@@ -162,9 +232,32 @@ bindShareControls();
 if (!(window as any).__shareEscBound) {
 	(window as any).__shareEscBound = true;
 	document.addEventListener("keydown", (e) => {
+		const overlay = document.getElementById("wechat-overlay");
+		if (!overlay || overlay.style.display === "none") return;
 		if (e.key === "Escape") {
-			const overlay = document.getElementById("wechat-overlay");
-			if (overlay) overlay.style.display = "none";
+			e.preventDefault();
+			closeWechatOverlay();
+			return;
+		}
+		if (e.key !== "Tab") return;
+		const focusables = Array.from(
+			overlay.querySelectorAll<HTMLElement>(
+				"button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])",
+			),
+		).filter((el) => el.offsetParent !== null);
+		if (!focusables.length) {
+			e.preventDefault();
+			return;
+		}
+		const first = focusables[0];
+		const last = focusables[focusables.length - 1];
+		const active = document.activeElement;
+		if (e.shiftKey && (active === first || !overlay.contains(active))) {
+			e.preventDefault();
+			last.focus();
+		} else if (!e.shiftKey && (active === last || !overlay.contains(active))) {
+			e.preventDefault();
+			first.focus();
 		}
 	});
 }

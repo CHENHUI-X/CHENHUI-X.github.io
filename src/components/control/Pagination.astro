@@ -52,7 +52,7 @@ const getPageUrl = (p: number) => {
 ---
 
 <div class:list={[className, "flex flex-row flex-wrap gap-2.5 justify-center items-center"]} style={style}>
-    <a href={page.url.prev} aria-label="Previous Page"
+    <a href={page.url.prev} role={page.url.prev ? undefined : "link"} aria-label="Previous Page"
        aria-disabled={page.url.prev ? undefined : "true"}
        tabindex={page.url.prev ? undefined : -1}
        class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5",
@@ -76,7 +76,7 @@ const getPageUrl = (p: number) => {
             >{p}</a>
         })}
     </div>
-    <a href={page.url.next} aria-label="Next Page"
+    <a href={page.url.next} role={page.url.next ? undefined : "link"} aria-label="Next Page"
        aria-disabled={page.url.next ? undefined : "true"}
        tabindex={page.url.next ? undefined : -1}
        class:list={["card-base btn-card overflow-hidden rounded-[var(--radius-btn)] text-[var(--primary)] w-10 h-10 shrink-0 hover:-translate-y-0.5",

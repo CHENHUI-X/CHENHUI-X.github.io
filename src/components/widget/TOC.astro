@@ -170,7 +170,8 @@ class TableOfContents extends HTMLElement {
         }
 
         if (this.anchorNavTarget || !this.tocEl) return;
-        this.tocEl.scrollTo({ top: scrollTop, left: 0, behavior: "smooth" });
+        const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        this.tocEl.scrollTo({ top: scrollTop, left: 0, behavior });
     };
 
     update = () => {

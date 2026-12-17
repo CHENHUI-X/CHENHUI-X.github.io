@@ -87,6 +87,23 @@ html {
         #search-bar-inside {
             min-height: 44px;
         }
+        .button-row,
+        .tag-pill,
+        .path-chip,
+        .path-pill,
+        .expand-btn button,
+        .atlas-cta,
+        [data-topic-navigation] .btn-tonal,
+        [data-wechat-close] {
+            min-height: 44px;
+        }
+        .tag-pill {
+            min-width: 44px;
+        }
+        .expand-btn button,
+        [data-wechat-close] {
+            min-width: 44px;
+        }
     }
 
     /* 性能优化：移除通用全元素 transition（切换页面时大量 DOM 无谓触发过渡计算） */
@@ -394,8 +411,8 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: color-mix(in oklab, var(--primary) 72%, var(--secondary));
-  opacity: 0.85;
+  color: color-mix(in oklab, var(--primary) 78%, var(--text-90));
+  opacity: 1;
 }
 .post-meta-mono {
   font-family: var(--font-mono-ui);

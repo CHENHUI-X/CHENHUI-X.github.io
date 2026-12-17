@@ -163,17 +163,22 @@
             opacity: 0.78;
         }
     }
-    .copy-btn:hover {
-        background: oklch(0.50 0.01 var(--hue));
+    @media (hover: hover) and (pointer: fine) {
+        .copy-btn:hover {
+            background: oklch(0.50 0.01 var(--hue));
+        }
+        :root.dark .copy-btn:hover {
+            background: oklch(0.35 0.03 var(--hue));
+        }
+        .frame:hover .copy-btn {
+            opacity: 1;
+        }
     }
     .copy-btn:active {
         background: oklch(0.55 0.01 var(--hue));
     }
     :root.dark .copy-btn {
         background: oklch(0.30 0.02 var(--hue));
-    }
-    :root.dark .copy-btn:hover {
-        background: oklch(0.35 0.03 var(--hue));
     }
     :root.dark .copy-btn:active {
         background: oklch(0.40 0.03 var(--hue));
@@ -184,8 +189,11 @@
     :root.dark .copy-btn.success {
         background: oklch(0.75 0.14 var(--hue));
     }
-    .frame:hover .copy-btn {
+    .frame:focus-within .copy-btn,
+    .copy-btn:focus-visible {
         opacity: 1;
+        outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
+        outline-offset: 2px;
     }
 
     .copy-btn-icon {
@@ -339,4 +347,11 @@
 /* Preserve the transparent paper figure on its intended white canvas. */
 .custom-md img[src$="/sourced/roformer-figure-1.svg"] {
     background: #fff;
+}
+
+@media (pointer: coarse) {
+    .custom-md .copy-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }

@@ -145,7 +145,7 @@ onMount(async () => {
                             class="hidden md:flex md:w-[22%] justify-end items-center gap-1.5 pr-2 overflow-hidden"
                         >
                             {#each (post.data.tags || []).slice(0, 2) as tag}
-                                <span class="px-2 py-0.5 rounded-md text-[0.7rem] font-medium bg-black/[0.03] dark:bg-white/[0.05] border border-[var(--border-subtle)] text-black/50 dark:text-white/50 group-hover:text-[var(--primary)] group-hover:bg-[var(--btn-regular-bg)] transition-colors whitespace-nowrap truncate max-w-[6.5rem]">
+                                <span class="px-2 py-0.5 rounded-md text-[0.7rem] font-medium bg-black/[0.03] dark:bg-white/[0.05] border border-[var(--border-subtle)] text-black/65 dark:text-white/65 group-hover:text-[var(--primary)] group-hover:bg-[var(--btn-regular-bg)] transition-colors whitespace-nowrap truncate max-w-[6.5rem]">
                                     #{tag}
                                 </span>
                             {/each}

@@ -101,15 +101,13 @@ const status = navigation.isKnowledgeMap
         font-size: 0.78rem;
         font-weight: 600;
         background: var(--btn-regular-bg);
-        color: var(--primary);
+        color: color-mix(in oklab, var(--primary) 86%, var(--text-90));
         transition: transform var(--control-return), background-color 180ms ease, color 180ms ease;
-    }
-    .path-chip:hover {
-        background: var(--primary);
-        color: var(--on-primary);
     }
     @media (hover: hover) and (pointer: fine) {
         .path-chip:hover {
+            background: var(--primary);
+            color: var(--on-primary);
             transform: translateY(-1px);
         }
     }
@@ -125,12 +123,10 @@ const status = navigation.isKnowledgeMap
         border: 1px solid var(--border-subtle);
         transition: transform var(--control-return), border-color 180ms ease, background-color 180ms ease;
     }
-    .path-pill:hover {
-        border-color: var(--primary);
-        background: var(--btn-regular-bg);
-    }
     @media (hover: hover) and (pointer: fine) {
         .path-pill:hover {
+            border-color: var(--primary);
+            background: var(--btn-regular-bg);
             transform: translateY(-1px);
         }
     }
@@ -154,13 +150,11 @@ const status = navigation.isKnowledgeMap
         text-align: right;
         align-items: flex-end;
     }
-    .path-step:hover {
-        background: var(--btn-plain-bg-hover);
-        border-color: color-mix(in oklab, var(--primary) 45%, transparent);
-        box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.06);
-    }
     @media (hover: hover) and (pointer: fine) {
         .path-step:hover {
+            background: var(--btn-plain-bg-hover);
+            border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+            box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.06);
             transform: translateY(-2px);
         }
     }
@@ -181,18 +175,20 @@ const status = navigation.isKnowledgeMap
         color: inherit;
         transition: color 180ms ease;
     }
-    .path-step:hover .path-step-title {
-        color: var(--primary);
-    }
     .path-arrow {
         display: inline-block;
         transition: transform var(--control-return);
     }
-    .path-step:hover .path-arrow--left {
-        transform: translateX(-3px);
-    }
-    .path-step:hover .path-arrow--right {
-        transform: translateX(3px);
+    @media (hover: hover) and (pointer: fine) {
+        .path-step:hover .path-step-title {
+            color: var(--primary);
+        }
+        .path-step:hover .path-arrow--left {
+            transform: translateX(-3px);
+        }
+        .path-step:hover .path-arrow--right {
+            transform: translateX(3px);
+        }
     }
 
     .path-boundary {

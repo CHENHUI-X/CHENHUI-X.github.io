@@ -157,9 +157,11 @@
   text-underline-offset: 0.22em;
   transition: color 160ms ease, text-decoration-color 160ms ease;
 }
-.atlas-lead a:hover {
-  color: #fff;
-  text-decoration-color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .atlas-lead a:hover {
+    color: #fff;
+    text-decoration-color: #fff;
+  }
 }
 
 .atlas-chip {
@@ -193,9 +195,11 @@
   transition: transform var(--control-return), background-color 0.2s ease, box-shadow 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.atlas-cta:hover {
-  background: #fff;
-  color: var(--atlas-ink);
+@media (hover: hover) and (pointer: fine) {
+  .atlas-cta:hover {
+    background: #fff;
+    color: var(--atlas-ink);
+  }
 }
 .atlas-cta:is(:active, [data-press]) {
   background: #9ddfff;
@@ -205,12 +209,14 @@
   .atlas-cta svg {
     transition: transform var(--control-return);
   }
-  .atlas-cta:hover svg {
-    transform: translateX(3px);
-  }
   .atlas-cta:is(:active, [data-press]) {
     transform: translateY(1px) scale(0.96);
     transition-duration: 95ms;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .atlas-cta:hover svg {
+    transform: translateX(3px);
   }
 }
 @media (pointer: coarse) {
@@ -295,8 +301,10 @@
 .atlas-article-head .post-meta-mono a {
   color: var(--sky-copy);
 }
-.atlas-article-head .post-meta-mono a:hover {
-  color: var(--sky-ice);
+@media (hover: hover) and (pointer: fine) {
+  .atlas-article-head .post-meta-mono a:hover {
+    color: var(--sky-ice);
+  }
 }
 .post-meta-sep {
   color: var(--meta-divider);
@@ -363,10 +371,12 @@
   font-size: 0.8125rem;
   font-weight: 500;
 }
-.atlas-index-pill:hover {
-  background: var(--btn-regular-bg);
-  border-color: color-mix(in oklab, var(--primary) 35%, var(--atlas-border));
-  color: var(--primary);
+@media (hover: hover) and (pointer: fine) {
+  .atlas-index-pill:hover {
+    background: var(--btn-regular-bg);
+    border-color: color-mix(in oklab, var(--primary) 35%, var(--atlas-border));
+    color: var(--primary);
+  }
 }
 .atlas-index-count {
   padding: 0.05rem 0.42rem;
@@ -378,9 +388,11 @@
   font-variant-numeric: tabular-nums;
   transition: background-color 180ms ease, color 180ms ease;
 }
-.atlas-index-pill:hover .atlas-index-count {
-  background: color-mix(in oklab, var(--primary) 16%, transparent);
-  color: var(--primary);
+@media (hover: hover) and (pointer: fine) {
+  .atlas-index-pill:hover .atlas-index-count {
+    background: color-mix(in oklab, var(--primary) 16%, transparent);
+    color: var(--primary);
+  }
 }
 
 .atlas-topic + .atlas-topic {
@@ -440,8 +452,10 @@
   font-weight: 500;
   text-underline-offset: 4px;
 }
-.atlas-topic-note a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .atlas-topic-note a:hover {
+    text-decoration: underline;
+  }
 }
 
 .atlas-topic-row {
@@ -449,9 +463,11 @@
   border: 1px solid var(--atlas-border);
   background: var(--atlas-tint);
 }
-.atlas-topic-row:hover {
-  background: var(--btn-plain-bg-hover);
-  border-color: color-mix(in oklab, var(--primary) 35%, var(--atlas-border));
+@media (hover: hover) and (pointer: fine) {
+  .atlas-topic-row:hover {
+    background: var(--btn-plain-bg-hover);
+    border-color: color-mix(in oklab, var(--primary) 35%, var(--atlas-border));
+  }
 }
 .atlas-topic-row .atlas-node {
   display: inline-flex;
@@ -471,10 +487,12 @@
   font-variant-numeric: tabular-nums;
   transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
 }
-.atlas-topic-row:hover .atlas-node {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
+@media (hover: hover) and (pointer: fine) {
+  .atlas-topic-row:hover .atlas-node {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+  }
 }
 .atlas-topic-row-title {
   font-family: var(--font-editorial);
