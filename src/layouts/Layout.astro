@@ -9,7 +9,6 @@ import "@/styles/transition.css";
 
 import ConfigCarrier from "@components/ConfigCarrier.astro";
 import BackToTop from "@components/control/BackToTop.astro";
-import EntranceGate from "@components/EntranceGate.astro";
 import { profileConfig, siteConfig } from "@/config";
 import {
 	AUTO_MODE,
@@ -223,14 +222,6 @@ const canonicalUrl = Astro.site
 			let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
 			offset = offset - offset % 4;
 			document.documentElement.style.setProperty('--banner-height-extend', `${offset}px`);
-
-			// Entrance gate: only shown on explicit ?gate=1 (footer "重温扉页"); direct visits open the blog plainly
-			try {
-				const gateParams = new URLSearchParams(window.location.search);
-				if (gateParams.get('gate') === '1' || gateParams.get('cover') === '1') {
-					document.documentElement.classList.add('has-entrance-gate');
-				}
-			} catch (_) {}
 		</script>
 		<style define:vars={{
 			configHue,
@@ -315,9 +306,8 @@ const canonicalUrl = Astro.site
 				}
 			</script>
 		)}
-		<!-- 顶部流动阅读进度条、晶体扉页开屏 & 右下角快捷悬浮按钮 -->
+		<!-- 顶部流动阅读进度条 & 右下角快捷悬浮按钮 -->
 		<div id="reading-progress-bar" aria-hidden="true"></div>
-		<EntranceGate></EntranceGate>
 		<BackToTop></BackToTop>
 		<ConfigCarrier></ConfigCarrier>
 
