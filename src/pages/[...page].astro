@@ -3,6 +3,7 @@ import { KNOWLEDGE_MAP_SLUG, learningMainline } from "@constants/learning-path";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import type { GetStaticPaths } from "astro";
 import { Icon } from "astro-icon/components";
+import AtlasOrrery from "../components/AtlasOrrery.astro";
 import Pagination from "../components/control/Pagination.astro";
 import PostPage from "../components/PostPage.astro";
 import { PAGE_SIZE } from "../constants/constants";
@@ -50,6 +51,7 @@ const stars = learningMainline.map((entry, i) => ({
                 <source media="(max-width: 680px)" srcset="/images/dome-small.webp"/>
                 <img src="/images/dome.webp" alt="" width="1560" height="520" fetchpriority="high"/>
             </picture>
+            <AtlasOrrery class="hero-orrery" />
             <a class="route-cover" href={getPostUrlBySlug(KNOWLEDGE_MAP_SLUG)}>
                 <h1>大模型学习路线</h1>
                 <p>从分词到推理优化，<span>{stars.length} 步读懂 LLM。</span></p>
@@ -134,6 +136,15 @@ const stars = learningMainline.map((entry, i) => ({
         a:hover svg:last-child { transform: translateX(3px); }
         .constellation a:hover span { transform: scale(1.22); }
     }
+    :global(.hero-orrery) {
+        left: auto;
+        top: 1.25rem;
+        right: 23%;
+        translate: none;
+        width: clamp(96px, 11vw, 152px);
+        z-index: 1;
+        pointer-events: none;
+    }
     @media (max-width: 680px) {
         .observatory { border-radius: 0; }
         .night { padding: 1.65rem 1.25rem 0; }
@@ -141,6 +152,7 @@ const stars = learningMainline.map((entry, i) => ({
         picture img { object-fit: cover; height: 80%; mask-image: linear-gradient(#000 72%,transparent); }
         .night::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#030f32eb,transparent 85%); }
         .route-cover { width: 65%; }
+        :global(.hero-orrery) { top: .55rem; right: .7rem; width: 80px; }
         h1 { font-size: 1.6rem; }
         p { max-width: 10em; line-height: 1.6; }
         .constellation { width: calc(100% + 1rem); margin: .5rem 0 0 -.5rem; height: 5.3rem; }

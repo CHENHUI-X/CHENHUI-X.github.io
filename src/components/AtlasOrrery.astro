@@ -1,0 +1,51 @@
+---
+// Lightweight CSS 3D armillary dial: reuses the entrance-gate "格物仪" motif
+// without Three.js. Zero JS, zero rAF, paused for reduced-motion users.
+interface Props {
+	class?: string;
+}
+const { class: className } = Astro.props;
+const TICKS = 72;
+const fmt = (n: number) => n.toFixed(2);
+let majorPath = "";
+let minorPath = "";
+for (let i = 0; i < TICKS; i++) {
+	const angle = (i / TICKS) * Math.PI * 2 - Math.PI / 2;
+	const major = i % 6 === 0;
+	const r0 = major ? 39.5 : 43.5;
+	const r1 = 48.5;
+	const x1 = fmt(50 + Math.cos(angle) * r0);
+	const y1 = fmt(50 + Math.sin(angle) * r0);
+	const x2 = fmt(50 + Math.cos(angle) * r1);
+	const y2 = fmt(50 + Math.sin(angle) * r1);
+	const seg = `M${x1} ${y1}L${x2} ${y2}`;
+	if (major) majorPath += seg;
+	else minorPath += seg;
+}
+---
+
+<div class:list={["atlas-orrery", className]} aria-hidden="true">
+	<svg class="orrery-dial" viewBox="0 0 100 100" focusable="false">
+		<path class="orrery-dial__minor" d={minorPath} />
+		<path class="orrery-dial__major" d={majorPath} />
+		<circle class="orrery-dial__ring" cx="50" cy="50" r="37.5" />
+		<circle class="orrery-dial__dash" cx="50" cy="50" r="32.5" />
+		<path class="orrery-dial__cross" d="M0 50h6M94 50h6M50 0v6M50 94v6" />
+	</svg>
+	<span class="orrery-glow"></span>
+	<div class="orrery-stage">
+		<span class="orrery-ring orrery-ring--a"><i></i></span>
+		<span class="orrery-ring orrery-ring--b"><i></i></span>
+		<span class="orrery-ring orrery-ring--c"><i></i></span>
+		<svg class="orrery-core" viewBox="0 0 40 40" focusable="false">
+			<polygon class="orrery-core__shell" points="20,3 33,11 30,27 20,37 10,27 7,11" />
+			<polygon class="orrery-core__facet orrery-core__facet--lt" points="20,3 7,11 20,18" />
+			<polygon class="orrery-core__facet orrery-core__facet--rt" points="20,3 33,11 20,18" />
+			<polygon class="orrery-core__facet orrery-core__facet--lm" points="7,11 10,27 20,18" />
+			<polygon class="orrery-core__facet orrery-core__facet--rm" points="33,11 30,27 20,18" />
+			<polygon class="orrery-core__facet orrery-core__facet--lb" points="10,27 20,37 20,18" />
+			<polygon class="orrery-core__facet orrery-core__facet--rb" points="30,27 20,37 20,18" />
+			<path class="orrery-core__wire" d="M20 3L20 18M7 11L20 18L33 11M10 27L20 18L30 27M20 37V18" />
+		</svg>
+	</div>
+</div>

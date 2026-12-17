@@ -1,41 +1,40 @@
 ---
+import AtlasOrrery from "./AtlasOrrery.astro";
+
 interface Props {
 	class?: string;
 }
 const { class: className } = Astro.props;
 ---
 
-<svg
-	class:list={["atlas-chart", className]}
-	viewBox="0 0 320 180"
-	fill="none"
-	aria-hidden="true"
-	focusable="false"
->
-	<!-- 星图连线：呼应首页观星台的星座折线 -->
-	<g stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78">
-		<polyline points="30,136 88,100 142,116 196,58 250,78 292,32" />
-		<polyline points="88,100 116,38 196,58" opacity="0.5" stroke-dasharray="2 6" />
-		<polyline points="142,116 166,158 250,78" opacity="0.42" stroke-dasharray="2 6" />
-	</g>
-	<!-- 星点 -->
-	<g fill="currentColor">
-		<circle cx="30" cy="136" r="2.2" />
-		<circle cx="88" cy="100" r="3.2" />
-		<circle cx="116" cy="38" r="1.8" />
-		<circle cx="142" cy="116" r="2.2" />
-		<circle cx="166" cy="158" r="1.6" />
-		<circle cx="196" cy="58" r="3.6" />
-		<circle cx="250" cy="78" r="2.2" />
-		<circle cx="292" cy="32" r="1.8" />
-	</g>
-	<!-- 主星刻度环 -->
-	<g stroke="currentColor" stroke-width="1" opacity="0.36">
-		<circle cx="196" cy="58" r="11.5" />
-		<path d="M196 38.5v-6M196 77.5v6M175.5 58h-6M216.5 58h6" />
-	</g>
-	<g fill="#e6f7ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" letter-spacing="1.6" opacity="0.7">
-		<text x="212" y="30">α · ATLAS</text>
-		<text x="30" y="156">格物 · 星图</text>
-	</g>
-</svg>
+<div class:list={["atlas-chart", className]}>
+	<svg
+		class="atlas-chart-map"
+		viewBox="0 0 320 180"
+		fill="none"
+		aria-hidden="true"
+		focusable="false"
+	>
+		<!-- 星图连线：呼应首页观星台的星座折线 -->
+		<g stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78">
+			<polyline points="30,136 88,100 142,116 196,58 250,78 292,32" />
+			<polyline points="88,100 116,38 196,58" opacity="0.5" stroke-dasharray="2 6" />
+			<polyline points="142,116 166,158 250,78" opacity="0.42" stroke-dasharray="2 6" />
+		</g>
+		<!-- 星点 -->
+		<g fill="currentColor">
+			<circle cx="30" cy="136" r="2.2" />
+			<circle cx="88" cy="100" r="3.2" />
+			<circle cx="116" cy="38" r="1.8" />
+			<circle cx="142" cy="116" r="2.2" />
+			<circle cx="166" cy="158" r="1.6" />
+			<circle cx="250" cy="78" r="2.2" />
+			<circle cx="292" cy="32" r="1.8" />
+		</g>
+		<g fill="#e6f7ff" font-family="ui-monospace, SFMono-Regular, Menlo, 'LXGW 975 Yuan SC', monospace" font-size="7.5" letter-spacing="1.6" opacity="0.7">
+			<text x="242" y="17">α · ATLAS</text>
+			<text x="30" y="156">格物 · 星图</text>
+		</g>
+	</svg>
+	<AtlasOrrery />
+</div>
