@@ -7,23 +7,20 @@ import ImageWrapper from "../misc/ImageWrapper.astro";
 const config = profileConfig;
 ---
 <div class="card-base p-3" data-swup-persist="profile-card">
-    <a aria-label="Go to About Page" href={url('/about/')}
+    <a aria-label="前往关于页面" href={url('/about/')}
        class="group block relative mx-auto mt-1 lg:mt-0 mb-3
-       max-w-[7.25rem] overflow-hidden rounded-full active:scale-95">
-        <div class="absolute transition pointer-events-none group-hover:bg-black/30 group-active:bg-black/50
-        w-full h-full z-50 flex items-center justify-center">
-            <Icon name="fa6-regular:address-card"
-                  class="transition opacity-0 scale-90 group-hover:scale-100 group-hover:opacity-100 text-white text-5xl">
-            </Icon>
-        </div>
+       max-w-[7.25rem] overflow-hidden rounded-full ring-2 ring-transparent hover:ring-[var(--primary)]/55 transition-[box-shadow,transform] duration-250 active:scale-95">
         <div class="relative mx-auto lg:w-full h-full lg:mt-0 aspect-square overflow-hidden">
-            <ImageWrapper src={config.avatar || ""} alt="Profile Image of the Author" class="mx-auto lg:w-full h-full lg:mt-0"></ImageWrapper>
+            <ImageWrapper src={config.avatar || ""} alt="Profile Image of the Author" widths={[116, 232]} sizes="116px" loading="eager" class="mx-auto lg:w-full h-full lg:mt-0"></ImageWrapper>
             <canvas
                 class="gaze-avatar-canvas pointer-events-none absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300"
                 data-gaze-mask={url("/images/avatar-rig-mask.webp")}
                 aria-hidden="true"
             ></canvas>
         </div>
+        <span class="pointer-events-none absolute inset-x-3 bottom-1.5 z-20 flex items-center justify-center rounded-full bg-[var(--surface-elevated)]/92 border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--primary-strong)] opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-[opacity,transform] duration-200 shadow-sm">
+            关于 →
+        </span>
     </a>
     <div class="px-2">
         <div class="atlas-profile-name font-bold text-xl text-center mb-1 dark:text-neutral-50 transition">{config.name}</div>
@@ -75,7 +72,8 @@ const config = profileConfig;
     const sidebarVisible = window.matchMedia("(min-width: 1024px)");
     const bootGaze = async () => {
         if (lowPower || !sidebarVisible.matches || !document.querySelector("canvas[data-gaze-mask]")) return;
-        const { initGazeAvatars } = await import("../../scripts/gaze-avatar");
+        const { initGazeAvatars, destroyGazeAvatars } = await import("../../scripts/gaze-avatar");
+        (window as any).__destroyGazeAvatars = destroyGazeAvatars;
         if (sidebarVisible.matches) initGazeAvatars();
     };
     if ("requestIdleCallback" in window) {

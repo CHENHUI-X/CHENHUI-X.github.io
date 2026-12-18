@@ -397,11 +397,11 @@ const archiveUrl = url("/archive/");
 	.archive-row:hover .archive-node-dot {
 		height: 1.2rem;
 		background: var(--primary);
-		outline-color: var(--btn-plain-bg-hover);
+		outline-color: color-mix(in oklab, var(--primary) 6%, var(--card-bg));
 	}
 }
 .archive-row:active .archive-node-dot {
-	outline-color: var(--btn-plain-bg-active);
+	outline-color: color-mix(in oklab, var(--primary) 12%, var(--card-bg));
 }
 @media (min-width: 768px) {
 	.archive-year-head,
@@ -432,9 +432,10 @@ const archiveUrl = url("/archive/");
 		font-size: 1.04rem;
 		line-height: 1.5;
 		padding-right: 1rem;
-		display: block;
-		white-space: nowrap;
-		text-overflow: ellipsis;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 	.archive-tags {
 		justify-content: flex-end;

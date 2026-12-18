@@ -17,7 +17,7 @@ const links = navBarConfig.links.map((item): NavBarLink => {
 });
 ---
 <div id="navbar" class="z-50 onload-animation">
-    <div class="absolute h-8 left-0 right-0 -top-8 bg-[var(--card-bg)] transition"></div> <!-- used for onload animation -->
+    <div class="navbar-top-fill absolute h-8 left-0 right-0 -top-8 bg-[var(--card-bg)] transition-opacity duration-200 pointer-events-none"></div> <!-- used for onload animation -->
     <div class:list={[
         className,
         "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between gap-2 px-3 lg:px-4"]}>

@@ -627,6 +627,15 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		});
 }
 
+export function destroyGazeAvatars(): void {
+	const canvases = document.querySelectorAll<HTMLCanvasElement>(
+		"canvas[data-gaze-mask]",
+	);
+	for (const canvas of canvases) {
+		instances.get(canvas)?.destroy();
+	}
+}
+
 export function initGazeAvatars(): void {
 	const canvases = document.querySelectorAll<HTMLCanvasElement>(
 		"canvas[data-gaze-mask]",

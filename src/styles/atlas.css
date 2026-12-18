@@ -8,16 +8,16 @@
 :root {
   --font-display: var(--font-lxgw), "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --sky-950: #020f30;
-  --sky-900: #071838;
-  --sky-800: #10294d;
-  --sky-ice: #c3edff;
-  --sky-ice-bright: #e6f7ff;
+  --sky-950: oklch(0.18 0.055 var(--hue));
+  --sky-900: oklch(0.24 0.065 var(--hue));
+  --sky-800: oklch(0.31 0.075 var(--hue));
+  --sky-ice: oklch(0.90 0.07 var(--hue));
+  --sky-ice-bright: oklch(0.96 0.03 var(--hue));
   --sky-text: #f5faff;
   --sky-copy: #d0e4ff;
   --sky-muted: #a6c6e8;
-  --sky-line: #94d9ff;
-  --sky-glow: #47b8ff57;
+  --sky-line: oklch(0.84 0.11 var(--hue));
+  --sky-glow: oklch(0.72 0.15 var(--hue) / 0.34);
   --sky-note: #97dbff6b;
   --atlas-ink: #0b264b;
   --atlas-tint: rgba(7, 24, 56, 0.035);
@@ -54,9 +54,9 @@
   overflow: hidden;
   color: var(--sky-text);
   background:
-    radial-gradient(115% 170% at 88% -35%, rgba(86, 176, 255, 0.28), transparent 56%),
-    radial-gradient(85% 130% at 4% 125%, rgba(58, 120, 224, 0.2), transparent 62%),
-    linear-gradient(135deg, #0a2148 0%, var(--sky-900) 55%, var(--sky-950) 100%);
+    radial-gradient(115% 170% at 88% -35%, oklch(0.68 0.16 var(--hue) / 0.26), transparent 56%),
+    radial-gradient(85% 130% at 4% 125%, oklch(0.55 0.14 var(--hue) / 0.18), transparent 62%),
+    linear-gradient(135deg, oklch(0.27 0.075 var(--hue)) 0%, var(--sky-900) 55%, var(--sky-950) 100%);
 }
 .atlas-band::before {
   content: "";
@@ -103,7 +103,20 @@
   height: auto;
   transform: translateY(-50%);
   color: var(--sky-line);
-  pointer-events: none;
+  transition: transform 380ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: auto;
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .atlas-orrery:hover {
+    transform: scale(1.06);
+  }
+  .atlas-orrery:hover .orrery-core {
+    transform: translate(-50%, -50%) scale(1.13);
+  }
+  .atlas-orrery:hover .orrery-glow {
+    opacity: 1;
+  }
 }
 
 .atlas-chart-map {
@@ -120,19 +133,27 @@
 .atlas-orrery {
   --orrery-accent: var(--sky-ice);
   --orrery-accent-bright: var(--sky-ice-bright);
-  --orrery-accent-soft: rgba(195, 237, 255, 0.36);
+  --orrery-accent-soft: color-mix(in oklab, var(--sky-ice) 36%, transparent);
   position: absolute;
   left: 61.25%;
   top: 32.2%;
   width: 34%;
   aspect-ratio: 1;
   translate: -50% -50%;
-  scale: 1;
+  transition: transform 380ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
   pointer-events: auto;
-  transition: scale 380ms var(--control-return, cubic-bezier(0.23, 0.86, 0.32, 1.16));
+  will-change: transform;
 }
-.atlas-orrery:hover {
-  scale: 1.07;
+@media (hover: hover) and (pointer: fine) {
+  .atlas-orrery:hover {
+    transform: scale(1.06);
+  }
+  .atlas-orrery:hover .orrery-core {
+    transform: translate(-50%, -50%) scale(1.13);
+  }
+  .atlas-orrery:hover .orrery-glow {
+    opacity: 1;
+  }
 }
 .orrery-dial {
   position: absolute;
@@ -182,28 +203,39 @@
   position: absolute;
   border-radius: 50%;
   transform-style: preserve-3d;
-  pointer-events: none;
+  transition: transform 380ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: auto;
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .atlas-orrery:hover {
+    transform: scale(1.06);
+  }
+  .atlas-orrery:hover .orrery-core {
+    transform: translate(-50%, -50%) scale(1.13);
+  }
+  .atlas-orrery:hover .orrery-glow {
+    opacity: 1;
+  }
 }
 .orrery-ring i {
   position: absolute;
   left: 50%;
-  top: -2px;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
   border-radius: 50%;
-  background: var(--orrery-accent-bright);
-  box-shadow: 0 0 7px var(--orrery-accent);
+  background: radial-gradient(circle, var(--orrery-accent-bright) 45%, transparent 100%);
 }
 .orrery-ring--a {
   inset: 20%;
   border: 1.4px solid var(--orrery-accent);
-  box-shadow: 0 0 6px rgba(140, 216, 255, 0.3);
   transform: rotateX(64deg) rotateY(10deg);
   animation: orrery-ring-a 14s linear infinite;
 }
 .orrery-ring--a i {
-  background: #8cd8ff;
+  background: radial-gradient(circle, var(--sky-line) 45%, transparent 100%);
 }
 .orrery-ring--b {
   inset: 11%;
@@ -213,24 +245,23 @@
   animation: orrery-ring-b 18s linear infinite;
 }
 .orrery-ring--b i {
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  background: #ffffff;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  background: radial-gradient(circle, #ffffff 45%, transparent 100%);
 }
 .orrery-ring--c {
   inset: 2%;
-  border: 0.95px solid rgba(140, 216, 255, 0.78);
+  border: 0.95px solid color-mix(in oklab, var(--sky-line) 78%, transparent);
   opacity: 0.78;
   transform: rotateX(58deg) rotateY(62deg);
   animation: orrery-ring-c 22s linear infinite;
 }
 .orrery-ring--c i {
-  width: 3.5px;
-  height: 3.5px;
-  margin-left: -1.75px;
-  background: var(--primary);
-  box-shadow: 0 0 7px var(--primary);
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  background: radial-gradient(circle, var(--primary) 50%, transparent 100%);
 }
 .orrery-core {
   position: absolute;
@@ -238,15 +269,10 @@
   top: 50%;
   width: 38%;
   height: 38%;
-  translate: -50% -50%;
-  scale: 1;
-  rotate: 0deg;
   overflow: visible;
+  will-change: transform;
+  transition: transform 320ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
   animation: orrery-core-spin 22s linear infinite;
-  transition: scale 320ms var(--control-return, cubic-bezier(0.23, 0.86, 0.32, 1.16));
-}
-.atlas-orrery:hover .orrery-core {
-  scale: 1.12;
 }
 .orrery-core__shell {
   fill: rgba(7, 24, 56, 0.72);
@@ -308,15 +334,10 @@
 }
 @keyframes orrery-core-spin {
   from {
-    rotate: 0deg;
+    transform: translate(-50%, -50%) rotate(0deg);
   }
   to {
-    rotate: 360deg;
-  }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .atlas-orrery:hover .orrery-glow {
-    opacity: 1;
+    transform: translate(-50%, -50%) rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -330,10 +351,10 @@
     animation: none;
   }
   .atlas-orrery:hover {
-    scale: 1;
+    transform: none;
   }
   .atlas-orrery:hover .orrery-core {
-    scale: 1;
+    transform: translate(-50%, -50%);
   }
 }
 /* 低功耗设备：保留静态星仪构图，停止所有旋转与悬停缩放 */
@@ -348,7 +369,7 @@ html.low-power .atlas-orrery {
 html.low-power .atlas-orrery:hover,
 html.low-power .atlas-orrery:hover .orrery-core,
 html.low-power .atlas-orrery:hover .orrery-glow {
-  scale: 1;
+  transform: none;
   opacity: 0.78;
 }
 /* 离开视口 / 标签页不可见时暂停星仪动画，回到视口内继续 */

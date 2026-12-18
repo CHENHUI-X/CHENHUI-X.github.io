@@ -8,11 +8,17 @@ const currentYear = new Date().getFullYear();
 
 <div class="border-t border-[var(--border-subtle)] my-10 border-dashed mx-16 md:mx-32"></div>
 <div class="rounded-2xl mb-12 flex flex-col items-center justify-center px-6">
-    <div class="text-50 text-[0.8125rem] md:text-sm text-center tabular-nums">
-        &copy; <span id="copyright-year">{currentYear}</span> {profileConfig.name}
-        <span class="mx-2 opacity-35">·</span>
+    <div class="text-50 text-[0.8125rem] md:text-sm text-center tabular-nums flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+        <span>&copy; <span id="copyright-year">{currentYear}</span> {profileConfig.name}</span>
+        <span class="opacity-35">·</span>
+        <a class="link text-[var(--primary)] font-medium" href="https://xuchenhui.cc/">门厅</a>
+        <span class="opacity-35">·</span>
+        <a class="link text-[var(--primary)] font-medium" target="_blank" rel="noopener noreferrer" href="https://life.xuchenhui.cc/">随想</a>
+        <span class="opacity-35">·</span>
+        <a class="link text-[var(--primary)] font-medium" target="_blank" rel="noopener noreferrer" href="https://github.com/CHENHUI-X">GitHub</a>
+        <span class="opacity-35">·</span>
         <a class="link text-[var(--primary)] font-medium" target="_blank" href={url('rss.xml')}>RSS</a>
-        <span class="mx-2 opacity-35">·</span>
+        <span class="opacity-35">·</span>
         <a class="link text-[var(--primary)] font-medium" target="_blank" href={url('sitemap-index.xml')}>Sitemap</a>
     </div>
     <div class="text-[0.8125rem] md:text-sm text-[var(--secondary)] mt-2 flex gap-4 items-center justify-center tabular-nums">
