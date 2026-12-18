@@ -10,7 +10,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-lxgw, "LXGW 975 Yuan SC")', '"LXGW 975 Yuan SC"', '"Yuanti SC"', '"YouYuan"', "ui-rounded", '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', '"Noto Sans SC"', ...defaultTheme.fontFamily.sans],
+        sans: ["ui-sans-serif", '"Inter"', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', '"Noto Sans SC"', ...defaultTheme.fontFamily.sans],
+        display: ['var(--font-lxgw, "LXGW 975 Yuan SC")', '"LXGW 975 Yuan SC"', '"Yuanti SC"', "ui-rounded", '"PingFang SC"', '"Hiragino Sans GB"', '"Noto Sans SC"', ...defaultTheme.fontFamily.sans],
       },
     },
   },

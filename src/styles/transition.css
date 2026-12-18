@@ -51,19 +51,15 @@ html:not(.is-changing):not(.is-rendering) #sidebar.transition-swup-fade {
 	transition-delay: 45ms;
 }
 
-/* ── 博客卡片瀑布流：Swup 导航时轻快错落入场 ──────────────────────────── */
+/* Keep single unified container fade on Swup swaps; no parent*child double opacity dimming. */
 html.is-rendering #swup-container .card-base {
-	opacity: 0;
-	transform: translateY(10px);
-	transition: none !important;
+	opacity: 1;
+	transform: none;
 }
 
 html:not(.is-rendering) #swup-container .card-base.swup-stagger-in {
 	opacity: 1;
-	transform: translateY(0);
-	transition:
-		opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--card-delay, 0ms),
-		transform 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--card-delay, 0ms);
+	transform: none;
 }
 
 /* ── 首屏入场动画（onload-animation） — 仅首屏加载时生效 ─────────── */

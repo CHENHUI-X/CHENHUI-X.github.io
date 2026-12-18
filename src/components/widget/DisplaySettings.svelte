@@ -59,9 +59,9 @@ $: if (mounted && Number.isFinite(hue)) scheduleHue();
             </div>
         </div>
     </div>
-    <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded-lg select-none mb-3">
+    <div class="w-full h-6 bg-[var(--color-selection-bar)] rounded-lg overflow-hidden select-none mb-3">
         <input aria-label={i18n(I18nKey.themeColor)} type="range" min="0" max="360" bind:value={hue}
-               class="slider" id="colorSlider" step="5" style="width: 100%">
+               class="slider" id="colorSlider" step="5" style="width: 100%; background: transparent;">
     </div>
     <div class="flex items-center justify-between gap-1.5">
         {#each presets as preset}
