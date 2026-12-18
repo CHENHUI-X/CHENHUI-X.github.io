@@ -17,12 +17,12 @@ import { getDir } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import mathMain from "katex/dist/fonts/KaTeX_Main-Regular.woff2?url";
 import mathItalic from "katex/dist/fonts/KaTeX_Math-Italic.woff2?url";
+import katexCssUrl from "katex/dist/katex.css?url";
 import { licenseConfig } from "src/config";
 import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import PostMetadata from "../../components/PostMeta.astro";
 import { profileConfig, siteConfig } from "../../config";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
-import "katex/dist/katex.css";
 
 export async function getStaticPaths() {
 	const blogEntries = await getSortedPosts();
@@ -37,6 +37,7 @@ const learningNavigation = getLearningPathNavigation(entry.slug);
 const { Content, headings, remarkPluginFrontmatter } = await entry.render();
 
 const mathFonts = remarkPluginFrontmatter.mathFonts ?? [];
+const hasMath = Boolean(remarkPluginFrontmatter.hasMath);
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -58,6 +59,7 @@ const jsonLd = {
 ---
 <MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} lang={entry.data.lang} setOGTypeArticle={true} headings={headings}>
     <Fragment slot="head">
+        {hasMath && <link rel="stylesheet" href={katexCssUrl} />}
         {mathFonts.includes("main") && <link rel="preload" as="font" href={mathMain} type="font/woff2" crossorigin="anonymous" />}
         {mathFonts.includes("italic") && <link rel="preload" as="font" href={mathItalic} type="font/woff2" crossorigin="anonymous" />}
         <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
@@ -138,11 +140,13 @@ const jsonLd = {
 
                 <ShareButtons title={entry.data.title} url={Astro.url} />
 
+                <div class="mt-6">
+                    {learningNavigation ? <LearningPathNav navigation={learningNavigation} /> : <TopicArticleNav slug={entry.slug} />}
+                </div>
+
                 <WalineComment postEntry={entry} />
             </div>
         </div>
     </div>
-
-    {learningNavigation ? <LearningPathNav navigation={learningNavigation} /> : <TopicArticleNav slug={entry.slug} />}
 
 </MainGridLayout>

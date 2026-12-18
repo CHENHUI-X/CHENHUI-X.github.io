@@ -1,6 +1,5 @@
 ---
 import "@/styles/round-font.css";
-import "@/styles/round-font-subsets.css";
 import fontSubsets from "../data/font-subsets.json";
 import "@/styles/jetbrains-mono-latin.css";
 import "@/styles/variables.styl";
@@ -48,6 +47,9 @@ type FontSubsetEntry = { family: string; file400: string; file700: string };
 const fontSubset = (fontSubsets as Record<string, FontSubsetEntry>)[
 	Astro.url.pathname
 ];
+const routeFontCss = fontSubset
+	? `@font-face{font-family:"${fontSubset.family}";font-weight:400;font-style:normal;font-display:swap;src:url("${fontSubset.file400}") format("woff2");}@font-face{font-family:"${fontSubset.family}";font-weight:700;font-style:normal;font-display:swap;src:url("${fontSubset.file700}") format("woff2");}`
+	: "";
 if (!banner || typeof banner !== "string" || banner.trim() === "") {
 	banner = siteConfig.banner.src;
 }
@@ -86,17 +88,18 @@ const canonicalUrl = Astro.site
 ---
 
 <!DOCTYPE html>
-<html lang={siteLang} class="bg-transparent text-[14px] md:text-[16px]" style={fontSubset ? `--font-lxgw: "${fontSubset.family}"` : undefined}
+<html lang={siteLang} class="bg-transparent text-[16px]" style={fontSubset ? `--font-lxgw: "${fontSubset.family}"` : undefined}
 >
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
 
 		<title>{pageTitle}</title>
-		{fontSubset && <link rel="preload" as="font" type="font/woff2" href={fontSubset.file400} crossorigin="anonymous" />}
+		{routeFontCss && <style id="route-font-subset" set:html={routeFontCss}></style>}
+		{fontSubset && <link rel="preload" as="font" type="font/woff2" href={fontSubset.file700} crossorigin="anonymous" />}
 
 		<!-- Google tag (gtag.js) stub + idle-deferred third-party analytics -->
-		<script is:inline>
+		<script is:inline data-swup-ignore-script>
 			window.dataLayer = window.dataLayer || [];
 			function gtag(){dataLayer.push(arguments);}
 			gtag('js', new Date());
@@ -241,34 +244,19 @@ const canonicalUrl = Astro.site
 
 		<link rel="alternate" type="application/rss+xml" title={profileConfig.name} href={`${Astro.site}rss.xml`}/>
 
-		{setOGTypeArticle && (
-			<>
-				<!-- Preconnect to CDNs for faster Waline loading on article pages -->
-				<link rel="preconnect" href="https://cdn.jsdelivr.net" />
-				<link rel="preconnect" href="https://waline-comment-smoky.vercel.app" />
-				<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-				<link rel="dns-prefetch" href="https://waline-comment-smoky.vercel.app" />
-			</>
-		)}
-
 		<!-- ═══ 静态零重绘技术感背景层（随 --hue 与明暗模式响应） ═══ -->
 		<style>
 			#bg-gradient-layer {
 				background:
+					radial-gradient(var(--line-color) .8px, transparent 1px) 0 0 / 26px 26px,
 					radial-gradient(ellipse at 10% 15%, oklch(0.85 0.08 var(--hue) / 0.2), transparent 55%),
 					var(--page-bg);
 			}
 			:global(.dark) #bg-gradient-layer {
-				background: radial-gradient(ellipse at 50% 0, #16305a, var(--page-bg) 78%);
+				background:
+					radial-gradient(var(--line-color) .8px, transparent 1px) 0 0 / 26px 26px,
+					radial-gradient(ellipse at 50% 0, #16305a, var(--page-bg) 78%);
 			}
-			#bg-dot-grid {
-				position: absolute;
-				inset: 0;
-				background: radial-gradient(var(--line-color) .8px, transparent 1px) 0 0 / 26px 26px;
-			}
-			/* 壁纸使用本地精选天空图，静态呈现，仅在切换时由 JS 做一次短交叉淡入；
-			   不再做全屏 72s 持续漂移，避免低端机长期占用合成帧预算。 */
-			:global(.bg-wallpaper) { background-size: cover; background-position: center center; }
 
 			/* 顶部极简渐变阅读进度条：纯 GPU scaleX 合成，零 Layout 重排，1:1 紧贴滚动 */
 			#reading-progress-bar {
@@ -282,47 +270,59 @@ const canonicalUrl = Astro.site
 				pointer-events: none;
 				transform-origin: 0 50%;
 				transform: scaleX(0);
+				transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 				will-change: transform;
 				box-shadow: 0 0 8px color-mix(in oklab, var(--primary) 50%, transparent);
+			}
+			#reading-progress-bar.is-navigating {
+				transform: scaleX(0.35);
+				transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 			}
 		</style>
 
 	</head>
 	<body class="min-h-screen relative" class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner}]}
 	>
-		{isHomePage && (
-			<script is:inline>
-				if (location.hash === "#from-portal") {
-					history.replaceState(history.state, "", location.pathname + location.search);
-					if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-						const halo = document.createElement("div");
-						halo.setAttribute("aria-hidden", "true");
-						halo.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:radial-gradient(circle at 50% 44%, transparent 0 26%, color-mix(in oklab, var(--primary) 26%, transparent) 44%, color-mix(in oklab, var(--primary) 10%, transparent) 56%, transparent 70%)";
-						document.body.append(halo);
-						halo.animate([
-							{ opacity: 0, transform: "scale(.82)" },
-							{ opacity: 1, offset: 0.32 },
-							{ opacity: 0, transform: "scale(1.32)" },
-						], { duration: 760, easing: "cubic-bezier(.22,1,.36,1)" }).onfinish = () => halo.remove();
-					}
-				}
-			</script>
-		)}
 		<!-- 顶部流动阅读进度条 & 右下角快捷悬浮按钮 -->
 		<div id="reading-progress-bar" aria-hidden="true"></div>
 		<BackToTop></BackToTop>
 		<ConfigCarrier></ConfigCarrier>
 
-		<!-- Background: static hue ambient + engineering dot grid + wallpaper -->
+		<!-- Background: static hue ambient + engineering dot grid + idle-deferred sky layer -->
 		<div id="bg-shapes" style="position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;">
 			<div id="bg-gradient-layer" style="position:absolute;inset:0;pointer-events:none;"></div>
-			<div id="bg-dot-grid" aria-hidden="true"></div>
 		</div>
 		<div id="content-layer" class="relative" style="z-index:1;">
 			<slot />
 		</div>
 
 		<slot name="mobile-toc" />
+		{isHomePage && (
+			<script is:inline data-swup-ignore-script>
+				if (location.hash === "#from-portal") {
+					history.replaceState(history.state, "", location.pathname + location.search);
+					if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+						var aura = document.createElement("div");
+						aura.setAttribute("aria-hidden", "true");
+						aura.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:radial-gradient(circle at 50% 44%,transparent 0 24%,oklch(0.75 0.14 var(--hue) / .24) 42%,oklch(0.75 0.14 var(--hue) / .08) 58%,transparent 72%);will-change:transform,opacity";
+						var ring = document.createElement("div");
+						ring.setAttribute("aria-hidden", "true");
+						ring.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:radial-gradient(circle at 50% 44%,transparent 0 33%,oklch(0.84 0.12 var(--hue) / .38) 35%,transparent 39%);will-change:transform,opacity";
+						document.body.append(aura, ring);
+						aura.animate([
+							{ opacity: 0, transform: "scale(.8)" },
+							{ opacity: 1, offset: 0.3 },
+							{ opacity: 0, transform: "scale(1.36)" },
+						], { duration: 680, easing: "cubic-bezier(.22,1,.36,1)" }).onfinish = function () { aura.remove(); };
+						ring.animate([
+							{ opacity: 0, transform: "scale(.72)" },
+							{ opacity: 0.9, offset: 0.25 },
+							{ opacity: 0, transform: "scale(1.48)" },
+						], { duration: 640, easing: "cubic-bezier(.22,1,.36,1)" }).onfinish = function () { ring.remove(); };
+					}
+				}
+			</script>
+		)}
 		<script is:inline data-swup-ignore-script async src="/js/bg-anim.js"></script>
 		</body>
 	</html>
@@ -425,6 +425,13 @@ const canonicalUrl = Astro.site
 
 	/* ── 锚点校正：content-visibility 的 contain-intrinsic-size 估算会让落点偏移，用实测 rect 二次校正 ── */
 	let hashCorrectionTimers: ReturnType<typeof setTimeout>[] = [];
+	const cancelHashCorrection = () => {
+		if (!hashCorrectionTimers.length) return;
+		hashCorrectionTimers.forEach((timer) => clearTimeout(timer));
+		hashCorrectionTimers = [];
+	};
+	window.addEventListener('wheel', cancelHashCorrection, { passive: true });
+	window.addEventListener('touchstart', cancelHashCorrection, { passive: true });
 
 	function scrollToHash(hash: string) {
 		if (!hash) return;
@@ -438,8 +445,7 @@ const canonicalUrl = Astro.site
 			const top = el.getBoundingClientRect().top;
 			if (Math.abs(top - margin) > 1) window.scrollBy(0, top - margin);
 		};
-		hashCorrectionTimers.forEach((timer) => clearTimeout(timer));
-		hashCorrectionTimers = [];
+		cancelHashCorrection();
 		requestAnimationFrame(() => requestAnimationFrame(correct));
 		hashCorrectionTimers.push(setTimeout(correct, 150));
 		hashCorrectionTimers.push(setTimeout(correct, 500));
@@ -463,13 +469,15 @@ const canonicalUrl = Astro.site
 		window.addEventListener('load', correctHashAfterLoad, { once: true });
 	}
 
-	/* ── Swup 页面缓存上限：长会话下避免缓存无限增长占用低端机内存 ── */
+	/* ── Swup 页面缓存上限：低功耗设备或长文页收紧缓存至 2 页，控制内存峰值 ── */
 	function trimSwupCache() {
 		const cache = (window as any).swup?.cache;
-		if (!cache || typeof cache.size !== 'number' || cache.size <= 5 || typeof cache.prune !== 'function') return;
+		if (!cache || typeof cache.size !== 'number' || typeof cache.prune !== 'function') return;
+		const limit = (window as any).__lowPower || document.getElementById('post-container') ? 2 : 5;
+		if (cache.size <= limit) return;
 		const keys = cache.all instanceof Map ? (Array.from(cache.all.keys()) as string[]) : [];
 		if (!keys.length) return;
-		const keep = new Set(keys.slice(-5));
+		const keep = new Set(keys.slice(-limit));
 		keep.add(location.pathname + location.search);
 		keep.add(location.href.split('#')[0]);
 		cache.prune((url: string) => !keep.has(url));
@@ -497,27 +505,28 @@ const canonicalUrl = Astro.site
 		panel.classList.add("float-panel-closed");
 		document.getElementById(floatPanelTriggers[panelId])?.setAttribute("aria-expanded", "false");
 		if (panelId === "light-dark-panel") {
-			// 同步 Svelte 组件的 aria-expanded 状态（面板 class 由原生 JS 直接管理）
 			panel.dispatchEvent(new CustomEvent("light-dark-panel-closed"));
 		}
 	}
 
-	function setClickOutsideToClose(panel: string, ignores: string[]) {
-		document.addEventListener("click", event => {
-			let tDom = event.target;
-			if (!(tDom instanceof Node)) return;		// Ensure the event target is an HTML Node
-			for (let ig of ignores) {
-				let ie = document.getElementById(ig)
-				if (ie == tDom || (ie?.contains(tDom))) {
-					return;
-				}
-			}
-			closeFloatPanel(panel);
-		});
-	}
-	setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])
-	setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
-	setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
+	const outsidePanelRules: Array<[string, string[]]> = [
+		["display-setting", ["display-setting", "display-settings-switch"]],
+		["nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"]],
+		["search-panel", ["search-panel", "search-bar", "search-switch"]],
+	];
+	document.addEventListener("click", (event) => {
+		const target = event.target;
+		if (!(target instanceof Node)) return;
+		for (const [panelId, ignores] of outsidePanelRules) {
+			const panel = document.getElementById(panelId);
+			if (!panel || panel.classList.contains("float-panel-closed")) continue;
+			const inside = ignores.some((ig) => {
+				const el = document.getElementById(ig);
+				return el === target || !!el?.contains(target);
+			});
+			if (!inside) closeFloatPanel(panelId);
+		}
+	});
 
 	document.addEventListener("keydown", event => {
 		if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
@@ -599,9 +608,20 @@ const canonicalUrl = Astro.site
 		// that deep copy, then adopt it before anchor scrolling and page hooks.
 		const incomingBodies = new WeakMap<Document, Element>();
 		type IncomingVisit = { to: { document?: Document } };
-		// 字体逐页子集：跟随目标页面 <html style="--font-lxgw: ..."> 切换字族，
-		// 新内容替换前生效，避免整包圆体或旧页子集多下载。
+		// 字体逐页子集：跟随目标页面 <html style="--font-lxgw: ..."> 与 #route-font-subset 切换，
+		// 避免整包圆体下载，同时同步释放离场 WebGL GazeAvatar 上下文。
 		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
+			(window as any).__destroyGazeAvatars?.();
+			const nextStyle = visit.to.document?.getElementById('route-font-subset')?.textContent;
+			if (nextStyle) {
+				let routeFontEl = document.getElementById('route-font-subset');
+				if (!routeFontEl) {
+					routeFontEl = document.createElement('style');
+					routeFontEl.id = 'route-font-subset';
+					document.head.appendChild(routeFontEl);
+				}
+				routeFontEl.textContent = nextStyle;
+			}
 			const nextFamily = visit.to.document?.documentElement?.style.getPropertyValue('--font-lxgw').trim();
 			if (nextFamily) document.documentElement.style.setProperty('--font-lxgw', nextFamily);
 			else document.documentElement.style.removeProperty('--font-lxgw');
@@ -625,18 +645,16 @@ const canonicalUrl = Astro.site
 			incomingBodies.delete(page);
 		}, { priority: -100 });
 		window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
-			// 离场即暂停文章动画并释放旧 observer
 			resetMarkdownAnimations();
-			// 标记已进入 Swup SPA 导航；is-rendering 由 Swup 在 content:replace 阶段自行添加，
-			// 这里不再提前加，否则离场 180ms 淡出会被瞬间置为 opacity:0 而从未播放。
+			cancelHashCorrection();
 			document.documentElement.classList.add('swup-navigated');
 			if (readingProgressBar) {
-				readingProgressBar.style.transform = 'scaleX(0)';
+				readingProgressBar.style.transform = '';
+				readingProgressBar.classList.add('is-navigating');
 			}
 			for (const id of ['search-panel', 'display-setting', 'nav-menu-panel', 'light-dark-panel']) {
 				closeFloatPanel(id);
 			}
-			// change banner height immediately when a link is clicked
 			const bodyElement = document.querySelector('body')
 			if (pathsEqual(visit.to.url, url('/'))) {
 				bodyElement!.classList.add('lg:is-home');
@@ -644,8 +662,6 @@ const canonicalUrl = Astro.site
 				bodyElement!.classList.remove('lg:is-home');
 			}
 		});
-		// On long math introductions, typeset the first paragraphs separately
-		// from the rest of the chapter during the existing fade-in.
 		window.swup.hooks.on('animation:in:start', () => {
 			if (location.hash) return;
 			const intro = document.querySelector('#post-container .custom-md > section:first-of-type');
@@ -654,38 +670,17 @@ const canonicalUrl = Astro.site
 			requestAnimationFrame(() => intro.classList.remove('is-typesetting'));
 		});
 		window.swup.hooks.on('page:view', () => {
-			// 仅在多卡片列表页执行瀑布流错落；单篇长文章仅走外层 #swup-container 统一淡入，避免巨型 DOM 重复合成
-			const isPostPage = !!document.getElementById('post-container');
-			const cards = isPostPage
-				? []
-				: Array.from(document.querySelectorAll('#swup-container .card-base'));
-			cards.forEach((card, i) => {
-				const el = card as HTMLElement;
-				el.classList.add('swup-stagger-in');
-				el.style.setProperty('--card-delay', `${Math.min(i, 6) * 40}ms`);
-			});
-
-			// 新页面内容已渲染：下一帧移除 is-rendering，触发丝滑淡入 transition
 			requestAnimationFrame(() => {
 				document.documentElement.classList.remove('is-rendering');
 			});
 
-			if (cards.length > 0) {
-				setTimeout(() => {
-					cards.forEach((card) => {
-						const el = card as HTMLElement;
-						el.classList.remove('swup-stagger-in');
-						el.style.removeProperty('--card-delay');
-					});
-				}, 640);
-			}
-
 			readingProgressBar = document.getElementById('reading-progress-bar');
 			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
-			// visit:start 已归零。滚动事件和 visit:end 会按实际位置更新，
-			// 避免在新文章样式生效前读取 scrollHeight，强制排版整篇文章。
+			if (readingProgressBar) {
+				readingProgressBar.classList.remove('is-navigating');
+			}
 			lastScrollRatio = -1;
-			// 覆盖跨页 hash 深链接与前进/后退：content-visibility 会让默认落点偏移
+			syncScrollBounds();
 			if (location.hash) scrollToHash(location.hash);
 			trimSwupCache();
 			initCountUps();
@@ -693,15 +688,14 @@ const canonicalUrl = Astro.site
 			initMarkdownAnimations();
 		});
 		window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
-			setTimeout(() => {
-				// 页面 DOM 已更新，重新获取按钮/导航栏引用
-				backToTopBtn = document.getElementById('back-to-top-btn')
-				goToBottomBtn = document.getElementById('go-to-bottom-btn')
-				navbar = document.getElementById('navbar-wrapper')
-				readingProgressBar = document.getElementById('reading-progress-bar')
-				fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null
-				updateReadingProgress()
-			}, 160)
+			backToTopBtn = document.getElementById('back-to-top-btn');
+			goToBottomBtn = document.getElementById('go-to-bottom-btn');
+			navbar = document.getElementById('navbar-wrapper');
+			readingProgressBar = document.getElementById('reading-progress-bar');
+			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
+			readingProgressBar?.classList.remove('is-navigating');
+			syncScrollBounds();
+			updateReadingProgress();
 		});
 	}
 	if (window?.swup?.hooks) {
@@ -780,7 +774,22 @@ const canonicalUrl = Astro.site
 		els.forEach((el) => io.observe(el));
 	}
 
-	function updateReadingProgress(scrollTop = window.scrollY, scrollTotal = document.documentElement.scrollHeight - window.innerHeight) {
+	let cachedViewportH = window.innerHeight;
+	let cachedViewportW = window.innerWidth;
+	let cachedScrollTotal = Math.max(0, document.documentElement.scrollHeight - cachedViewportH);
+
+	function syncScrollBounds() {
+		cachedViewportH = window.innerHeight;
+		cachedViewportW = window.innerWidth;
+		cachedScrollTotal = Math.max(0, document.documentElement.scrollHeight - cachedViewportH);
+	}
+	window.addEventListener('resize', syncScrollBounds, { passive: true });
+	if ('ResizeObserver' in window) {
+		const docResizeObserver = new ResizeObserver(syncScrollBounds);
+		docResizeObserver.observe(document.documentElement);
+	}
+
+	function updateReadingProgress(scrollTop = window.scrollY, scrollTotal = cachedScrollTotal) {
 		if (!readingProgressBar) {
 			readingProgressBar = document.getElementById('reading-progress-bar');
 		}
@@ -799,11 +808,11 @@ const canonicalUrl = Astro.site
 	}
 
 	function scrollFunction() {
-		const viewportHeight = window.innerHeight;
+		const viewportHeight = cachedViewportH;
 		const bannerHeightPx = viewportHeight * (BANNER_HEIGHT / 100);
 		const scrollTop = window.scrollY;
-		const scrollTotal = document.documentElement.scrollHeight - viewportHeight;
-		const homeBanner = bannerEnabled && document.body.classList.contains('lg:is-home') && window.innerWidth >= 1024;
+		const scrollTotal = cachedScrollTotal;
+		const homeBanner = bannerEnabled && document.body.classList.contains('lg:is-home') && cachedViewportW >= 1024;
 		const shouldHideFloating = scrollTop <= bannerHeightPx;
 
 		if (shouldHideFloating !== lastFloatingHidden) {

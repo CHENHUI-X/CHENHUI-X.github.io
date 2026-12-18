@@ -70,8 +70,10 @@
             if (onShown) onShown();
             return;
           }
+          layer.style.willChange = 'opacity';
           requestAnimationFrame(function () {
             layer.style.opacity = String(IMG_OPACITY);
+            setTimeout(function () { layer.style.willChange = 'auto'; }, IMG_FADE + 60);
             if (onShown) onShown();
           });
         };
@@ -130,10 +132,17 @@
     schedule();
   }
 
-  // 延迟 init，不影响首屏渲染
-  if (window.requestIdleCallback) {
-    requestIdleCallback(init, { timeout: 500 });
+  // 首屏与 LCP 完成后再调度天空背景层，0ms 阻塞 FCP/LCP
+  var scheduleBoot = function () {
+    if (window.requestIdleCallback) {
+      requestIdleCallback(init, { timeout: 1200 });
+    } else {
+      setTimeout(init, 600);
+    }
+  };
+  if (document.readyState === 'complete') {
+    scheduleBoot();
   } else {
-    setTimeout(init, 200);
+    window.addEventListener('load', scheduleBoot, { once: true });
   }
 })();

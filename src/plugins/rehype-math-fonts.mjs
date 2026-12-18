@@ -1,9 +1,16 @@
 import { visit } from "unist-util-visit";
 
-// Inspect rendered math, so dollar signs in code and formulas near the end
-// of a post don't trigger speculative font downloads.
+// Inspect rendered math across the whole post (`hasMath`) and preloads for the
+// opening blocks so non-math posts skip KaTeX CSS entirely.
 export function rehypeMathFonts() {
 	return (tree, { data }) => {
+		let hasMath = false;
+		visit(tree, "element", ({ properties }) => {
+			if (properties?.className?.includes("katex")) {
+				hasMath = true;
+			}
+		});
+		data.astro.frontmatter.hasMath = hasMath;
 		const first = tree.children.find((node) => node.tagName === "section");
 		if (!first) return;
 		const blocks = first.children

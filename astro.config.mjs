@@ -63,14 +63,16 @@ export default defineConfig({
 			},
 		}),
 		expressiveCode({
-			themes: [expressiveCodeConfig.theme, expressiveCodeConfig.theme],
+			themes: ["github-light", "github-dark"],
+			themeCssSelector: (theme) =>
+				theme.type === "dark" ? ":root.dark" : ":root:not(.dark)",
 			plugins: [
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
 				pluginCustomCopyButton()
 			],
 			defaultProps: {
-				wrap: true,
+				wrap: false,
 				overridesByLang: {
 					'shellsession': {
 						showLineNumbers: false,
@@ -120,7 +122,7 @@ export default defineConfig({
 		],
 		rehypePlugins: [
 			rehypeImageOptimize,
-			rehypeKatex,
+			[rehypeKatex, { output: "html" }],
 			rehypeMathFonts,
 			rehypeSlug,
 			[
