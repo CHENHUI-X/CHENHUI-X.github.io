@@ -302,19 +302,17 @@ function findAnchor(
 function buildHighlightPattern(
 	tokens: string[],
 	matchedGrams: string[],
-	lowerText: string,
+	lowerSnippet: string,
 ): RegExp | null {
 	const terms = new Set<string>();
 	for (const token of tokens) {
 		if (token.length < 2) continue;
 		terms.add(token);
-		// 连续命中的中文二元组常只是词的一部分（如「注意力」被拆成注意/意力），
-		// 把 token 内所有实际出现在正文里的最长子串加入高亮，避免只标半截词。
 		if (CJK_CHAR.test(token)) {
 			for (let len = token.length; len >= 2; len--) {
 				for (let start = 0; start + len <= token.length; start++) {
 					const part = token.slice(start, start + len);
-					if (part !== token && lowerText.includes(part)) terms.add(part);
+					if (part !== token && lowerSnippet.includes(part)) terms.add(part);
 				}
 			}
 		}
@@ -387,7 +385,11 @@ function buildExcerpt(
 	snippet = snippet.replace(/[\s,，、]+$/, "");
 
 	const html = escapeHtml(snippet);
-	const pattern = buildHighlightPattern(tokens, matchedGrams, lower);
+	const pattern = buildHighlightPattern(
+		tokens,
+		matchedGrams,
+		snippet.toLowerCase(),
+	);
 	const marked = pattern ? html.replace(pattern, "<mark>$&</mark>") : html;
 	const prefix = start > 0 ? "…" : "";
 	const suffix = end < text.length ? "…" : "";
@@ -406,9 +408,11 @@ export async function runVerifiedSearch(
 	const tokens = tokenizeQuery(rawQuery);
 	if (!tokens.length) return [];
 
-	// 多 token 用空格交给 Pagefind 做 AND 取候选；单 token 保留其宽松召回
+	// 多 token 用空格交给 Pagefind 做 AND 取候选；截断前 30 条避免长文全量解码
 	const response = await pagefind.search(tokens.join(" "));
-	const items = await Promise.all(response.results.map((item) => item.data()));
+	const items = await Promise.all(
+		response.results.slice(0, 30).map((item) => item.data()),
+	);
 
 	const scored: Array<{
 		hit: SearchHit;

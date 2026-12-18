@@ -16,20 +16,22 @@ import { Icon } from "astro-icon/components";
 </div>
 
 <style>
-.nav-buttons-wrapper {
+    .nav-buttons-wrapper {
 	position: fixed;
-	right: 1.5rem;
-	bottom: 2.5rem;
-	display: none;
+	right: 1rem;
+	bottom: 5.5rem;
+	display: flex;
 	flex-direction: column;
 	gap: 0.65rem;
-	z-index: 60;
+	z-index: 44;
 	pointer-events: none;
 }
 
 @media (min-width: 1024px) {
 	.nav-buttons-wrapper {
-		display: flex;
+		right: 1.5rem;
+		bottom: 2.5rem;
+		z-index: 60;
 	}
 }
 
@@ -139,8 +141,10 @@ import { Icon } from "astro-icon/components";
 	}
 }
 
-:global(:root.dark) .fab-ring-track {
-	stroke: rgba(255, 255, 255, 0.08);
+@media (max-width: 1023px) {
+	#go-to-bottom-btn {
+		display: none;
+	}
 }
 </style>
 

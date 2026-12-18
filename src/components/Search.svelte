@@ -16,6 +16,10 @@ let pagefindFailed = false;
 let initialized = false;
 let status: SearchStatus = "idle";
 let statusText = "";
+let activeIndex = -1;
+
+$: if (result.length === 0) activeIndex = -1;
+$: if (activeIndex >= result.length) activeIndex = result.length - 1;
 
 $: statusText = isSearching
 	? "正在搜索…"
@@ -212,6 +216,7 @@ onMount(() => {
 	};
 
 	const onKeydown = (e: KeyboardEvent) => {
+		if (e.isComposing) return;
 		const target = e.target as HTMLElement | null;
 		const inInput =
 			!!target &&
@@ -228,14 +233,61 @@ onMount(() => {
 				void ensurePagefindLoaded();
 				desktopInputEl.focus();
 				desktopInputEl.select();
+			} else if (window.innerWidth < 1024) {
+				e.preventDefault();
+				void ensurePagefindLoaded();
+				const panel = document.getElementById("search-panel");
+				if (panel?.classList.contains("float-panel-closed")) togglePanel();
 			}
 			return;
 		}
 
+		const panel = document.getElementById("search-panel");
+		const panelOpen =
+			!!panel && !panel.classList.contains("float-panel-closed");
+		if (panelOpen && result.length > 0 && (inInput || panel.contains(target))) {
+			if (e.key === "ArrowDown") {
+				e.preventDefault();
+				activeIndex = activeIndex < result.length - 1 ? activeIndex + 1 : 0;
+				panel
+					.querySelectorAll<HTMLElement>(".search-result")
+					[activeIndex]?.scrollIntoView({ block: "nearest" });
+				return;
+			}
+			if (e.key === "ArrowUp") {
+				e.preventDefault();
+				activeIndex = activeIndex > 0 ? activeIndex - 1 : result.length - 1;
+				panel
+					.querySelectorAll<HTMLElement>(".search-result")
+					[activeIndex]?.scrollIntoView({ block: "nearest" });
+				return;
+			}
+			if (e.key === "Home") {
+				e.preventDefault();
+				activeIndex = 0;
+				panel
+					.querySelectorAll<HTMLElement>(".search-result")[0]
+					?.scrollIntoView({ block: "nearest" });
+				return;
+			}
+			if (e.key === "End") {
+				e.preventDefault();
+				activeIndex = result.length - 1;
+				panel
+					.querySelectorAll<HTMLElement>(".search-result")
+					[activeIndex]?.scrollIntoView({ block: "nearest" });
+				return;
+			}
+			if (e.key === "Enter" && activeIndex >= 0 && result[activeIndex]) {
+				e.preventDefault();
+				panel
+					.querySelectorAll<HTMLAnchorElement>(".search-result")
+					[activeIndex]?.click();
+				return;
+			}
+		}
+
 		if (e.key === "Escape") {
-			const panel = document.getElementById("search-panel");
-			const panelOpen =
-				!!panel && !panel.classList.contains("float-panel-closed");
 			const inputFocused =
 				document.activeElement === desktopInputEl ||
 				document.activeElement === mobileInputEl;
@@ -243,7 +295,6 @@ onMount(() => {
 				closePanel();
 				desktopInputEl?.blur();
 				mobileInputEl?.blur();
-				// 移动端把焦点还给触发按钮，键盘操作可预测
 				if (panelOpen && window.innerWidth < 1024) {
 					document.getElementById("search-switch")?.focus();
 				}
@@ -270,26 +321,33 @@ onMount(() => {
 </script>
 
 <!-- search bar for desktop view -->
-<div id="search-bar" role="search" aria-label="站内搜索" on:pointerenter={() => void ensurePagefindLoaded()} class="group hidden lg:flex relative transition-[background-color,box-shadow,border-color] duration-200 items-center h-10 mr-1.5 rounded-[var(--radius-btn)] border border-[var(--border-subtle)]
+<div id="search-bar" role="search" aria-label="站内搜索" class="group hidden lg:flex relative transition-[background-color,box-shadow,border-color] duration-200 items-center h-10 mr-1.5 rounded-[var(--radius-btn)] border border-[var(--border-subtle)]
       bg-black/[0.035] hover:bg-black/[0.055] focus-within:bg-black/[0.045] focus-within:border-[var(--primary)]/40 focus-within:ring-2 focus-within:ring-[var(--primary)]/15
       dark:bg-white/[0.045] dark:hover:bg-white/[0.08] dark:focus-within:bg-white/[0.07]
 ">
     <svg viewBox="0 0 24 24" class="absolute w-[1.15rem] h-[1.15rem] pointer-events-none ml-3 transition-colors my-auto text-black/55 dark:text-white/55" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-    <input bind:this={desktopInputEl} type="search" aria-label="搜索文章" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, true)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, true)} on:focus={(e) => { void ensurePagefindLoaded(); flushSearch((e.currentTarget as HTMLInputElement).value, true); }}
+    <input bind:this={desktopInputEl} type="search" aria-label="搜索文章" aria-activedescendant={activeIndex >= 0 ? `search-hit-${activeIndex}` : undefined} enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, true)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, true)} on:focus={() => void ensurePagefindLoaded()}
            class="transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] pl-9 pr-8 text-sm bg-transparent outline-0 placeholder:text-black/55 dark:placeholder:text-white/55
-         h-full w-28 active:w-32 focus:w-32 xl:w-32 xl:active:w-44 xl:focus:w-44 text-black/80 dark:text-white/85"
+         h-full w-32 active:w-44 focus:w-44 xl:w-40 xl:active:w-52 xl:focus:w-52 text-black/80 dark:text-white/85"
     >
-    <kbd aria-hidden="true" class="pointer-events-none absolute right-2.5 text-[11px] font-mono px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-black/60 dark:text-white/60 group-focus-within:opacity-0 transition-opacity">/</kbd>
+    {#if keywordDesktop}
+        <button type="button" aria-label="清空搜索" on:click={() => { keywordDesktop = ""; flushSearch("", true); desktopInputEl?.focus(); }}
+                class="absolute right-2 flex items-center justify-center w-6 h-6 rounded-md text-black/50 hover:text-black/85 dark:text-white/50 dark:hover:text-white/90">
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" aria-hidden="true"><path fill="currentColor" d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"/></svg>
+        </button>
+    {:else}
+        <kbd aria-hidden="true" class="pointer-events-none absolute right-2.5 text-[11px] font-mono px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-black/60 dark:text-white/60 group-focus-within:opacity-0 transition-opacity">/</kbd>
+    {/if}
 </div>
 
 <!-- toggle btn for phone/tablet view -->
-<button on:pointerenter={() => void ensurePagefindLoaded()} on:click={() => { void ensurePagefindLoaded(); togglePanel(); }} aria-label="搜索" title="搜索" id="search-switch" aria-controls="search-panel" aria-expanded="false"
+<button on:click={() => { void ensurePagefindLoaded(); togglePanel(); }} aria-label="搜索" title="搜索" id="search-switch" aria-controls="search-panel" aria-expanded="false"
         class="btn-plain scale-animation lg:!hidden rounded-[var(--radius-btn)] w-10 h-10">
     <svg viewBox="0 0 24 24" class="w-[1.25rem] h-[1.25rem] block" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
 </button>
 
 <!-- search panel -->
-<div id="search-panel" class="float-panel float-panel-closed search-panel absolute md:w-[30rem]
+<div id="search-panel" class="float-panel float-panel-closed search-panel absolute md:w-[32rem]
 top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isSearching}>
 
     <!-- search bar inside panel for phone/tablet -->
@@ -299,9 +357,15 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
         <svg viewBox="0 0 24 24" class="absolute w-[1.25rem] h-[1.25rem] pointer-events-none ml-3 transition-colors my-auto text-black/55 dark:text-white/55" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-        <input bind:this={mobileInputEl} type="search" aria-label="搜索文章" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, false)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, false)} on:focus={() => void ensurePagefindLoaded()}
-               class="pl-10 pr-3 w-full h-full text-sm bg-transparent outline-0 placeholder:text-black/55 dark:placeholder:text-white/55 text-black/80 dark:text-white/85"
+        <input bind:this={mobileInputEl} type="search" aria-label="搜索文章" aria-activedescendant={activeIndex >= 0 ? `search-hit-${activeIndex}` : undefined} enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, false)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, false)} on:focus={() => void ensurePagefindLoaded()}
+               class="pl-10 pr-9 w-full h-full text-sm bg-transparent outline-0 placeholder:text-black/55 dark:placeholder:text-white/55 text-black/80 dark:text-white/85"
         >
+        {#if keywordMobile}
+            <button type="button" aria-label="清空搜索" on:click={() => { keywordMobile = ""; flushSearch("", false); mobileInputEl?.focus(); }}
+                    class="absolute right-2 flex items-center justify-center w-8 h-8 rounded-md text-black/50 hover:text-black/85 dark:text-white/50 dark:hover:text-white/90">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path fill="currentColor" d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"/></svg>
+            </button>
+        {/if}
     </div>
 
     <!-- 结果数量 / 加载 / 空状态：常驻 live region，读屏可播报变化 -->
@@ -310,14 +374,25 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
         <span>{statusText}</span>
     </div>
 
+    {#if status === "empty"}
+        <div class="flex flex-wrap items-center gap-2 px-3 pb-2.5 pt-1 text-xs">
+            <span class="text-[var(--secondary)]">直达入口：</span>
+            <a href={url("/topics/")} on:click={closePanel} class="tag-pill px-2.5 py-1 rounded-full bg-[var(--btn-regular-bg)] text-[var(--primary-strong)] hover:bg-[var(--btn-regular-bg-hover)]">主题目录</a>
+            <a href={url("/archive/")} on:click={closePanel} class="tag-pill px-2.5 py-1 rounded-full bg-[var(--btn-regular-bg)] text-[var(--primary-strong)] hover:bg-[var(--btn-regular-bg-hover)]">时间归档</a>
+        </div>
+    {/if}
+
     <!-- search results -->
     {#if result.length > 0}
         <ul class="search-results" aria-label="搜索结果">
-            {#each result as item (item.url)}
+            {#each result as item, idx (item.url)}
                 <li>
-                    <a href={item.url}
+                    <a id={`search-hit-${idx}`} href={item.url}
                        on:click={closePanel}
-                       class="button-row search-result group block rounded-xl px-3 py-2.5 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
+                       class:is-active={idx === activeIndex}
+                       aria-selected={idx === activeIndex}
+                       class="button-row search-result group block rounded-xl px-3 py-2.5 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]"
+                       class:bg-[var(--btn-plain-bg-hover)]={idx === activeIndex}>
                         <span class="search-result-title">
                             <span class="search-result-name">{item.title}</span>
                             <svg viewBox="0 0 320 512" aria-hidden="true"><path fill="currentColor" d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256L73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg>

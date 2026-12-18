@@ -70,8 +70,8 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
 >
     <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
     <div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
-        <div id="main-grid" class="transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] w-full left-0 right-0 grid grid-cols-[14rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto]
-    mx-auto gap-4 px-0 md:px-4"
+        <div id="main-grid" class="transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] w-full left-0 right-0 grid grid-cols-[16.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto]
+    mx-auto gap-4 px-2.5 md:px-4"
         >
             <!-- Banner image credit -->
             {hasBannerCredit && <a href={siteConfig.banner.credit.url} id="banner-credit" target="_blank" rel="noopener" aria-label="Visit image source"
@@ -88,7 +88,7 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
 
 
             <div id="toc-left-wrapper"
-                 class:list={["hidden lg:block mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[14rem] onload-animation"]}
+                 class:list={["hidden lg:block mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[16.5rem] onload-animation"]}
             >
                 {!isPostsRoute && (
                     <SideBar class="" headings={headings}></SideBar>
@@ -347,26 +347,24 @@ const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
   box-shadow: var(--card-highlight), 0 6px 20px rgba(0, 0, 0, 0.44);
 }
 .mobile-toc-header {
-  border-bottom: 1px solid rgba(148, 217, 255, 0.16);
-  background:
-    radial-gradient(120% 170% at 90% -30%, rgba(86, 176, 255, 0.28), transparent 58%),
-    linear-gradient(135deg, #0a2148, var(--sky-900) 60%, var(--sky-950));
+  border-bottom: 1px solid var(--line-divider);
+  background: var(--surface-card);
 }
 .mobile-toc-header .text-90 {
-  color: var(--sky-text);
+  color: var(--text-90);
 }
 .mobile-toc-header p {
-  color: var(--sky-muted);
+  color: var(--secondary);
 }
 .mobile-toc-header #mobile-toc-close {
-  color: var(--sky-copy);
+  color: var(--text-50);
 }
 .mobile-toc-header #mobile-toc-close:hover {
-  background: rgba(195, 237, 255, 0.12);
-  color: #fff;
+  background: var(--btn-plain-bg-hover);
+  color: var(--primary);
 }
 .mobile-toc-header #mobile-toc-close:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
   outline-offset: 2px;
 }
 #mobile-toc-list :global(a) {

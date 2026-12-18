@@ -32,25 +32,17 @@ const maxLevel = siteConfig.toc.depth;
 {isPostsRoute &&
 <table-of-contents class:list={[className, "block group relative"]}>
     {headings.filter((heading) => heading.depth < minDepth + maxLevel).map((heading) =>
-            <a href={`#${heading.slug}`} class="px-2 flex gap-2 relative transition w-full min-h-9 rounded-xl
-        hover:bg-[var(--toc-btn-hover)] active:bg-[var(--toc-btn-active)] py-2
-    ">
-                <div class:list={["transition w-5 h-5 shrink-0 rounded-lg flex items-center justify-center",
-                    {
-                        "bg-[var(--toc-badge-bg)]": heading.depth == minDepth,
-                        "ml-4": heading.depth == minDepth + 1,
-                        "ml-8": heading.depth == minDepth + 2,
-                    }
-                ]}
-                >
-                    {heading.depth == minDepth && <span class="toc-diamond" aria-hidden="true"></span>}
-                    {heading.depth == minDepth + 1 && <div class="transition w-2 h-2 rounded-[0.1875rem] bg-[var(--toc-badge-bg)]"></div>}
-                    {heading.depth == minDepth + 2 && <div class="transition w-1.5 h-1.5 rounded-sm bg-black/10 dark:bg-white/20"></div>}
-                </div>
-                <div class:list={["transition text-sm", {
-                    "text-[var(--text-90)] font-medium": heading.depth == minDepth,
-                    "text-[var(--text-75)]": heading.depth == minDepth + 1,
-                    "text-[var(--secondary)]": heading.depth == minDepth + 2,
+            <a href={`#${heading.slug}`} class:list={["flex items-start gap-2 relative transition w-full rounded-lg py-1.5 pr-2 hover:bg-[var(--toc-btn-hover)] active:bg-[var(--toc-btn-active)]",
+                {
+                    "pl-3": heading.depth == minDepth,
+                    "pl-6": heading.depth == minDepth + 1,
+                    "pl-9": heading.depth == minDepth + 2,
+                }
+            ]}>
+                <div class:list={["transition leading-snug", {
+                    "text-[var(--text-90)] text-[0.84rem] font-medium": heading.depth == minDepth,
+                    "text-[var(--text-75)] text-[0.79rem]": heading.depth == minDepth + 1,
+                    "text-[var(--secondary)] text-[0.76rem]": heading.depth == minDepth + 2,
                 }]}>{removeTailingHash(heading.text)}</div>
             </a>
     )}
@@ -75,21 +67,9 @@ const maxLevel = siteConfig.toc.depth;
     a.visible {
         background: var(--toc-btn-active) !important;
     }
-    .toc-diamond {
-        width: 6px;
-        height: 6px;
-        border-radius: 1px;
-        background: var(--toc-item-active);
-        transform: rotate(45deg);
-        transition: background-color 180ms ease, box-shadow 180ms ease;
-    }
-    a.visible .text-sm {
+    a.visible > div {
         color: var(--primary-strong);
-        font-weight: 600;
-    }
-    a.visible .toc-diamond {
-        background: var(--primary-strong);
-        box-shadow: 0 0 6px color-mix(in oklab, var(--primary-strong) 55%, transparent);
+        font-weight: 700;
     }
 </style>
 
@@ -108,6 +88,10 @@ class TableOfContents extends HTMLElement {
     indicatorResize?: Animation;
     desktop = matchMedia("(min-width: 1024px)");
     updateFrame = 0;
+    manualScrollUntil = 0;
+    onUserTocScroll = () => {
+        this.manualScrollUntil = performance.now() + 1500;
+    };
 
     constructor() {
         super();
@@ -142,10 +126,11 @@ class TableOfContents extends HTMLElement {
                 entry.classList.remove(this.visibleClass);
             });
             this.indicatorResize?.cancel();
-            this.activeIndicator?.setAttribute("style", "opacity: 0");
+            if (this.activeIndicator) this.activeIndicator.style.opacity = "0";
             return;
         }
 
+        // Read all layout metrics before mutating DOM to eliminate read-write thrash.
         const first = this.tocEntries[start];
         const last = this.tocEntries[end];
         const tocTop = this.getBoundingClientRect().top;
@@ -159,28 +144,27 @@ class TableOfContents extends HTMLElement {
         const scrollTop = lastRect.bottom - firstRect.top < 0.9 * tocHeight
             ? this.offsetTop + first.offsetTop - 32
             : this.offsetTop + last.offsetTop - tocHeight * 0.8;
+        const top = firstRect.top - tocTop;
 
         this.tocEntries.forEach((entry, i) => {
             entry.classList.toggle(this.visibleClass, i >= start && i <= end);
         });
-        const top = firstRect.top - tocTop;
         if (indicator) {
             indicator.style.translate = `0 ${top}px`;
             indicator.style.opacity = "1";
             if (resizing) {
-                // Set the final box once. On interruption start from the visible height.
                 this.indicatorResize?.cancel();
                 indicator.style.height = `${height}px`;
                 if (height > 0 && currentHeight > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
                     this.indicatorResize = indicator.animate(
                         [{ scale: `1 ${currentHeight / height}` }, { scale: "1 1" }],
-                        { duration: 240, easing: "cubic-bezier(0.22,1,0.36,1)" }
+                        { duration: 220, easing: "cubic-bezier(0.22,1,0.36,1)" }
                     );
                 }
             }
         }
 
-        if (this.anchorNavTarget || !this.tocEl) return;
+        if (this.anchorNavTarget || !this.tocEl || performance.now() < this.manualScrollUntil) return;
         const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
         this.tocEl.scrollTo({ top: scrollTop, left: 0, behavior });
     };
@@ -194,19 +178,39 @@ class TableOfContents extends HTMLElement {
     };
 
     fallback = () => {
-        if (!this.sections.length) return;
-
-        for (let i = 0; i < this.sections.length; i++) {
+        const len = this.sections.length;
+        if (!len) return;
+        const vh = window.innerHeight;
+        // Binary search first section entering viewport to avoid forcing layout on offscreen math chapters.
+        let lo = 0;
+        let hi = len;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            const sec = this.sections[mid];
+            if (!sec) {
+                lo = mid + 1;
+                continue;
+            }
+            if (sec.getBoundingClientRect().bottom <= 0) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        const start = Math.max(0, lo - 1);
+        for (let i = start; i < len; i++) {
             const section = this.sections[i];
             if (!section) continue;
-            const {top: offsetTop, bottom: offsetBottom} = section.getBoundingClientRect();
-
-            if (this.isInRange(offsetTop, 0, window.innerHeight)
-                || this.isInRange(offsetBottom, 0, window.innerHeight)
-                || (offsetTop < 0 && offsetBottom > window.innerHeight)) {                    
+            const { top: offsetTop, bottom: offsetBottom } = section.getBoundingClientRect();
+            if (
+                this.isInRange(offsetTop, 0, vh) ||
+                this.isInRange(offsetBottom, 0, vh) ||
+                (offsetTop < 0 && offsetBottom > vh)
+            ) {
                 this.markActiveHeading(i);
+            } else if (offsetTop > vh) {
+                break;
             }
-            else if (offsetTop > window.innerHeight) break;
         }
     };
 
@@ -270,6 +274,8 @@ class TableOfContents extends HTMLElement {
         this.tocEl.addEventListener("click", this.handleAnchorClick, {
             capture: true,
         });
+        this.tocEl.addEventListener("wheel", this.onUserTocScroll, { passive: true });
+        this.tocEl.addEventListener("touchstart", this.onUserTocScroll, { passive: true });
 
         this.activeIndicator = document.getElementById("active-indicator");
 
@@ -306,6 +312,8 @@ class TableOfContents extends HTMLElement {
         this.updateFrame = 0;
         this.observer.disconnect();
         this.tocEl?.removeEventListener("click", this.handleAnchorClick, true);
+        this.tocEl?.removeEventListener("wheel", this.onUserTocScroll);
+        this.tocEl?.removeEventListener("touchstart", this.onUserTocScroll);
         this.tocEl = null;
         this.anchorNavTarget = null;
         this.headingIdxMap.clear();
