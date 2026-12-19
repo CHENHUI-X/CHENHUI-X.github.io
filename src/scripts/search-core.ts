@@ -25,13 +25,20 @@ type SearchResult = {
 	};
 };
 
+type PagefindItem = {
+	id?: string;
+	data: () => Promise<SearchResult>;
+};
+
 type PagefindLike = {
 	search: (term: string) => Promise<{
-		results: Array<{ data: () => Promise<SearchResult> }>;
+		results: PagefindItem[];
 	}>;
 };
 
 type CachedPage = {
+	url: string;
+	title: string;
 	text: string;
 	lower: string;
 };
@@ -231,14 +238,21 @@ function hasTextToken(lowerText: string, token: string): boolean {
 		: hasAsciiToken(lowerText, token);
 }
 
-function getCachedPage(data: SearchResult): CachedPage {
-	const key = data.url;
-	const cached = PAGE_CACHE.get(key);
+// Pagefind 每次 data() 都会重算内置摘要和小节。站内使用自己的摘要，
+// 只按 fragment ID 复用与查询无关的内容，排名与高亮仍逐次计算。
+async function getCachedPage(item: PagefindItem): Promise<CachedPage> {
+	const cached = item.id && PAGE_CACHE.get(item.id);
 	if (cached) return cached;
+	const data = await item.data();
 	const text = cleanPageText(data.content || "");
-	const page = { text, lower: text.toLowerCase() };
+	const page = {
+		url: data.url,
+		title: data.meta?.title || data.url,
+		text,
+		lower: text.toLowerCase(),
+	};
 	if (PAGE_CACHE.size >= PAGE_CACHE_LIMIT) PAGE_CACHE.clear();
-	PAGE_CACHE.set(key, page);
+	if (item.id) PAGE_CACHE.set(item.id, page);
 	return page;
 }
 
@@ -404,15 +418,18 @@ function buildExcerpt(
 export async function runVerifiedSearch(
 	rawQuery: string,
 	pagefind: PagefindLike,
+	isCurrent: () => boolean = () => true,
 ): Promise<SearchHit[]> {
 	const tokens = tokenizeQuery(rawQuery);
 	if (!tokens.length) return [];
 
 	// 多 token 用空格交给 Pagefind 做 AND 取候选；截断前 30 条避免长文全量解码
 	const response = await pagefind.search(tokens.join(" "));
+	if (!isCurrent()) return [];
 	const items = await Promise.all(
-		response.results.slice(0, 30).map((item) => item.data()),
+		response.results.slice(0, MAX_RESULTS).map(getCachedPage),
 	);
+	if (!isCurrent()) return [];
 
 	const scored: Array<{
 		hit: SearchHit;
@@ -420,15 +437,14 @@ export async function runVerifiedSearch(
 		rank: number;
 	}> = [];
 
-	items.forEach((data, rank) => {
-		const page = getCachedPage(data);
+	items.forEach((page, rank) => {
 		if (!page.lower) return;
 		const score = scoreText(page.lower, tokens);
 		if (!score) return;
 		scored.push({
 			hit: {
-				url: data.url,
-				title: data.meta?.title || data.url,
+				url: page.url,
+				title: page.title,
 				excerpt: buildExcerpt(page, tokens, score.matchedGrams),
 			},
 			// 覆盖率为主，整词命中加权；同分时保持 Pagefind 原始相关度顺序
@@ -438,5 +454,5 @@ export async function runVerifiedSearch(
 	});
 
 	scored.sort((a, b) => b.score - a.score || a.rank - b.rank);
-	return scored.slice(0, MAX_RESULTS).map((entry) => entry.hit);
+	return scored.map((entry) => entry.hit);
 }

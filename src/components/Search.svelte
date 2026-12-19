@@ -103,7 +103,11 @@ const search = async (keyword: string): Promise<void> => {
 	}
 
 	try {
-		const hits = await runVerifiedSearch(query, window.pagefind);
+		const hits = await runVerifiedSearch(
+			query,
+			window.pagefind,
+			() => seq === searchSeq,
+		);
 		if (seq !== searchSeq) return;
 		result = hits;
 		status = hits.length > 0 ? "ready" : "empty";
@@ -178,36 +182,16 @@ onMount(() => {
 				target === mobileInputEl ||
 				panel.contains(target))
 		) {
-			if (e.key === "ArrowDown") {
+			if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
 				e.preventDefault();
-				activeIndex = activeIndex < result.length - 1 ? activeIndex + 1 : 0;
-				panel
-					.querySelectorAll<HTMLElement>(".search-result")
-					[activeIndex]?.scrollIntoView({ block: "nearest" });
-				return;
-			}
-			if (e.key === "ArrowUp") {
-				e.preventDefault();
-				activeIndex = activeIndex > 0 ? activeIndex - 1 : result.length - 1;
-				panel
-					.querySelectorAll<HTMLElement>(".search-result")
-					[activeIndex]?.scrollIntoView({ block: "nearest" });
-				return;
-			}
-			if (e.key === "Home") {
-				e.preventDefault();
-				activeIndex = 0;
-				panel
-					.querySelectorAll<HTMLElement>(".search-result")[0]
+				if (e.key === "ArrowDown")
+					activeIndex = (activeIndex + 1) % result.length;
+				else if (e.key === "ArrowUp")
+					activeIndex = activeIndex > 0 ? activeIndex - 1 : result.length - 1;
+				else activeIndex = e.key === "Home" ? 0 : result.length - 1;
+				document
+					.getElementById(`search-hit-${activeIndex}`)
 					?.scrollIntoView({ block: "nearest" });
-				return;
-			}
-			if (e.key === "End") {
-				e.preventDefault();
-				activeIndex = result.length - 1;
-				panel
-					.querySelectorAll<HTMLElement>(".search-result")
-					[activeIndex]?.scrollIntoView({ block: "nearest" });
 				return;
 			}
 			if (
@@ -217,9 +201,7 @@ onMount(() => {
 				result[activeIndex]
 			) {
 				e.preventDefault();
-				panel
-					.querySelectorAll<HTMLAnchorElement>(".search-result")
-					[activeIndex]?.click();
+				document.getElementById(`search-hit-${activeIndex}`)?.click();
 				return;
 			}
 		}
