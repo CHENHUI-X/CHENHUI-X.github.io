@@ -83,7 +83,7 @@
         }
     }
 
-    a:not(.no-styling):not(.anchor) {
+    a[href]:not(.no-styling):not(.anchor):not(.about-bili-btn):not(.card-github) {
         @apply relative font-medium text-[var(--primary)] transition z-0;
         text-decoration: none !important;
         display: inline;

@@ -476,7 +476,8 @@ a.pagination-page:focus-visible { outline-offset: -2px }
 
 
 /* 关于页：B 站入口按钮（品牌玫红加深到 AA 对比度，保持圆润胶囊质感） */
-.about-bili-btn {
+.about-bili-btn,
+.custom-md .about-bili-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -495,29 +496,39 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   transition: transform var(--control-return), filter 180ms ease, box-shadow 200ms ease;
   -webkit-tap-highlight-color: transparent;
 }
-.about-bili-btn:focus-visible {
+.about-bili-btn svg,
+.custom-md .about-bili-btn svg {
+  display: inline-block;
+  flex-shrink: 0;
+}
+.about-bili-btn:focus-visible,
+.custom-md .about-bili-btn:focus-visible {
   outline: 2px solid #ad1257;
   outline-offset: 3px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .about-bili-btn:hover {
+  .about-bili-btn:hover,
+  .custom-md .about-bili-btn:hover {
     filter: brightness(1.07);
     transform: translateY(-1px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 20px -10px rgba(173, 18, 87, 0.7);
   }
 }
-.about-bili-btn:active {
+.about-bili-btn:active,
+.custom-md .about-bili-btn:active {
   transform: translateY(1px) scale(0.98);
   filter: brightness(0.96);
 }
 @media (pointer: coarse) {
-  .about-bili-btn {
+  .about-bili-btn,
+  .custom-md .about-bili-btn {
     min-height: 44px;
     min-width: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .about-bili-btn {
+  .about-bili-btn,
+  .custom-md .about-bili-btn {
     transition-duration: 0.01ms !important;
   }
 }
