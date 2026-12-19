@@ -11,7 +11,7 @@ html {
         @apply rounded-[var(--radius-large)] overflow-hidden bg-[var(--card-bg)];
         background-color: var(--surface-card) !important;
         border: 1px solid var(--border-subtle);
-        box-shadow: var(--card-highlight), 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+        box-shadow: var(--card-highlight), 0 1px 2px #51311709, 0 6px 18px -10px #583b2321;
         transition: background-color 220ms ease,
                     box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
                     border-color 200ms ease;
@@ -30,7 +30,7 @@ html {
     }
     .card-hover:hover {
         transform: translateY(-1px);
-        box-shadow: var(--card-highlight), 0 12px 28px -8px rgba(15, 23, 42, 0.10);
+        box-shadow: var(--card-highlight), 0 12px 28px -8px rgba(79, 44, 28, 0.13);
         border-color: color-mix(in oklab, var(--primary) 36%, var(--border-subtle));
     }
     :root.dark .card-hover:hover {
@@ -43,7 +43,7 @@ html {
         .card-hover:hover {
             transform: none;
             border-color: var(--border-subtle);
-            box-shadow: var(--card-highlight), 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+            box-shadow: var(--card-highlight), 0 1px 2px #51311709, 0 6px 18px -10px #583b2321;
         }
         :root.dark .card-hover:hover {
             box-shadow: var(--card-highlight), 0 6px 24px -4px rgba(0, 0, 0, 0.34);

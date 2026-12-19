@@ -12,7 +12,7 @@ export const siteConfig: SiteConfig = {
 	subtitle: "",
 	lang: "zh_CN",
 	themeColor: {
-		hue: 247, // observatory blue
+		hue: 42, // burnished copper
 		fixed: false, // Hide the theme color picker for visitors
 	},
 	banner: {

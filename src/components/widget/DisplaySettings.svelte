@@ -14,7 +14,7 @@ const presets = [
 	{ name: "科研蓝", value: 235 },
 	{ name: "靛青", value: 195 },
 	{ name: "松绿", value: 155 },
-	{ name: "琥珀", value: 40 },
+	{ name: "赤铜", value: 42 },
 ];
 
 function resetHue() {

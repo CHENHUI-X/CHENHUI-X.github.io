@@ -1,6 +1,6 @@
 /* ============================================================================
    格物 · 星图内页语言
-   把首页观星台的夜蓝、圆体标题与淡青光点延伸到内页：
+   把首页观星台的暮色、圆体标题与黄铜星点延伸到内页：
    文章页 / 主题目录 / 时间归档 / 关于 / 侧栏与目录共用一套纯 CSS 母题。
    不引入图片、脚本与滚动监听；重排与细节仅在既有按压、悬停反馈上收口。
    ============================================================================ */
@@ -8,29 +8,29 @@
 :root {
   --font-display: var(--font-lxgw), "LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", ui-rounded, "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --sky-950: oklch(0.18 0.055 var(--hue));
-  --sky-900: oklch(0.24 0.065 var(--hue));
-  --sky-800: oklch(0.31 0.075 var(--hue));
+  --sky-950: #201e2b;
+  --sky-900: #302937;
+  --sky-800: #493642;
   --sky-ice: oklch(0.90 0.07 var(--hue));
   --sky-ice-bright: oklch(0.96 0.03 var(--hue));
-  --sky-text: #f5faff;
-  --sky-copy: #d0e4ff;
-  --sky-muted: #a6c6e8;
+  --sky-text: #fff9ed;
+  --sky-copy: #f0e3d7;
+  --sky-muted: #d5bfaf;
   --sky-line: oklch(0.84 0.11 var(--hue));
   --sky-glow: oklch(0.72 0.15 var(--hue) / 0.34);
-  --sky-note: #97dbff6b;
-  --atlas-ink: #0b264b;
-  --atlas-tint: rgba(7, 24, 56, 0.035);
-  --atlas-tint-strong: rgba(7, 24, 56, 0.065);
-  --atlas-border: rgba(18, 52, 94, 0.13);
-  --atlas-rule: rgba(18, 52, 94, 0.1);
+  --sky-note: #ffdda56b;
+  --atlas-ink: #30202a;
+  --atlas-tint: rgba(45, 33, 41, 0.035);
+  --atlas-tint-strong: rgba(45, 33, 41, 0.065);
+  --atlas-border: rgba(84, 55, 32, 0.13);
+  --atlas-rule: rgba(84, 55, 32, 0.1);
 }
 
 :root.dark {
-  --atlas-tint: rgba(195, 237, 255, 0.045);
-  --atlas-tint-strong: rgba(195, 237, 255, 0.085);
-  --atlas-border: rgba(195, 237, 255, 0.15);
-  --atlas-rule: rgba(195, 237, 255, 0.11);
+  --atlas-tint: rgba(254, 222, 181, 0.045);
+  --atlas-tint-strong: rgba(254, 222, 181, 0.085);
+  --atlas-border: rgba(254, 222, 181, 0.15);
+  --atlas-rule: rgba(254, 222, 181, 0.11);
 }
 
 .font-display {
@@ -56,7 +56,7 @@
   background:
     radial-gradient(115% 170% at 88% -35%, oklch(0.68 0.16 var(--hue) / 0.26), transparent 56%),
     radial-gradient(85% 130% at 4% 125%, oklch(0.55 0.14 var(--hue) / 0.18), transparent 62%),
-    linear-gradient(135deg, oklch(0.27 0.075 var(--hue)) 0%, var(--sky-900) 55%, var(--sky-950) 100%);
+    linear-gradient(135deg, var(--sky-800) 0%, var(--sky-900) 55%, var(--sky-950) 100%);
 }
 .atlas-band::before {
   content: "";
@@ -66,9 +66,9 @@
   pointer-events: none;
   background-image:
     radial-gradient(1px 1px at 22px 28px, rgba(255, 255, 255, 0.72), transparent),
-    radial-gradient(1px 1px at 118px 86px, rgba(195, 237, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 118px 86px, rgba(254, 222, 181, 0.55), transparent),
     radial-gradient(1.4px 1.4px at 176px 148px, rgba(255, 255, 255, 0.42), transparent),
-    radial-gradient(1px 1px at 64px 176px, rgba(195, 237, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 64px 176px, rgba(254, 222, 181, 0.4), transparent),
     radial-gradient(1px 1px at 204px 60px, rgba(255, 255, 255, 0.32), transparent);
   background-size: 240px 210px;
   opacity: 0.85;
@@ -77,12 +77,12 @@
 }
 .atlas-band--flush {
   border: 0;
-  box-shadow: inset 0 1px 0 rgba(190, 232, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(252, 215, 168, 0.08);
 }
 .atlas-band--standalone {
   border-radius: var(--radius-large);
-  border: 1px solid rgba(148, 217, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(190, 232, 255, 0.14), 0 18px 38px -28px rgba(4, 18, 44, 0.5);
+  border: 1px solid rgba(245, 192, 134, 0.16);
+  box-shadow: inset 0 1px 0 rgba(252, 215, 168, 0.14), 0 18px 38px -28px rgba(4, 18, 44, 0.5);
 }
 .atlas-band-inner {
   position: relative;
@@ -151,7 +151,7 @@
   fill: none;
 }
 .orrery-dial__minor {
-  stroke: rgba(195, 237, 255, 0.24);
+  stroke: rgba(254, 222, 181, 0.24);
   stroke-width: 0.7;
 }
 .orrery-dial__major {
@@ -159,7 +159,7 @@
   stroke-width: 1.25;
 }
 .orrery-dial__ring {
-  stroke: rgba(195, 237, 255, 0.28);
+  stroke: rgba(254, 222, 181, 0.28);
   stroke-width: 0.8;
 }
 .orrery-dial__dash {
@@ -168,14 +168,14 @@
   stroke-dasharray: 2 5;
 }
 .orrery-dial__cross {
-  stroke: rgba(195, 237, 255, 0.24);
+  stroke: rgba(254, 222, 181, 0.24);
   stroke-width: 0.7;
 }
 .orrery-glow {
   position: absolute;
   inset: 18%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(140, 216, 255, 0.26) 0%, rgba(140, 216, 255, 0.09) 42%, transparent 70%);
+  background: radial-gradient(circle, rgba(247, 185, 113, 0.26) 0%, rgba(247, 185, 113, 0.09) 42%, transparent 70%);
   opacity: 0.78;
   pointer-events: none;
   transition: opacity 300ms ease;
@@ -251,35 +251,35 @@
   animation: orrery-core-spin 22s linear infinite;
 }
 .orrery-core__shell {
-  fill: rgba(7, 24, 56, 0.72);
+  fill: rgba(45, 33, 41, 0.72);
   stroke: var(--orrery-accent);
   stroke-width: 0.9;
 }
 .orrery-core__facet {
-  stroke: rgba(195, 237, 255, 0.28);
+  stroke: rgba(254, 222, 181, 0.28);
   stroke-width: 0.45;
 }
 .orrery-core__facet--lt {
-  fill: rgba(230, 247, 255, 0.86);
+  fill: rgba(255, 242, 220, 0.86);
 }
 .orrery-core__facet--rt {
-  fill: rgba(140, 216, 255, 0.58);
+  fill: rgba(247, 185, 113, 0.58);
 }
 .orrery-core__facet--lm {
-  fill: rgba(148, 217, 255, 0.42);
+  fill: rgba(245, 192, 134, 0.42);
 }
 .orrery-core__facet--rm {
-  fill: rgba(195, 237, 255, 0.72);
+  fill: rgba(254, 222, 181, 0.72);
 }
 .orrery-core__facet--lb {
-  fill: rgba(91, 168, 232, 0.38);
+  fill: rgba(196, 109, 66, 0.38);
 }
 .orrery-core__facet--rb {
-  fill: rgba(134, 202, 246, 0.5);
+  fill: rgba(217, 150, 93, 0.5);
 }
 .orrery-core__wire {
   fill: none;
-  stroke: rgba(230, 247, 255, 0.7);
+  stroke: rgba(255, 242, 220, 0.7);
   stroke-width: 0.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -365,7 +365,7 @@ html.is-page-hidden .orrery-core {
   font-weight: 600;
   letter-spacing: 0.17em;
   text-transform: uppercase;
-  color: #a8d9ff;
+  color: #f6d59d;
   line-height: 1.4;
 }
 .atlas-eyebrow::before {
@@ -403,7 +403,7 @@ html.is-page-hidden .orrery-core {
   white-space: nowrap;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: rgba(195, 237, 255, 0.45);
+  text-decoration-color: rgba(254, 222, 181, 0.45);
   text-underline-offset: 0.22em;
   transition: color 160ms ease, text-decoration-color 160ms ease;
 }
@@ -419,9 +419,9 @@ html.is-page-hidden .orrery-core {
   align-items: center;
   padding: 0.2rem 0.7rem;
   border-radius: 999px;
-  border: 1px solid rgba(148, 217, 255, 0.28);
-  background: rgba(148, 217, 255, 0.12);
-  color: #d9efff;
+  border: 1px solid rgba(245, 192, 134, 0.28);
+  background: rgba(245, 192, 134, 0.12);
+  color: #ffe6c3;
   font-family: var(--font-mono-ui);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -452,7 +452,7 @@ html.is-page-hidden .orrery-core {
   }
 }
 .atlas-cta:is(:active, [data-press]) {
-  background: #9ddfff;
+  background: #efc396;
   box-shadow: inset 0 2px 4px #06396838;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -534,21 +534,21 @@ html.is-page-hidden .orrery-core {
   color: var(--sky-muted);
 }
 .atlas-article-meta .meta-icon {
-  color: #9fd6ff;
+  color: #ffce93;
 }
 .atlas-article-meta .text-sm {
   color: var(--sky-copy);
 }
 .atlas-article-head .post-meta-mono {
   color: var(--sky-muted);
-  --btn-plain-bg-hover: rgba(195, 237, 255, 0.12);
-  --btn-plain-bg-active: rgba(195, 237, 255, 0.18);
+  --btn-plain-bg-hover: rgba(254, 222, 181, 0.12);
+  --btn-plain-bg-active: rgba(254, 222, 181, 0.18);
 }
 .atlas-article-head .post-meta-mono [class~="text-50"] {
   color: var(--sky-copy);
 }
 .atlas-article-head .post-meta-mono .meta-icon {
-  color: #9fd6ff;
+  color: #ffce93;
 }
 .atlas-article-head .post-meta-mono a {
   color: var(--sky-copy);
@@ -562,7 +562,7 @@ html.is-page-hidden .orrery-core {
   color: var(--meta-divider);
 }
 .atlas-article-head .post-meta-sep {
-  color: rgba(195, 237, 255, 0.38);
+  color: rgba(254, 222, 181, 0.38);
 }
 
 /* ---------- 主题目录 ---------- */
@@ -577,9 +577,9 @@ html.is-page-hidden .orrery-core {
   margin-top: 1.35rem;
   padding: 0.85rem 1rem;
   border-radius: 1rem;
-  border: 1px solid rgba(148, 217, 255, 0.18);
-  background: linear-gradient(rgba(195, 237, 255, 0.06), rgba(195, 237, 255, 0.06)),
-    rgba(4, 15, 38, 0.42);
+  border: 1px solid rgba(245, 192, 134, 0.18);
+  background: linear-gradient(rgba(254, 222, 181, 0.06), rgba(254, 222, 181, 0.06)),
+    rgba(33, 26, 37, 0.42);
 }
 .atlas-roadmap-note {
   display: flex;
@@ -595,8 +595,8 @@ html.is-page-hidden .orrery-core {
   height: 2.25rem;
   flex: none;
   border-radius: 0.65rem;
-  border: 1px solid rgba(148, 217, 255, 0.28);
-  background: rgba(148, 217, 255, 0.1);
+  border: 1px solid rgba(245, 192, 134, 0.28);
+  background: rgba(245, 192, 134, 0.1);
   color: var(--sky-ice);
   font-size: 1.1rem;
 }
@@ -838,12 +838,14 @@ html.is-page-hidden .orrery-core {
   height: 5.2rem;
   z-index: -1;
   background:
-    radial-gradient(1.5px 1.5px at 18% 42%, #ffebb9, transparent),
-    radial-gradient(2px 2px at 84% 60%, #94e0ff, transparent),
-    radial-gradient(ellipse 76% 110% at 50% 105%, transparent 67%, #a6dcff60 68%, transparent 69%),
-    radial-gradient(ellipse 87% 142% at 50% 125%, transparent 70%, #b6e2ff42 70.5%, transparent 71%),
-    radial-gradient(ellipse at 72% 130%, #388fc6, transparent 68%),
-    linear-gradient(125deg, #08183c, #18366a);
+    radial-gradient(2px 2px at 13% 36%, #fff4bf, transparent),
+    radial-gradient(2px 2px at 89% 49%, #ffeac5, transparent),
+    radial-gradient(1px 1px at 5px 7px, #ffefd499, transparent) 0 0 / 41px 29px,
+    radial-gradient(1px 1px at 31px 9px, #ffefda80, transparent) 0 0 / 57px 43px,
+    radial-gradient(ellipse 76% 110% at 50% 105%, transparent 67%, #ffdfa98a 68%, transparent 69%),
+    radial-gradient(ellipse 87% 142% at 50% 125%, transparent 70%, #ffdfa95c 70.5%, transparent 71%),
+    radial-gradient(ellipse at 76% 130%, #eeae68, #aa6050 34%, transparent 68%),
+    linear-gradient(120deg, var(--sky-950), #584153);
 }
 [data-swup-persist="profile-card"] > a {
   outline: 4px solid var(--card-bg);

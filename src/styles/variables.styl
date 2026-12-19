@@ -13,7 +13,7 @@ rainbow-light = linear-gradient(to right, oklch(0.80 0.10 0), oklch(0.80 0.10 30
 rainbow-dark = linear-gradient(to right, oklch(0.70 0.10 0), oklch(0.70 0.10 30), oklch(0.70 0.10 60), oklch(0.70 0.10 90), oklch(0.70 0.10 120), oklch(0.70 0.10 150), oklch(0.70 0.10 180), oklch(0.70 0.10 210), oklch(0.70 0.10 240), oklch(0.70 0.10 270), oklch(0.70 0.10 300), oklch(0.70 0.10 330), oklch(0.70 0.10 360))
 
 :root
-  --radius-large 1rem
+  --radius-large 0.85rem
   --radius-inner 0.75rem
   --radius-btn 0.625rem
   --content-delay 150ms
@@ -28,23 +28,23 @@ define(vars)
       if length(value) > 1
         {key}: value[1]
 
-/* 格物：月白与深蓝，强调色跟随读者选择（单一合并表，清除冗余重定义）。 */
+/* 格物：象牙纸与炭墨，强调色跟随读者选择（单一合并表，清除冗余重定义）。 */
 define({
-  --primary: oklch(0.50 0.16 var(--hue)) oklch(0.75 0.13 var(--hue))
+  --primary: oklch(0.49 0.135 var(--hue)) oklch(0.795 0.108 var(--hue))
   /* 高对比强调墨色：用于小字号/高亮文本，浅色更深一档，暗色更亮一档 */
-  --primary-strong: oklch(0.44 0.16 var(--hue)) oklch(0.82 0.12 var(--hue))
+  --primary-strong: oklch(0.43 0.12 var(--hue)) oklch(0.85 0.095 var(--hue))
   /* 实心强调色上的前景：浅色白字，暗色用深墨保证 >= 4.5:1 */
-  --on-primary: #ffffff #091425
-  --page-bg: #eef4fb #091425
-  --card-bg: #ffffff #11223b
+  --on-primary: #ffffff #19181d
+  --page-bg: #faf6ef #19181d
+  --card-bg: #fffdf8 #26252b
 
   --btn-content: oklch(0.45 0.13 var(--hue)) oklch(0.80 0.11 var(--hue))
-  --btn-regular-bg: tint(0.50,0.16,0.07) tint(0.75,0.13,0.12)
-  --btn-regular-bg-hover: tint(0.50,0.16,0.12) tint(0.75,0.13,0.18)
-  --btn-regular-bg-active: tint(0.50,0.16,0.18) tint(0.75,0.13,0.24)
+  --btn-regular-bg: tint(0.49,0.135,0.07) tint(0.795,0.108,0.12)
+  --btn-regular-bg-hover: tint(0.49,0.135,0.12) tint(0.795,0.108,0.18)
+  --btn-regular-bg-active: tint(0.49,0.135,0.18) tint(0.795,0.108,0.24)
 
-  --btn-plain-bg-hover: tint(0.50,0.16,0.06) tint(0.75,0.13,0.10)
-  --btn-plain-bg-active: tint(0.50,0.16,0.10) tint(0.75,0.13,0.14)
+  --btn-plain-bg-hover: tint(0.49,0.135,0.06) tint(0.795,0.108,0.10)
+  --btn-plain-bg-active: tint(0.49,0.135,0.10) tint(0.795,0.108,0.14)
 
   --btn-card-bg-hover: oklch(0.98 0.005 var(--hue)) oklch(0.3 0.03 var(--hue))
   --btn-card-bg-active: oklch(0.9 0.03 var(--hue)) oklch(0.35 0.035 var(--hue))
@@ -53,48 +53,48 @@ define({
   --enter-btn-bg-hover: var(--btn-regular-bg-hover)
   --enter-btn-bg-active: var(--btn-regular-bg-active)
 
-  --deep-text: #15243b #dceaff
+  --deep-text: #242027 #f7f1e7
   --title-active: oklch(0.45 0.14 var(--hue)) oklch(0.82 0.1 var(--hue))
 
-  --line-divider: rgba(18, 39, 68, 0.08) rgba(225, 238, 255, 0.09)
-  --line-color: rgba(18, 39, 68, 0.12) rgba(225, 238, 255, 0.12)
-  --meta-divider: rgba(18, 39, 68, 0.24) rgba(225, 238, 255, 0.24)
+  --line-divider: rgba(38, 32, 36, 0.08) rgba(250, 243, 232, 0.09)
+  --line-color: rgba(38, 32, 36, 0.12) rgba(250, 243, 232, 0.12)
+  --meta-divider: rgba(38, 32, 36, 0.24) rgba(250, 243, 232, 0.24)
 
-  --inline-code-bg: tint(0.50,0.16,0.07) tint(0.75,0.13,0.12)
+  --inline-code-bg: tint(0.49,0.135,0.07) tint(0.795,0.108,0.12)
   --inline-code-color: var(--btn-content)
-  --selection-bg: tint(0.50,0.16,0.18) tint(0.75,0.13,0.30)
+  --selection-bg: tint(0.49,0.135,0.18) tint(0.795,0.108,0.30)
   --codeblock-selection: tint(0.75,0.10,0.25) oklch(0.40 0.08 var(--hue))
-  --codeblock-bg: #f4f7fb #0b1629
-  --codeblock-topbar-bg: #e8eff8 #081324
-  --license-block-bg: rgba(18, 39, 68, 0.03) rgba(225, 238, 255, 0.04)
+  --codeblock-bg: #f7f4ef #1c1b20
+  --codeblock-topbar-bg: #efebe5 #16151a
+  --license-block-bg: rgba(38, 32, 36, 0.03) rgba(250, 243, 232, 0.04)
 
-  --link-underline: tint(0.50,0.16,0.28) tint(0.75,0.13,0.36)
-  --link-hover: tint(0.50,0.16,0.55) tint(0.75,0.13,0.62)
-  --link-active: tint(0.50,0.16,0.75) tint(0.75,0.13,0.8)
+  --link-underline: tint(0.49,0.135,0.28) tint(0.795,0.108,0.36)
+  --link-hover: tint(0.49,0.135,0.55) tint(0.795,0.108,0.62)
+  --link-active: tint(0.49,0.135,0.75) tint(0.795,0.108,0.8)
 
-  --float-panel-bg: #ffffff #12253f
+  --float-panel-bg: #fffdf9 #2e2c32
   --color-selection-bar: rainbow-light rainbow-dark
 
-  --toc-badge-bg: tint(0.50,0.16,0.10) tint(0.75,0.13,0.14)
-  --toc-btn-hover: tint(0.50,0.16,0.06) tint(0.75,0.13,0.10)
-  --toc-btn-active: tint(0.50,0.16,0.11) tint(0.75,0.13,0.16)
+  --toc-badge-bg: tint(0.49,0.135,0.10) tint(0.795,0.108,0.14)
+  --toc-btn-hover: tint(0.49,0.135,0.06) tint(0.795,0.108,0.10)
+  --toc-btn-active: tint(0.49,0.135,0.11) tint(0.795,0.108,0.16)
   --toc-width: calc((100vw - var(--page-width)) / 2 - 1rem)
   --toc-item-active: oklch(0.47 0.15 var(--hue)) oklch(0.80 0.12 var(--hue))
 
-  --surface-card: rgba(255, 255, 255, 0.96) rgba(17, 34, 57, 0.97)
-  --surface-card-hover: rgba(255, 255, 255, 0.94) rgba(21, 46, 74, 0.92)
-  --surface-elevated: rgba(255, 255, 255, 0.97) rgba(17, 34, 58, 0.96)
-  --border-subtle: rgba(18, 39, 68, 0.10) rgba(225, 238, 255, 0.10)
-  --border-strong: rgba(18, 39, 68, 0.18) rgba(225, 238, 255, 0.18)
-  --secondary: rgba(18, 39, 68, 0.74) rgba(225, 238, 255, 0.74)
-  --text-color-lighten: rgba(18, 39, 68, 0.74) rgba(225, 238, 255, 0.74)
-  --text-90: rgba(18, 39, 68, 0.92) rgba(225, 238, 255, 0.92)
-  --text-75: rgba(18, 39, 68, 0.76) rgba(225, 238, 255, 0.76)
-  --text-50: rgba(18, 39, 68, 0.70) rgba(225, 238, 255, 0.72)
+  --surface-card: rgba(255, 253, 248, 0.97) rgba(38, 37, 43, 0.98)
+  --surface-card-hover: #fffefb #2f2c32
+  --surface-elevated: rgba(255, 254, 250, 0.98) rgba(46, 44, 50, 0.98)
+  --border-subtle: rgba(38, 32, 36, 0.10) rgba(250, 243, 232, 0.10)
+  --border-strong: rgba(38, 32, 36, 0.18) rgba(250, 243, 232, 0.18)
+  --secondary: rgba(38, 32, 36, 0.74) rgba(250, 243, 232, 0.74)
+  --text-color-lighten: rgba(38, 32, 36, 0.74) rgba(250, 243, 232, 0.74)
+  --text-90: rgba(38, 32, 36, 0.92) rgba(250, 243, 232, 0.92)
+  --text-75: rgba(38, 32, 36, 0.76) rgba(250, 243, 232, 0.76)
+  --text-50: rgba(38, 32, 36, 0.70) rgba(250, 243, 232, 0.72)
 
-  --scrollbar-bg: rgba(18, 39, 68, 0.28) rgba(225, 238, 255, 0.28)
-  --scrollbar-bg-hover: rgba(18, 39, 68, 0.45) rgba(225, 238, 255, 0.45)
-  --scrollbar-bg-active: rgba(18, 39, 68, 0.6) rgba(225, 238, 255, 0.6)
+  --scrollbar-bg: rgba(38, 32, 36, 0.28) rgba(250, 243, 232, 0.28)
+  --scrollbar-bg-hover: rgba(38, 32, 36, 0.45) rgba(250, 243, 232, 0.45)
+  --scrollbar-bg-active: rgba(38, 32, 36, 0.6) rgba(250, 243, 232, 0.6)
 
   /* 提示块：区分不同提示类型（浅色保证 >= 4.5:1 AA 对比度） */
   --admonitions-color-tip: oklch(0.46 0.14 var(--hue)) oklch(0.75 0.12 var(--hue))
