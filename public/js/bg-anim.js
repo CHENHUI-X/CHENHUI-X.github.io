@@ -87,20 +87,25 @@
       img.src = url;
     }
 
-    // 首图：两张并行解码后直接/柔和显现，不阻塞首屏渲染。
-    reveal(layers[0], wallpapers[0], instantFirst, function () {
-      if (!canRotate) return;
-      // 空闲时预热第二张本地小图，避免到点切换时临时下载。
-      var pre = new Image();
-      pre.decoding = 'async';
-      pre.src = wallpapers[1];
-    });
-
+    reveal(layers[0], wallpapers[0], instantFirst);
     if (!canRotate) return;
 
     var timer = null;
+    var prefetchTimer = null;
+    var prefetched = false;
     function schedule() {
       clearTimeout(timer);
+      clearTimeout(prefetchTimer);
+      if (document.hidden) return;
+      // 第二张图只在首次切换前预热，给弱网留出 30 秒，避免和首屏图文争用带宽。
+      if (!prefetched) {
+        prefetchTimer = setTimeout(function () {
+          var pre = new Image();
+          pre.fetchPriority = 'low';
+          pre.src = wallpapers[1];
+          prefetched = true;
+        }, IMG_INTERVAL / 2);
+      }
       timer = setTimeout(switchWallpaper, IMG_INTERVAL);
     }
 
@@ -124,10 +129,7 @@
     }
 
     // 标签页隐藏时停表，回到前台重新计时，不补切。
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) clearTimeout(timer);
-      else schedule();
-    });
+    document.addEventListener('visibilitychange', schedule);
 
     schedule();
   }

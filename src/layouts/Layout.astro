@@ -95,7 +95,7 @@ const canonicalUrl = Astro.site
 		<meta name="viewport" content="width=device-width" />
 
 		<title>{pageTitle}</title>
-		{routeFontCss && <style id="route-font-subset" set:html={routeFontCss}></style>}
+		{routeFontCss && <style id="route-font-subset" data-swup-theme set:html={routeFontCss}></style>}
 		{fontSubset && <link rel="preload" as="font" type="font/woff2" href={fontSubset.file700} crossorigin="anonymous" />}
 
 		<!-- Google tag (gtag.js) stub + idle-deferred third-party analytics -->
@@ -377,50 +377,6 @@ const canonicalUrl = Astro.site
 	} from "../constants/constants";
 	import { siteConfig } from '../config';
 
-	/* Preload fonts */
-	// (async function() {
-	// 	try {
-	// 		await Promise.all([
-	// 			document.fonts.load("400 1em Roboto"),
-	// 			document.fonts.load("700 1em Roboto"),
-	// 		]);
-	// 		document.body.classList.remove("hidden");
-	// 	} catch (error) {
-	// 		console.log("Failed to load fonts:", error);
-	// 	}
-	// })();
-
-	/* TODO This is a temporary solution for style flicker issue when the transition is activated */
-	/* issue link: https://github.com/withastro/astro/issues/8711, the solution get from here too */
-	/* update: fixed in Astro 3.2.4 */
-	/*
-	function disableAnimation() {
-		const css = document.createElement('style')
-		css.appendChild(
-			document.createTextNode(
-				`*{
-	              -webkit-transition:none!important;
-	              -moz-transition:none!important;
-	              -o-transition:none!important;
-	              -ms-transition:none!important;
-	              transition:none!important
-	              }`
-			)
-		)
-		document.head.appendChild(css)
-
-		return () => {
-			// Force restyle
-			;(() => window.getComputedStyle(document.body))()
-
-			// Wait for next tick before removing
-			setTimeout(() => {
-				document.head.removeChild(css)
-			}, 1)
-		}
-	}
-	*/
-
 	const bannerEnabled = !!document.getElementById('banner-wrapper')
 
 	/* ── 锚点校正：content-visibility 的 contain-intrinsic-size 估算会让落点偏移，用实测 rect 二次校正 ── */
@@ -441,6 +397,18 @@ const canonicalUrl = Astro.site
 		if (!el) return;
 		el.scrollIntoView({ block: 'start', behavior: 'auto' });
 		const margin = Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+		// Swup 和移动目录通过 History API 更新 URL，浏览器不会重新触发 :target。
+		if (el.matches('.custom-md :is(h2, h3)') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			for (const animation of el.getAnimations({ subtree: true })) {
+				if (animation.id === 'chapter-arrival') animation.cancel();
+			}
+			el.animate([{ color: 'var(--primary-strong)' }, { color: 'var(--primary-strong)', offset: 0.45 }, {}],
+				{ id: 'chapter-arrival', duration: 1100, easing: 'ease-out' });
+			if (el.tagName === 'H2' && 'KeyframeEffect' in window && 'pseudoElement' in KeyframeEffect.prototype) {
+				el.animate([{ transform: 'translateY(45%) rotate(-90deg) scale(1.8)' }, { transform: 'translateY(45%)' }],
+					{ id: 'chapter-arrival', pseudoElement: '::before', duration: 680, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+			}
+		}
 		const correct = () => {
 			const top = el.getBoundingClientRect().top;
 			if (Math.abs(top - margin) > 1) window.scrollBy(0, top - margin);
@@ -574,18 +542,6 @@ const canonicalUrl = Astro.site
 		// Swup may re-run inline/module scripts on navigation; attach the hook set once.
 		if ((window as any).__layoutSwupSetup) return;
 		(window as any).__layoutSwupSetup = true;
-		// TODO: temp solution to change the height of the banner
-	/*
-		window.swup.hooks.on('animation:out:start', () => {
-			const path = window.location.pathname
-			const body = document.querySelector('body')
-			if (path[path.length - 1] === '/' && !body.classList.contains('is-home')) {
-				body.classList.add('is-home')
-			} else if (path[path.length - 1] !== '/' && body.classList.contains('is-home')) {
-				body.classList.remove('is-home')
-			}
-		})
-	*/
 		window.swup.hooks.on('link:click', () => {
 			// prevent elements from overlapping the navbar
 			if (!bannerEnabled) {
@@ -607,34 +563,12 @@ const canonicalUrl = Astro.site
 		// Swup clones each container. Keep the already parsed math tree out of
 		// that deep copy, then adopt it before anchor scrolling and page hooks.
 		const incomingBodies = new WeakMap<Document, Element>();
-		let persistedProfileCard: Element | null = null;
 		type IncomingVisit = { to: { document?: Document } };
-		// 字体逐页子集：跟随目标页面 <html style="--font-lxgw: ..."> 与 #route-font-subset 切换，
-		// 避免整包圆体下载，同时按需复用或释放离场 WebGL GazeAvatar 上下文。
 		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
-			const currentCard = document.querySelector('[data-swup-persist="profile-card"]');
-			const incomingCard = visit.to.document?.querySelector('[data-swup-persist="profile-card"]');
-			if (currentCard && incomingCard) {
-				persistedProfileCard = currentCard;
-			} else {
-				persistedProfileCard = null;
+			// Swup 自行保留 data-swup-persist 卡片；仅在目标页没有头像时释放 WebGL。
+			if (!visit.to.document?.querySelector('[data-swup-persist="profile-card"]')) {
 				(window as any).__destroyGazeAvatars?.();
 			}
-			const nextStyle = visit.to.document?.getElementById('route-font-subset')?.textContent;
-			if (nextStyle) {
-				let routeFontEl = document.getElementById('route-font-subset');
-				if (!routeFontEl) {
-					routeFontEl = document.createElement('style');
-					routeFontEl.id = 'route-font-subset';
-					document.head.appendChild(routeFontEl);
-				}
-				routeFontEl.textContent = nextStyle;
-			}
-			const nextFamily = visit.to.document?.documentElement?.style.getPropertyValue('--font-lxgw').trim();
-			if (nextFamily) document.documentElement.style.setProperty('--font-lxgw', nextFamily);
-			else document.documentElement.style.removeProperty('--font-lxgw');
-		}, { before: true, priority: 1 });
-		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
 			countUpObserver?.disconnect();
 			countUpObserver = null;
 			orreryObserver?.disconnect();
@@ -646,17 +580,20 @@ const canonicalUrl = Astro.site
 			body.replaceWith(body.cloneNode(false));
 		}, { before: true });
 		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
-			if (persistedProfileCard) {
-				const nextCard = document.querySelector('[data-swup-persist="profile-card"]');
-				if (nextCard && nextCard !== persistedProfileCard) {
-					nextCard.replaceWith(persistedProfileCard);
-				}
-				persistedProfileCard = null;
-				(window as any).__bootGazeAvatars?.();
-			}
 			const page = visit.to.document;
-			const body = page && incomingBodies.get(page);
-			if (!page || !body) return;
+			if (!page) return;
+			// data-swup-theme 让 Head 插件保留当前字体，正文替换后再同步切换字族和子集。
+			// 若提前替换，旧正文会因新子集缺字而额外下载两个字重的整包字体。
+			const currentStyle = document.getElementById('route-font-subset');
+			const nextStyle = page.getElementById('route-font-subset');
+			if (currentStyle && nextStyle) currentStyle.textContent = nextStyle.textContent;
+			else if (nextStyle) document.head.appendChild(nextStyle.cloneNode(true));
+			else currentStyle?.remove();
+			const nextFamily = page.documentElement.style.getPropertyValue('--font-lxgw').trim();
+			if (nextFamily) document.documentElement.style.setProperty('--font-lxgw', nextFamily);
+			else document.documentElement.style.removeProperty('--font-lxgw');
+			const body = incomingBodies.get(page);
+			if (!body) return;
 			document.querySelector('#post-container .custom-md')?.replaceWith(body);
 			incomingBodies.delete(page);
 		}, { priority: -100 });
@@ -772,10 +709,16 @@ const canonicalUrl = Astro.site
 			const format = (value: number) => (locale ? value.toLocaleString('zh-CN') : String(value)) + suffix;
 			if (reduce || !('IntersectionObserver' in window)) { el.textContent = format(to); return; }
 			const started = performance.now();
+			let previous: number | undefined;
 			const tick = (now: number) => {
+				if (!el.isConnected) return;
 				const p = Math.min(1, (now - started) / 600);
 				const eased = 1 - Math.pow(1 - p, 3);
-				el.textContent = format(Math.round(to * eased));
+				const value = Math.round(to * eased);
+				if (value !== previous) {
+					el.textContent = format(value);
+					previous = value;
+				}
 				if (p < 1) requestAnimationFrame(tick);
 			};
 			requestAnimationFrame(tick);

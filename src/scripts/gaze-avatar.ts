@@ -111,8 +111,6 @@ const BLINK_DURATION_MS = 175;
 
 interface RigInstance {
 	canvas: HTMLCanvasElement;
-	gl: WebGLRenderingContext;
-	program: WebGLProgram;
 	uGazeLoc: WebGLUniformLocation | null;
 	uBlinkLoc: WebGLUniformLocation | null;
 	uHoverLoc: WebGLUniformLocation | null;
@@ -280,8 +278,6 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 
 	const inst: RigInstance = {
 		canvas,
-		gl,
-		program,
 		uGazeLoc: gl.getUniformLocation(program, "uGaze"),
 		uBlinkLoc: gl.getUniformLocation(program, "uBlink"),
 		uHoverLoc: gl.getUniformLocation(program, "uHover"),
@@ -327,14 +323,32 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		inst.lastRectAt = now;
 	};
 
+	// This canvas owns one program. WebGL keeps uniforms across draws, including
+	// blink-only frames where the gaze, hover and CSS transform stay unchanged.
+	let lastX = Number.NaN;
+	let lastY = Number.NaN;
+	let lastBlink = Number.NaN;
+	let lastHover = Number.NaN;
 	const drawFrame = () => {
 		if (!inst.ready) return;
-		inst.gl.useProgram(inst.program);
-		inst.gl.uniform2f(inst.uGazeLoc, inst.gx, inst.gy);
-		inst.gl.uniform1f(inst.uBlinkLoc, inst.blinkVal);
-		inst.gl.uniform1f(inst.uHoverLoc, inst.hover);
-		inst.gl.drawArrays(inst.gl.TRIANGLES, 0, 3);
+		const gazeChanged = lastX !== inst.gx || lastY !== inst.gy;
+		const hoverChanged = lastHover !== inst.hover;
+		if (gazeChanged) {
+			gl.uniform2f(inst.uGazeLoc, inst.gx, inst.gy);
+			lastX = inst.gx;
+			lastY = inst.gy;
+		}
+		if (lastBlink !== inst.blinkVal) {
+			gl.uniform1f(inst.uBlinkLoc, inst.blinkVal);
+			lastBlink = inst.blinkVal;
+		}
+		if (hoverChanged) {
+			gl.uniform1f(inst.uHoverLoc, inst.hover);
+			lastHover = inst.hover;
+		}
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+		if (!gazeChanged && !hoverChanged) return;
 		const rotY = (inst.gx * inst.tiltDegY).toFixed(2);
 		const rotX = (-inst.gy * inst.tiltDegX).toFixed(2);
 		const scale = (1.02 + inst.hover * 0.02).toFixed(3);
@@ -521,54 +535,40 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		inst.rectDirty = true;
 	};
 
+	const onVisibilityChange = () => {
+		if (!inst.ready) return;
+		if (!inst.visible || document.hidden) {
+			if (inst.rafId) window.cancelAnimationFrame(inst.rafId);
+			if (inst.blinkTimer) window.clearTimeout(inst.blinkTimer);
+			inst.rafId = 0;
+			inst.blinkTimer = 0;
+			return;
+		}
+		inst.rectDirty = true;
+		if (!inst.blinkTimer && !inst.blinkStart) {
+			scheduleNextBlink(2200 + Math.random() * 1400);
+		}
+		// Finish an interrupted blink or tilt even when the pointer stays still.
+		if (
+			inst.blinkStart ||
+			inst.targetHover !== inst.hover ||
+			inst.tx !== inst.gx ||
+			inst.ty !== inst.gy
+		) {
+			scheduleTick();
+		}
+	};
+
 	const observer = new IntersectionObserver(
 		(entries) => {
-			const entry = entries[0];
+			const entry = entries[entries.length - 1];
 			if (!entry) return;
 			inst.visible = entry.isIntersecting;
-			if (inst.visible) {
-				inst.rectDirty = true;
-				if (
-					inst.ready &&
-					!document.hidden &&
-					!inst.blinkTimer &&
-					inst.blinkStart === 0
-				) {
-					scheduleNextBlink(2200 + Math.random() * 1400);
-				}
-				if (Math.abs(inst.tx - inst.gx) + Math.abs(inst.ty - inst.gy) > 0.002) {
-					scheduleTick();
-				}
-			} else {
-				if (inst.rafId !== 0) {
-					window.cancelAnimationFrame(inst.rafId);
-					inst.rafId = 0;
-				}
-				if (inst.blinkTimer) {
-					window.clearTimeout(inst.blinkTimer);
-					inst.blinkTimer = 0;
-				}
-			}
+			onVisibilityChange();
 		},
 		{ rootMargin: "120px" },
 	);
 	observer.observe(canvas);
-
-	const onVisibilityChange = () => {
-		if (document.hidden) {
-			if (inst.blinkTimer) {
-				window.clearTimeout(inst.blinkTimer);
-				inst.blinkTimer = 0;
-			}
-		} else if (
-			inst.ready &&
-			inst.visible &&
-			!inst.blinkTimer &&
-			inst.blinkStart === 0
-		) {
-			scheduleNextBlink(2200 + Math.random() * 1400);
-		}
-	};
 
 	window.addEventListener("pointermove", onPointerMove, { passive: true });
 	document.documentElement.addEventListener("mouseleave", onPointerLeave, {
@@ -582,6 +582,8 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	hoverTarget.addEventListener("mouseleave", onHoverLeave, { passive: true });
 
 	inst.destroy = () => {
+		if (instances.get(canvas) !== inst) return;
+		inst.ready = false;
 		if (inst.rafId !== 0) window.cancelAnimationFrame(inst.rafId);
 		if (inst.idleTimer) window.clearTimeout(inst.idleTimer);
 		if (inst.blinkTimer) window.clearTimeout(inst.blinkTimer);
@@ -607,6 +609,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 
 	Promise.all([loadImage(baseSrc), loadImage(maskSrc)])
 		.then(([baseImg, maskImg]) => {
+			if (instances.get(canvas) !== inst) return;
 			if (!canvas.isConnected) {
 				inst.destroy();
 				return;

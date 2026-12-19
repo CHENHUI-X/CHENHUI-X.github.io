@@ -20,7 +20,7 @@ interface AnimState {
 }
 
 let observer: IntersectionObserver | null = null;
-let states = new Map<HTMLElement, AnimState>();
+const states = new Map<HTMLElement, AnimState>();
 let bound = false;
 let reduceMotion = false;
 let lowPower = false;
@@ -172,7 +172,7 @@ function teardown(): void {
 	for (const state of states.values()) {
 		if (!state.video.paused) state.video.pause();
 	}
-	states = new Map();
+	states.clear();
 }
 
 /** Swup 离场时调用：暂停并释放当前页的 observer。 */
@@ -182,12 +182,10 @@ export function resetMarkdownAnimations(): void {
 
 /** 初始化当前页面的所有动画演示（Swup page:view 与首屏各调用一次）。 */
 export function initMarkdownAnimations(): void {
-	bindGlobal();
 	teardown();
-	const figures = Array.from(
-		document.querySelectorAll<HTMLElement>(".custom-md .md-anim"),
-	);
+	const figures = document.querySelectorAll<HTMLElement>(".custom-md .md-anim");
 	if (!figures.length) return;
+	bindGlobal();
 	ensureObserver();
 
 	for (const el of figures) {
