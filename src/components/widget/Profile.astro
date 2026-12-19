@@ -11,7 +11,7 @@ const config = profileConfig;
        class="group block relative mx-auto mt-1 lg:mt-0 mb-3
        max-w-[7.25rem] overflow-hidden rounded-full ring-2 ring-transparent hover:ring-[var(--primary)]/55 transition-[box-shadow,transform] duration-250 active:scale-95">
         <div class="relative mx-auto lg:w-full h-full lg:mt-0 aspect-square overflow-hidden">
-            <ImageWrapper src={config.avatar || ""} alt="Profile Image of the Author" widths={[116, 232]} sizes="116px" loading="eager" class="mx-auto lg:w-full h-full lg:mt-0"></ImageWrapper>
+            <ImageWrapper src={config.avatar || ""} alt="Profile Image of the Author" width={232} height={232} loading="eager" fetchpriority="high" class="mx-auto lg:w-full h-full lg:mt-0"></ImageWrapper>
             <canvas
                 class="gaze-avatar-canvas pointer-events-none absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300"
                 data-gaze-mask={url("/images/avatar-rig-mask.webp")}
@@ -76,12 +76,16 @@ const config = profileConfig;
         (window as any).__destroyGazeAvatars = destroyGazeAvatars;
         if (sidebarVisible.matches) initGazeAvatars();
     };
+    (window as any).__bootGazeAvatars = bootGaze;
     if ("requestIdleCallback" in window) {
         window.requestIdleCallback(bootGaze, { timeout: 700 });
     } else {
         setTimeout(bootGaze, 200);
     }
-    sidebarVisible.addEventListener("change", bootGaze);
-    document.addEventListener("swup:page:view", bootGaze);
+    if (!(window as any).__gazeAvatarBound) {
+        (window as any).__gazeAvatarBound = true;
+        sidebarVisible.addEventListener("change", () => (window as any).__bootGazeAvatars?.());
+        document.addEventListener("astro:page-load", () => (window as any).__bootGazeAvatars?.());
+    }
 </script>
 

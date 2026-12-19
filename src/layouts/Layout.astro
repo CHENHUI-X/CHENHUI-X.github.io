@@ -160,7 +160,7 @@ const canonicalUrl = Astro.site
 					observeFooters();
 				};
 				// Swup 会替换 main 内的 footer，导航后重新观察当前页脚
-				document.addEventListener('swup:page:view', function () {
+				document.addEventListener('astro:page-load', function () {
 					observeFooters();
 				});
 				var scheduleAnalytics = function () {
@@ -607,11 +607,19 @@ const canonicalUrl = Astro.site
 		// Swup clones each container. Keep the already parsed math tree out of
 		// that deep copy, then adopt it before anchor scrolling and page hooks.
 		const incomingBodies = new WeakMap<Document, Element>();
+		let persistedProfileCard: Element | null = null;
 		type IncomingVisit = { to: { document?: Document } };
 		// 字体逐页子集：跟随目标页面 <html style="--font-lxgw: ..."> 与 #route-font-subset 切换，
-		// 避免整包圆体下载，同时同步释放离场 WebGL GazeAvatar 上下文。
+		// 避免整包圆体下载，同时按需复用或释放离场 WebGL GazeAvatar 上下文。
 		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
-			(window as any).__destroyGazeAvatars?.();
+			const currentCard = document.querySelector('[data-swup-persist="profile-card"]');
+			const incomingCard = visit.to.document?.querySelector('[data-swup-persist="profile-card"]');
+			if (currentCard && incomingCard) {
+				persistedProfileCard = currentCard;
+			} else {
+				persistedProfileCard = null;
+				(window as any).__destroyGazeAvatars?.();
+			}
 			const nextStyle = visit.to.document?.getElementById('route-font-subset')?.textContent;
 			if (nextStyle) {
 				let routeFontEl = document.getElementById('route-font-subset');
@@ -638,6 +646,14 @@ const canonicalUrl = Astro.site
 			body.replaceWith(body.cloneNode(false));
 		}, { before: true });
 		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
+			if (persistedProfileCard) {
+				const nextCard = document.querySelector('[data-swup-persist="profile-card"]');
+				if (nextCard && nextCard !== persistedProfileCard) {
+					nextCard.replaceWith(persistedProfileCard);
+				}
+				persistedProfileCard = null;
+				(window as any).__bootGazeAvatars?.();
+			}
 			const page = visit.to.document;
 			const body = page && incomingBodies.get(page);
 			if (!page || !body) return;

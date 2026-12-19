@@ -162,7 +162,10 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 				resolve(img);
 			}
 		};
-		img.onerror = (err) => reject(err);
+		img.onerror = (err) => {
+			imageCache.delete(src);
+			reject(err);
+		};
 		img.src = src;
 	});
 	imageCache.set(src, promise);
