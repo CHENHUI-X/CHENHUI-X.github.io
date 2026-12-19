@@ -35,6 +35,7 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const learningNavigation = getLearningPathNavigation(entry.slug);
 const { Content, headings, remarkPluginFrontmatter } = await entry.render();
+const titleBreak = entry.data.title.indexOf("：") + 1;
 
 const mathFonts = remarkPluginFrontmatter.mathFonts ?? [];
 const hasMath = Boolean(remarkPluginFrontmatter.hasMath);
@@ -70,7 +71,8 @@ const jsonLd = {
                 <AtlasChart />
                 <div class="atlas-band-inner">
                     <!-- word count and reading time -->
-                    <div class="flex flex-wrap flex-row atlas-article-meta gap-4 md:gap-5 mb-3 onload-animation tabular-nums">
+                    <div class="flex flex-wrap items-center atlas-article-meta gap-x-3 gap-y-1 md:gap-x-5 mb-3 onload-animation tabular-nums">
+                        <span class="atlas-eyebrow">阅读笔记</span>
                         <div class="flex flex-row items-center">
                             <div class="meta-icon">
                                 <Icon name="material-symbols:notes-rounded" class="text-[0.95rem]"></Icon>
@@ -100,14 +102,11 @@ const jsonLd = {
 
                     <!-- title -->
                     <div class="relative onload-animation">
-                        <div class="atlas-eyebrow mb-2.5">
-                            {entry.data.category || "Note"} · 阅读笔记
-                        </div>
                         <h1
                             data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
-                            class="relative transition w-full block atlas-title"
+                            class="relative transition w-full block atlas-title break-words"
                         >
-                            {entry.data.title}
+                            {entry.data.title.slice(0, titleBreak)}<span class="inline-block max-w-full">{entry.data.title.slice(titleBreak)}</span>
                         </h1>
                     </div>
 

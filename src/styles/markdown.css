@@ -1,8 +1,12 @@
-/* Tailwind Typography's .prose-base sets 1rem (14px on mobile); raise the
-   article measure explicitly so Chinese body text stays comfortable. */
 .prose.custom-md {
     font-size: 16px;
     line-height: 1.85;
+    color: var(--text-90);
+    overflow-wrap: anywhere;
+}
+
+.prose.custom-md :is(h1, h2, h3, h4, strong) {
+    color: var(--deep-text);
 }
 
 @media (min-width: 768px) {
@@ -12,13 +16,6 @@
 }
 
 .custom-md {
-    font-size: 16px;
-    line-height: 1.85;
-
-    @media (min-width: 768px) {
-        font-size: 17px;
-    }
-
     h1 {
         @apply text-3xl;
     }
@@ -37,18 +34,27 @@
 
     h2 {
         position: relative;
-        padding-bottom: 0.55rem;
-        border-bottom: none;
+        padding-bottom: 0.6em;
 
+        &::before,
         &::after {
             content: "";
-            display: block;
-            width: 2.5rem;
-            height: 1.5px;
-            margin-top: 0.6rem;
-            border-radius: 2px;
+            position: absolute;
+            bottom: 0;
+        }
+        &::before {
+            left: 0;
+            width: 0.45em;
+            height: 0.45em;
+            transform: translateY(45%);
             background: var(--primary);
-            opacity: 0.8;
+            clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+        }
+        &::after {
+            left: 0.65em;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, var(--primary), var(--line-divider) 5rem, transparent);
         }
     }
 
@@ -56,11 +62,7 @@
         scroll-margin-top: 5.5rem;
     }
 
-    p {
-        line-height: 1.85;
-        max-width: 42em;
-    }
-
+    p,
     li,
     blockquote {
         max-width: 42em;
@@ -76,9 +78,10 @@
             }
         }
 
-        &:hover {
+        &:hover, &:focus-within, &:target {
             .anchor {
                 @apply opacity-100 !important;
+                color: var(--primary);
             }
         }
     }
@@ -117,13 +120,8 @@
         margin-inline: 0.2em;
         border-radius: 0.375rem;
         border: none;
-        font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-        &:before {
-            content:none;
-        }
-        &:after {
-            content:none;
-        }
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
     }
 
     code {
@@ -147,8 +145,11 @@
         align-items: center;
         justify-content: center;
         flex: none;
-        width: 28px;
-        height: 28px;
+        margin-inline-start: auto;
+        box-sizing: border-box;
+        height: 32px;
+        padding-inline: 2rem 0.75rem;
+        font: 600 0.8125rem/1 var(--font-display);
         border-radius: 0.5rem;
         background: var(--btn-plain-bg-hover);
         border: 1px solid var(--border-subtle);
@@ -156,6 +157,16 @@
         cursor: pointer;
         transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform var(--control-return);
         -webkit-tap-highlight-color: transparent;
+    }
+    .copy-btn::after {
+        content: "复制";
+    }
+    .copy-btn.success::after {
+        content: "已复制";
+    }
+    .copy-btn[data-state="failed"]::after {
+        content: "请手动复制";
+        color: var(--admonitions-color-caution);
     }
     @media (hover: hover) and (pointer: fine) {
         .copy-btn:hover {
@@ -181,7 +192,7 @@
     .copy-btn-icon {
         position: absolute;
         top: 50%;
-        left: 50%;
+        left: 1.1rem;
         width: 1rem;
         height: 1rem;
         transform: translate(-50%, -50%);
@@ -193,7 +204,7 @@
         -webkit-mask-size: contain;
         mask-size: contain;
         pointer-events: none;
-        transition: opacity 150ms ease;
+        transition: opacity 150ms ease, transform var(--control-return);
     }
     .copy-btn .copy-icon {
         opacity: 1;
@@ -205,11 +216,13 @@
     }
     .copy-btn .success-icon {
         opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
         -webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 -960 960 960' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m389-377.13 294.7-294.7q12.58-12.67 29.52-12.67 16.93 0 29.61 12.67 12.67 12.68 12.67 29.53 0 16.86-12.28 29.14L419.07-288.41q-12.59 12.67-29.52 12.67-16.94 0-29.62-12.67L217.41-430.93q-12.67-12.68-12.79-29.45-.12-16.77 12.55-29.45 12.68-12.67 29.62-12.67 16.93 0 29.28 12.67L389-377.13Z'/%3E%3C/svg%3E");
         mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 -960 960 960' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m389-377.13 294.7-294.7q12.58-12.67 29.52-12.67 16.93 0 29.61 12.67 12.67 12.68 12.67 29.53 0 16.86-12.28 29.14L419.07-288.41q-12.59 12.67-29.52 12.67-16.94 0-29.62-12.67L217.41-430.93q-12.67-12.68-12.79-29.45-.12-16.77 12.55-29.45 12.68-12.67 29.62-12.67 16.93 0 29.28 12.67L389-377.13Z'/%3E%3C/svg%3E");
     }
     .copy-btn.success .success-icon {
         opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
     }
 
     .expressive-code {
@@ -259,7 +272,8 @@
 
         th {
             @apply py-3 px-4 text-left font-bold;
-            background: rgba(128, 128, 128, 0.05);
+            background: var(--btn-regular-bg);
+            color: var(--primary-strong);
             border-bottom: 1px solid var(--border-subtle);
             overflow-wrap: anywhere;
         }
@@ -275,8 +289,10 @@
             border-top: none;
         }
 
-        tr:hover td {
-            background: rgba(128, 128, 128, 0.03);
+        @media (hover: hover) {
+            tr:hover td {
+                background: var(--btn-plain-bg-hover);
+            }
         }
     }
 
@@ -285,6 +301,13 @@
             display: block;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            scrollbar-width: thin;
+
+            :is(th, td) {
+                min-width: 7em;
+                padding-inline: 0.75rem;
+            }
         }
     }
 
@@ -296,11 +319,6 @@
         max-height: 500px;
         object-fit: contain;
         border-radius: 0.5rem;
-    }
-
-    :root.dark .custom-md img {
-        background: rgba(255, 255, 255, 0.06);
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
     }
 
     /* 动画演示：GIF 已由插件替换为轻量视频，封面静态展示、进入视口才播放 */
@@ -499,8 +517,13 @@
 
 }
 
+:root.dark .custom-md img {
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
 /* Preserve the transparent paper figure on its intended white canvas. */
-.custom-md img[src$="/sourced/roformer-figure-1.svg"] {
+:root .custom-md img[src$="/sourced/roformer-figure-1.svg"] {
     background: #fff;
 }
 

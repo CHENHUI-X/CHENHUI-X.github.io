@@ -1,20 +1,40 @@
-.expressive-code {
+/* The library resets .expressive-code .frame with all:unset on first use. */
+.custom-md .expressive-code {
     .frame {
-        @apply !shadow-none;
+        box-shadow: none;
         border: 1px solid var(--border-subtle);
         border-radius: 0.75rem;
         overflow: hidden;
         transition: border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
+    .code-toolbar + pre {
+        border: none;
+        border-radius: 0;
+    }
+
     pre {
         scrollbar-width: thin;
         scrollbar-color: var(--scrollbar-bg) transparent;
+        overflow-wrap: normal;
+    }
+    pre:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: -2px;
     }
 
-    &:hover .frame {
+    &:is(:focus-within, :hover) .frame {
         border-color: color-mix(in oklab, var(--primary) 30%, var(--border-strong));
         box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .ec-line:hover:not(.mark, .ins, .del) {
+            background-color: var(--btn-plain-bg-hover);
+        }
+        .ec-line:hover .gutter {
+            color: var(--primary-strong);
+        }
     }
 
     .title {
@@ -22,11 +42,7 @@
     }
 }
 
-:root.dark .expressive-code .frame {
-    border: 1px solid var(--border-subtle);
-}
-
-:root.dark .expressive-code:hover .frame {
+:root.dark .expressive-code:is(:focus-within, :hover) .frame {
     border-color: color-mix(in oklab, var(--primary) 35%, var(--border-strong));
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.36);
 }
@@ -76,7 +92,7 @@
 @media (max-width: 767px) {
     /* 移动端：代码不再强制折行，改为横向滚动；压缩内边距与字号让更多字符可见 */
     .custom-md .expressive-code {
-        --ec-codeFontSize: 0.8125rem;
+        --ec-codeFontSize: 0.84375rem;
         --ec-codeLineHt: 1.45rem;
         --ec-codePadBlk: 0.75rem;
         --ec-codePadInl: 0.85rem;

@@ -13,27 +13,62 @@ const article = topic?.articles.find((item) => item.slug === slug);
 ---
 {topic && article && (
     <aside
-        class="mb-6 p-4 rounded-[var(--radius-inner)] bg-[var(--atlas-tint-strong)] border border-[var(--atlas-border)] border-l-[3px] !border-l-[var(--primary)] text-sm transition-colors duration-200"
+        class="mb-6 pb-5 border-b border-[var(--atlas-rule)]"
         aria-label="文章定位"
         data-article-context
     >
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2 text-[0.8125rem] text-[var(--secondary)]">
-            <span class="inline-flex items-center gap-1 font-medium">
-                <Icon name="material-symbols:layers-outline-rounded" class="text-[0.95rem] text-[var(--primary)]" />
-                本文位置：
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 text-sm">
+            <span class="inline-flex items-center gap-1 text-[var(--secondary)]">
+                <Icon name="material-symbols:layers-outline-rounded" class="text-base text-[var(--primary)]" />
+                <a class="hover:underline underline-offset-4" href="/topics/">主题目录</a>
+                <Icon name="material-symbols:chevron-right-rounded" class="text-base" />
                 <a class="text-[var(--primary-strong)] font-semibold hover:underline underline-offset-4" href={`/topics/#${topic.id}`}>{topic.title}</a>
             </span>
-            <span class="opacity-35">·</span>
-            <a class="text-[var(--primary-strong)] font-medium hover:underline underline-offset-4" href="/topics/">全站主题目录</a>
             {series && (
-                <>
-                    <span class="opacity-35">·</span>
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--primary)]/12 text-[var(--primary-strong)] font-semibold tabular-nums" data-series-position>
-                        显存系列第 {series.position} / {series.total} 篇 · <a class="underline-offset-2 hover:underline" href="/topics/#llm-memory">查看顺序</a>
+                <a class="inline-flex items-center gap-2 md:ml-auto text-[var(--primary-strong)] tabular-nums text-[0.8125rem] hover:underline underline-offset-4"
+                   data-series-position href={`/topics/#${topic.id}`}>
+                    <span class="series-orbit" aria-hidden="true">
+                        {Array.from({ length: series.total }, (_, i) =>
+                            <span class:list={{ current: i + 1 === series.position }} />
+                        )}
                     </span>
-                </>
+                    第 {series.position} / {series.total} 篇 · 查看顺序
+                </a>
             )}
         </div>
-        <p class="text-75 leading-relaxed text-[0.875rem]">{article.purpose}</p>
+        <p class="text-75 leading-relaxed text-[0.9375rem]">{article.purpose}</p>
     </aside>
 )}
+
+<style>
+    a {
+        min-height: 1.75rem;
+        display: inline-flex;
+        align-items: center;
+    }
+    .series-orbit {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(var(--meta-divider), var(--meta-divider)) center / 100% 1px no-repeat;
+    }
+    .series-orbit span {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--card-bg);
+        border: 1px solid var(--primary);
+    }
+    .series-orbit .current {
+        background: var(--primary);
+        box-shadow: 0 0 0 2px var(--toc-badge-bg);
+        transform: scale(1.5);
+        transition: transform var(--control-return);
+    }
+    a:is(:hover, :focus-visible) .current {
+        transform: scale(1.9);
+    }
+    @media (pointer: coarse) {
+        a { min-height: 40px; }
+    }
+</style>

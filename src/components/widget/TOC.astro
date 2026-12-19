@@ -18,19 +18,10 @@ for (const heading of headings) {
 const className = Astro.props.class;
 const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
 
-const removeTailingHash = (text: string) => {
-	let lastIndexOfHash = text.lastIndexOf("#");
-	if (lastIndexOfHash !== text.length - 1) {
-		return text;
-	}
-
-	return text.substring(0, lastIndexOfHash);
-};
-
 const maxLevel = siteConfig.toc.depth;
 ---
 {isPostsRoute &&
-<table-of-contents class:list={[className, "block group relative"]}>
+<table-of-contents role="navigation" aria-label="文章章节" class:list={[className, "block relative"]}>
     {headings.filter((heading) => heading.depth < minDepth + maxLevel).map((heading) =>
             <a href={`#${heading.slug}`} class:list={["flex items-start gap-2 relative transition w-full rounded-lg py-1.5 pr-2 hover:bg-[var(--toc-btn-hover)] active:bg-[var(--toc-btn-active)]",
                 {
@@ -39,27 +30,48 @@ const maxLevel = siteConfig.toc.depth;
                     "pl-9": heading.depth == minDepth + 2,
                 }
             ]}>
-                <div class:list={["transition leading-snug", {
-                    "text-[var(--text-90)] text-[0.84rem] font-medium": heading.depth == minDepth,
-                    "text-[var(--text-75)] text-[0.79rem]": heading.depth == minDepth + 1,
-                    "text-[var(--secondary)] text-[0.76rem]": heading.depth == minDepth + 2,
-                }]}>{removeTailingHash(heading.text)}</div>
+                <div class:list={["transition-colors leading-snug break-words min-w-0", {
+                    "text-[var(--text-90)] text-sm font-semibold": heading.depth == minDepth,
+                    "text-[var(--text-75)] text-[0.8125rem]": heading.depth == minDepth + 1,
+                    "text-[var(--secondary)] text-[0.8rem]": heading.depth == minDepth + 2,
+                }]}>{heading.text.replace(/#$/, "")}</div>
             </a>
     )}
     <div id="active-indicator" style="opacity: 0"
          class:list={[{'hidden': headings.length == 0},
-             "absolute top-0 left-0 w-[3px] rounded-full bg-[var(--primary)] z-0 pointer-events-none origin-top transition-[translate,opacity] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_0_8px_var(--primary)]"]}
+             "absolute top-0 left-0 w-[3px] rounded-full bg-[var(--primary)] z-0 pointer-events-none origin-top transition-[translate,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_0_8px_var(--primary)]"]}
     ></div>
 </table-of-contents>}
 
 <!-- visible class 由 JS 动态添加/移除，标识当前阅读的章节 -->
 <style>
+    table-of-contents::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 1px;
+        width: 1px;
+        background: var(--line-color);
+    }
+    #active-indicator::before {
+        content: "";
+        position: absolute;
+        top: 0.8rem;
+        left: -3px;
+        width: 9px;
+        height: 9px;
+        border: 2px solid var(--card-bg);
+        background: var(--primary);
+        box-shadow: 0 0 0 2px var(--toc-badge-bg);
+        border-radius: 50%;
+    }
     table-of-contents a {
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
         transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
                     background-color 180ms ease,
                     color 180ms ease !important;
     }
-    @media (hover: hover) and (pointer: fine) {
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
         table-of-contents a:hover {
             transform: translateX(2px);
         }
@@ -69,11 +81,15 @@ const maxLevel = siteConfig.toc.depth;
     }
     a.visible > div {
         color: var(--primary-strong);
-        font-weight: 700;
+        /* Keep the same text measure as the inactive state for the animated rail. */
+        text-shadow: 0.25px 0 currentColor;
     }
 </style>
 
 <script>
+// Ignore the sticky header and a small tolerance around the 5.5rem anchor.
+const readingTop = 90;
+
 class TableOfContents extends HTMLElement {
     tocEl: HTMLElement | null = null;
     visibleClass = "visible";
@@ -96,7 +112,7 @@ class TableOfContents extends HTMLElement {
     constructor() {
         super();
         this.observer = new IntersectionObserver(
-            this.markVisibleSection, { threshold: 0 }
+            this.markVisibleSection, { rootMargin: `-${readingTop}px 0px 0px` }
         );
     };
 
@@ -191,7 +207,7 @@ class TableOfContents extends HTMLElement {
                 lo = mid + 1;
                 continue;
             }
-            if (sec.getBoundingClientRect().bottom <= 0) {
+            if (sec.getBoundingClientRect().bottom <= readingTop) {
                 lo = mid + 1;
             } else {
                 hi = mid;
@@ -201,21 +217,13 @@ class TableOfContents extends HTMLElement {
         for (let i = start; i < len; i++) {
             const section = this.sections[i];
             if (!section) continue;
-            const { top: offsetTop, bottom: offsetBottom } = section.getBoundingClientRect();
-            if (
-                this.isInRange(offsetTop, 0, vh) ||
-                this.isInRange(offsetBottom, 0, vh) ||
-                (offsetTop < 0 && offsetBottom > vh)
-            ) {
-                this.markActiveHeading(i);
-            } else if (offsetTop > vh) {
+            const { top, bottom } = section.getBoundingClientRect();
+            if (top < vh && bottom > readingTop) {
+                this.active[i] = true;
+            } else if (top > vh) {
                 break;
             }
         }
-    };
-
-    markActiveHeading = (idx: number)=> {
-        this.active[idx] = true;
     };
 
     handleAnchorClick = (event: Event) => {
@@ -226,16 +234,12 @@ class TableOfContents extends HTMLElement {
         if (anchor) {
             const id = decodeURIComponent(anchor.hash?.substring(1));
             const idx = this.headingIdxMap.get(id);
-            if (idx !== undefined) {
+            if (idx !== undefined && !this.active[idx]) {
                 this.anchorNavTarget = this.headings[idx];
             } else {
                 this.anchorNavTarget = null;
             }
         }
-    };
-
-    isInRange(value: number, min: number, max: number) {
-        return min < value && value < max;
     };
 
     initTimer: ReturnType<typeof setTimeout> | undefined;

@@ -44,11 +44,14 @@ async function handleCopyClick(e: MouseEvent) {
     if (!button) return;
     const preEle = button.closest(".frame")?.querySelector("pre") ?? button.closest(".expressive-code")?.querySelector("pre");
     const codeEle = preEle?.querySelector("code");
-    const code = Array.from(codeEle?.querySelectorAll(".code:not(summary *)") ?? [])
-        .map(el => el.textContent)
-        .map(t => t === "\n" ? "" : t)
-        .join("\n");
+    if (!codeEle) return;
+    const lines = codeEle.querySelectorAll(".code:not(summary *)");
+    const code = lines.length
+        ? Array.from(lines, el => el.textContent === "\n" ? "" : el.textContent).join("\n")
+        : codeEle.textContent ?? "";
+    if (!code) return;
     const copied = await writeCode(code);
+    if (!button.isConnected) return;
 
     const timeoutId = button.getAttribute("data-timeout-id");
     if (timeoutId) {
@@ -64,6 +67,7 @@ async function handleCopyClick(e: MouseEvent) {
     const newTimeoutId = setTimeout(() => {
         button.classList.remove("success");
         button.removeAttribute("data-state");
+        button.removeAttribute("data-timeout-id");
         button.setAttribute("aria-label", "复制代码");
         if (status) status.textContent = "";
     }, 1400);
@@ -77,18 +81,3 @@ if (!(window as any).__copyClickBound) {
     document.addEventListener("click", handleCopyClick);
 }
 </script>
-
-<style is:global>
-    .custom-md .katex-display {
-        text-align: center !important;
-    }
-    .custom-md img {
-        display: block !important;
-        margin: 0 auto !important;
-        max-width: 100% !important;
-        height: auto !important;
-        max-height: 500px;
-        object-fit: contain;
-        border-radius: 0.5rem;
-    }
-</style>
