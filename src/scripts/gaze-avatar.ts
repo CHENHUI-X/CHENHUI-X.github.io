@@ -1,14 +1,4 @@
-/**
- * Ultra-lightweight WebGL1 2.5D Live2D-style Avatar Rig (zero external libraries).
- *
- * Features:
- * - True continuous 60/120fps starry-iris cursor tracking inside pixel-exact eye sockets
- *   (zero frame switching, zero crossfade ghosting, preserves real eyelashes & bangs).
- * - 2-pass relief-depth 2.5D head-turn parallax + subtle specular starlight catchlight.
- * - Natural curved anime eyelid blinking (with occasional cute double-blink).
- * - Zero idle CPU/GPU usage: rAF stops completely when gaze settles and between blinks;
- *   IntersectionObserver pauses off-screen avatars; respects prefers-reduced-motion.
- */
+/** Portrait parallax, cursor tracking and blinking. Idle and hidden canvases stop drawing. */
 
 const VERT_SRC = `
 attribute vec2 aPos;
@@ -23,79 +13,29 @@ const FRAG_SRC = `
 precision mediump float;
 varying vec2 vUv;
 uniform sampler2D uTex;
-uniform sampler2D uMask;
 uniform vec2 uGaze;
 uniform float uBlink;
 uniform float uHover;
 
 void main() {
-	// Safe subtle inner zoom so 2.5D parallax never clamps borders
-	vec2 uv = (vUv - 0.5) * 0.962 + 0.5;
+	// Portrait coordinates are relative to the uncropped square, before CSS framing.
+	vec2 pos = (vUv - vec2(0.5, 0.505)) / vec2(0.32, 0.345);
+	float depth = 1.0 - smoothstep(0.12, 1.0, length(pos));
+	vec2 uv = vUv - uGaze * depth * vec2(0.011, 0.008);
+	vec2 center = uv.x < 0.49 ? vec2(0.380, 0.485) : vec2(0.579, 0.482);
+	vec2 d = uv - center;
+	float eye = 1.0 - smoothstep(0.35, 1.0, length(d / vec2(0.048, 0.036)));
+	uv -= uGaze * vec2(0.006, 0.004) * eye;
 
-	// 2-step relief depth parallax for authentic 2.5D head turn
-	float d0 = texture2D(uMask, uv).b;
-	vec2 roughShift = -uGaze * (d0 - 0.35) * vec2(0.020, 0.016);
-	float d1 = texture2D(uMask, clamp(uv + roughShift, 0.002, 0.998)).b;
-	float depth = mix(d0, d1, 0.55);
+	// Compress the painted pupils within the lenses, keeping the frames still.
+	float lid = (1.0 - smoothstep(0.024, 0.046, abs(d.x)))
+						* (1.0 - smoothstep(0.022, 0.036, abs(d.y)));
+	float closedY = center.y + 0.030 * clamp((uv.y - center.y) * 180.0, -1.0, 1.0);
+	uv.y = mix(uv.y, closedY, uBlink * lid);
+	vec3 col = texture2D(uTex, uv).rgb;
+	vec2 glint = (d - vec2(-0.009, -0.008) - uGaze * 0.009) * 150.0;
+	col += vec3(0.18, 0.21, 0.25) * exp(-dot(glint, glint)) * uHover * (1.0 - uBlink);
 
-	vec2 headShift = -uGaze * (depth - 0.35) * vec2(0.024, 0.019);
-	vec2 wuv = clamp(uv + headShift, 0.002, 0.998);
-
-	vec3 col = texture2D(uTex, wuv).rgb;
-	vec3 m = texture2D(uMask, wuv).rgb;
-	float aperture = m.r;
-
-	if (aperture > 0.008) {
-		// Exact eye-socket local coordinates aligned to character's -10.7 deg head tilt
-		vec2 eyeC = wuv.x < 0.5 ? vec2(0.3164, 0.5000) : vec2(0.6895, 0.4355);
-		vec2 eyeR = wuv.x < 0.5 ? vec2(0.0898, 0.0820) : vec2(0.0938, 0.0840);
-		vec2 dEye = wuv - eyeC;
-		const float CS = 0.9820;
-		const float SN = 0.1889;
-		float lx = (dEye.x * CS - dEye.y * SN) / eyeR.x;
-		float ly = (dEye.x * SN + dEye.y * CS) / eyeR.y;
-
-		// Continuous starry-iris slide inside clipped eye socket
-		vec2 irisShift = uGaze * vec2(0.0195, 0.0145);
-		vec2 irisUv = clamp(wuv - irisShift, 0.002, 0.998);
-		float irisMask = smoothstep(0.08, 0.72, texture2D(uMask, irisUv).g);
-		vec3 irisCol = texture2D(uTex, irisUv).rgb;
-
-		// Realistic anime sclera with cool upper-lid ambient shadow
-		float lidAo = smoothstep(-0.82, 0.18, ly);
-		vec3 scleraCol = mix(vec3(0.73, 0.76, 0.87), vec3(0.948, 0.928, 0.952), lidAo);
-		scleraCol *= 1.0 - 0.055 * min(1.2, lx * lx);
-
-		vec3 eyeCol = mix(scleraCol, irisCol, irisMask);
-
-		// Dynamic wet-eye optical catchlight tracking slightly faster than iris
-		vec2 glintPos = vec2(-0.20, -0.28) + uGaze * vec2(0.30, 0.22);
-		vec2 dg = (vec2(lx, ly) - glintPos) * 5.0;
-		float glint = exp(-dot(dg, dg));
-		eyeCol += vec3(0.96, 0.98, 1.0) * glint * (0.24 + 0.20 * uHover) * irisMask;
-
-		// Curved anime eyelid blink sweep
-		if (uBlink > 0.002) {
-			float arch = -0.20 * (1.0 - min(1.0, lx * lx));
-			float lidEdge = mix(-1.12, 0.78, uBlink) + arch * (1.0 - 0.55 * uBlink);
-			float lowerEdge = mix(1.08, 0.75, uBlink);
-
-			float upperClosed = 1.0 - smoothstep(lidEdge - 0.065, lidEdge + 0.065, ly);
-			float lowerClosed = smoothstep(lowerEdge - 0.055, lowerEdge + 0.055, ly);
-			float closed = clamp(upperClosed + lowerClosed, 0.0, 1.0);
-
-			vec3 lidSkin = mix(vec3(0.80, 0.72, 0.79), vec3(0.875, 0.775, 0.815), smoothstep(-0.9, 0.7, ly));
-			float lashDist = (ly - lidEdge) / 0.08;
-			float lash = exp(-lashDist * lashDist) * smoothstep(0.02, 0.18, uBlink) * (1.0 - smoothstep(0.72, 1.04, abs(lx)));
-			vec3 closedCol = mix(lidSkin, vec3(0.14, 0.17, 0.30), lash * 0.92);
-
-			eyeCol = mix(eyeCol, closedCol, closed);
-		}
-
-		col = mix(col, eyeCol, smoothstep(0.05, 0.86, aperture));
-	}
-
-	// Subtle directional specular sheen across hair & face as head turns
 	vec2 lit = (vUv - 0.5) * 2.0;
 	float rim = dot(lit, uGaze) * 0.028 * depth;
 	col = clamp(col + vec3(rim), 0.0, 1.0);
@@ -215,9 +155,8 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	if (instances.has(canvas)) return;
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-	const maskSrc = canvas.dataset.gazeMask;
 	const baseSrc = findBaseImageSrc(canvas);
-	if (!maskSrc || !baseSrc) return;
+	if (!baseSrc) return;
 
 	const gl = canvas.getContext("webgl", {
 		alpha: false,
@@ -266,14 +205,13 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
 	gl.uniform1i(gl.getUniformLocation(program, "uTex"), 0);
-	gl.uniform1i(gl.getUniformLocation(program, "uMask"), 1);
 
 	const dpr = Math.min(window.devicePixelRatio || 1, 2);
 	const cssExtent = Math.max(
 		canvas.clientWidth || 180,
 		canvas.clientHeight || 180,
 	);
-	const size = Math.min(512, Math.max(128, Math.round(cssExtent * dpr)));
+	const size = Math.min(512, Math.max(128, Math.round(cssExtent * dpr * 1.24)));
 	canvas.width = size;
 	canvas.height = size;
 	gl.viewport(0, 0, size, size);
@@ -311,7 +249,6 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	};
 
 	let texBase: WebGLTexture | null = null;
-	let texMask: WebGLTexture | null = null;
 
 	const updateRect = (now: number) => {
 		if (!inst.rectDirty && (!inst.dynamicRect || now - inst.lastRectAt < 180)) {
@@ -614,7 +551,6 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		hoverTarget.removeEventListener("mouseenter", onHoverEnter);
 		hoverTarget.removeEventListener("mouseleave", onHoverLeave);
 		if (texBase) gl.deleteTexture(texBase);
-		if (texMask) gl.deleteTexture(texMask);
 		gl.deleteBuffer(buf);
 		gl.deleteProgram(program);
 		// Only discard the context when retiring the canvas. A failed image load
@@ -625,16 +561,15 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 
 	instances.set(canvas, inst);
 
-	Promise.all([loadImage(baseSrc), loadImage(maskSrc)])
-		.then(([baseImg, maskImg]) => {
+	loadImage(baseSrc)
+		.then((baseImg) => {
 			if (instances.get(canvas) !== inst) return;
 			if (!canvas.isConnected) {
 				inst.destroy();
 				return;
 			}
 			texBase = uploadTexture(gl, 0, baseImg);
-			texMask = uploadTexture(gl, 1, maskImg);
-			if (!texBase || !texMask) {
+			if (!texBase) {
 				inst.destroy(false);
 				return;
 			}
@@ -653,7 +588,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 
 export function destroyGazeAvatars(): void {
 	const canvases = document.querySelectorAll<HTMLCanvasElement>(
-		"canvas[data-gaze-mask]",
+		"canvas[data-gaze-portrait]",
 	);
 	for (const canvas of canvases) {
 		instances.get(canvas)?.destroy();
@@ -662,7 +597,7 @@ export function destroyGazeAvatars(): void {
 
 export function initGazeAvatars(): void {
 	const canvases = document.querySelectorAll<HTMLCanvasElement>(
-		"canvas[data-gaze-mask]",
+		"canvas[data-gaze-portrait]",
 	);
 	for (const canvas of canvases) {
 		const existing = instances.get(canvas);

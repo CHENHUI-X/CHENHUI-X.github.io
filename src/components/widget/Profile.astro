@@ -10,11 +10,11 @@ const config = profileConfig;
     <a aria-label="前往关于页面" href={url('/about/')}
        class="group block relative mx-auto mt-1 lg:mt-0 mb-3
        max-w-[7.25rem] overflow-hidden rounded-full ring-2 ring-transparent hover:ring-[var(--primary)]/55 transition-[box-shadow,transform] duration-250 active:scale-95">
-        <div class="relative mx-auto lg:w-full h-full lg:mt-0 aspect-square overflow-hidden">
-            <ImageWrapper src={config.avatar || ""} alt="Profile Image of the Author" width={232} height={232} loading="lazy" fetchpriority="high" class="mx-auto lg:w-full h-full lg:mt-0"></ImageWrapper>
+        <div class="relative mx-auto lg:w-full h-full lg:mt-0 aspect-square overflow-hidden scale-[1.24]">
+            <ImageWrapper src={config.avatar || ""} alt="CHENHUI 头像" width={232} height={232} loading="lazy" fetchpriority="high" class="mx-auto lg:w-full h-full lg:mt-0"></ImageWrapper>
             <canvas
                 class="gaze-avatar-canvas pointer-events-none absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300"
-                data-gaze-mask={url("/images/avatar-rig-mask.webp")}
+                data-gaze-portrait
                 aria-hidden="true"
             ></canvas>
         </div>
@@ -64,7 +64,7 @@ const config = profileConfig;
     const bootGaze = async () => {
         if ((window as any).__lowPower || !sidebarVisible.matches
             || matchMedia("(prefers-reduced-motion: reduce)").matches
-            || !document.querySelector("canvas[data-gaze-mask]")) return;
+            || !document.querySelector("canvas[data-gaze-portrait]")) return;
         const { initGazeAvatars, destroyGazeAvatars } = await import("../../scripts/gaze-avatar");
         (window as any).__destroyGazeAvatars = destroyGazeAvatars;
         if (sidebarVisible.matches) initGazeAvatars();

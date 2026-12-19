@@ -55,7 +55,7 @@ export const navBarConfig: NavBarConfig = {
 };
 
 export const profileConfig: ProfileConfig = {
-	avatar: "/images/avatar.webp", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
+	avatar: "/images/portrait.webp", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
 	name: "CHENHUI",
 	bio: "吾生也有涯, 而知也无涯.",
 	links: [
