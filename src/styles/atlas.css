@@ -103,20 +103,8 @@
   height: auto;
   transform: translateY(-50%);
   color: var(--sky-line);
-  transition: transform 380ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 380ms var(--ease-editorial);
   pointer-events: auto;
-  will-change: transform;
-}
-@media (hover: hover) and (pointer: fine) {
-  .atlas-orrery:hover {
-    transform: scale(1.06);
-  }
-  .atlas-orrery:hover .orrery-core {
-    transform: translate(-50%, -50%) scale(1.13);
-  }
-  .atlas-orrery:hover .orrery-glow {
-    opacity: 1;
-  }
 }
 
 .atlas-chart-map {
@@ -140,16 +128,15 @@
   width: 34%;
   aspect-ratio: 1;
   translate: -50% -50%;
-  transition: transform 380ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 380ms var(--ease-editorial);
   pointer-events: auto;
-  will-change: transform;
 }
 @media (hover: hover) and (pointer: fine) {
   .atlas-orrery:hover {
     transform: scale(1.06);
   }
   .atlas-orrery:hover .orrery-core {
-    transform: translate(-50%, -50%) scale(1.13);
+    scale: 1.13;
   }
   .atlas-orrery:hover .orrery-glow {
     opacity: 1;
@@ -203,21 +190,10 @@
   position: absolute;
   border-radius: 50%;
   transform-style: preserve-3d;
-  transition: transform 380ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 380ms var(--ease-editorial);
   pointer-events: auto;
-  will-change: transform;
 }
-@media (hover: hover) and (pointer: fine) {
-  .atlas-orrery:hover {
-    transform: scale(1.06);
-  }
-  .atlas-orrery:hover .orrery-core {
-    transform: translate(-50%, -50%) scale(1.13);
-  }
-  .atlas-orrery:hover .orrery-glow {
-    opacity: 1;
-  }
-}
+
 .orrery-ring i {
   position: absolute;
   left: 50%;
@@ -270,8 +246,8 @@
   width: 38%;
   height: 38%;
   overflow: visible;
-  will-change: transform;
-  transition: transform 320ms var(--control-return, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: scale 320ms var(--ease-editorial);
+  translate: -50% -50%;
   animation: orrery-core-spin 22s linear infinite;
 }
 .orrery-core__shell {
@@ -334,10 +310,10 @@
 }
 @keyframes orrery-core-spin {
   from {
-    transform: translate(-50%, -50%) rotate(0deg);
+    transform: rotate(0deg);
   }
   to {
-    transform: translate(-50%, -50%) rotate(360deg);
+    transform: rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -354,7 +330,7 @@
     transform: none;
   }
   .atlas-orrery:hover .orrery-core {
-    transform: translate(-50%, -50%);
+    scale: none;
   }
 }
 /* 低功耗设备：保留静态星仪构图，停止所有旋转与悬停缩放 */
@@ -369,7 +345,7 @@ html.low-power .atlas-orrery {
 html.low-power .atlas-orrery:hover,
 html.low-power .atlas-orrery:hover .orrery-core,
 html.low-power .atlas-orrery:hover .orrery-glow {
-  transform: none;
+  scale: none;
   opacity: 0.78;
 }
 /* 离开视口 / 标签页不可见时暂停星仪动画，回到视口内继续 */
@@ -849,7 +825,33 @@ html.is-page-hidden .orrery-core {
   color: var(--secondary);
 }
 
+/* 头像从星幕探出，环线只在头像上方绘制。 */
+[data-swup-persist="profile-card"] {
+  position: relative;
+  isolation: isolate;
+  padding-top: 1.35rem;
+}
+[data-swup-persist="profile-card"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5.2rem;
+  z-index: -1;
+  background:
+    radial-gradient(1.5px 1.5px at 18% 42%, #ffebb9, transparent),
+    radial-gradient(2px 2px at 84% 60%, #94e0ff, transparent),
+    radial-gradient(ellipse 76% 110% at 50% 105%, transparent 67%, #a6dcff60 68%, transparent 69%),
+    radial-gradient(ellipse 87% 142% at 50% 125%, transparent 70%, #b6e2ff42 70.5%, transparent 71%),
+    radial-gradient(ellipse at 72% 130%, #388fc6, transparent 68%),
+    linear-gradient(125deg, #08183c, #18366a);
+}
+[data-swup-persist="profile-card"] > a {
+  outline: 4px solid var(--card-bg);
+  outline-offset: 0;
+}
+[data-swup-persist="profile-card"] > a:focus-visible { outline-color: var(--primary); }
 .atlas-profile-name {
+  color: var(--text-90);
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: 0.06em;

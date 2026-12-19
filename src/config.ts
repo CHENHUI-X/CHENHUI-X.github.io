@@ -49,6 +49,8 @@ export const navBarConfig: NavBarConfig = {
 			url: "/posts/2026-06-03-llm-knowledge-map/",
 		},
 		LinkPreset.About,
+		{ name: "门厅", url: "https://xuchenhui.cc/", external: true },
+		{ name: "随想", url: "https://life.xuchenhui.cc/", external: true },
 	],
 };
 

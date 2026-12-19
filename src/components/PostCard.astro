@@ -45,41 +45,36 @@ const coverWidth = "28%";
 const { remarkPluginFrontmatter } = await entry.render();
 ---
 <div class:list={["card-base card-hover group/card flex flex-col-reverse md:flex-col w-full rounded-[var(--radius-large)] overflow-hidden relative", className]} style={style}>
-    <div class:list={["pl-6 md:pl-16 pr-6 md:pr-8 pt-5 md:pt-6 pb-5 relative", {"w-full": !hasCover, "w-full md:w-[calc(100%_-_var(--coverWidth)_-_12px)]": hasCover}]}>
+    <div class:list={["pl-5 md:pl-16 pr-5 md:pr-12 pt-5 md:pt-6 pb-5 relative", {"w-full": !hasCover, "w-full md:w-[calc(100%_-_var(--coverWidth)_-_12px)]": hasCover}]}>
         {typeof index === "number" && (
             <span class="post-index hidden md:block absolute left-6 top-[1.68rem] select-none tabular-nums" aria-hidden="true">
                 {String(index).padStart(2, "0")}
             </span>
-        )}
-        {entry.data.pin && (
-            <div class="mb-1.5 flex items-center gap-1.5">
-                <span class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-medium rounded-full bg-[var(--btn-regular-bg)] text-[var(--primary-strong)] border border-[var(--primary)]/20">
-                    <Icon name="material-symbols:keep-rounded" class="text-[0.8rem]" />
-                    置顶
-                </span>
-            </div>
         )}
         <a href={url}
            class="post-card-title-underline transition-colors duration-200 group w-full block font-display mb-2 text-xl md:text-[1.42rem] leading-[1.35] text-90
         hover:text-[var(--primary)] dark:hover:text-[var(--primary)]
         active:text-[var(--title-active)] dark:active:text-[var(--title-active)]
         ">
-            <span>{title}</span>
+            {entry.data.pin && <span class="pin">
+                <Icon name="material-symbols:keep-rounded" />置顶
+            </span>}<span>{title}</span>
             <Icon class="inline text-[1.45rem] text-[var(--primary)] md:hidden translate-y-0.5 ml-0.5" name="material-symbols:chevron-right-rounded"></Icon>
         </a>
 
         <!-- description -->
-        <div class="text-sm md:text-[0.925rem] leading-relaxed text-[var(--secondary)] mb-3.5 pr-4 line-clamp-2">
+        <div class="text-sm md:text-[0.925rem] leading-relaxed text-[var(--secondary)] mb-3.5 line-clamp-2">
             { description || remarkPluginFrontmatter.excerpt }
         </div>
 
         <!-- compact editorial footer meta -->
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.8125rem] text-[var(--secondary)] post-meta-mono">
             <PostMetadata class="" published={published} updated={updated} tags={tags.slice(0, 2)} category={category} hideTagsForMobile={true} hideUpdateDate={true}></PostMetadata>
-            <span class="opacity-35 hidden sm:inline" aria-hidden="true">·</span>
-            <span class="tabular-nums">{remarkPluginFrontmatter.words} {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}</span>
-            <span class="opacity-35" aria-hidden="true">/</span>
-            <span class="tabular-nums">{remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}</span>
+            <span class="inline-flex items-center gap-2 whitespace-nowrap tabular-nums">
+                <span>{remarkPluginFrontmatter.words} {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}</span>
+                <span class="opacity-35" aria-hidden="true">/</span>
+                <span>{remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}</span>
+            </span>
         </div>
 
     </div>
@@ -101,13 +96,36 @@ const { remarkPluginFrontmatter } = await entry.render();
     </a>}
 
     {!hasCover &&
-        <a href={url} aria-label={title} class="!hidden md:!flex items-center justify-center w-8 h-8
+        <a href={url} aria-label={title} tabindex="-1" class="!hidden md:!flex items-center justify-center w-8 h-8
          absolute right-4 top-6 rounded-full text-[var(--primary)] opacity-0 -translate-x-1
-         group-hover/card:opacity-100 group-hover/card:translate-x-0 transition-[opacity,transform] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)]">
+         group-hover/card:opacity-100 group-hover/card:translate-x-0 group-focus-within/card:opacity-100 group-focus-within/card:translate-x-0 transition-[opacity,transform] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)]">
             <Icon name="material-symbols:chevron-right-rounded" class="text-2xl"></Icon>
         </a>
     }
 </div>
 
+<style>
+    .pin {
+        display: inline-flex;
+        align-items: center;
+        gap: .15rem;
+        margin: 0 .55rem .16rem 0;
+        padding: .26rem .46rem;
+        border-radius: .45rem;
+        vertical-align: middle;
+        font: 600 .75rem/1 var(--font-editorial);
+        background: #fff1d5;
+        color: #884614;
+    }
+    :global(.dark) .pin { background: #463332; color: #ffdaa0; }
+    .pin svg { rotate: 24deg; transition: transform var(--control-return); }
+    .post-card-title-underline:is(:hover, :focus-visible) .pin svg { transform: rotate(-24deg); }
+    .post-meta-mono { row-gap: .65rem; }
+    @media (max-width: 639px) {
+        .post-meta-mono { font-size: .76rem; }
+        .post-meta-mono :global(.post-meta-mono) { font-size: inherit; column-gap: .6rem; }
+        .post-card-title-underline { text-wrap: pretty; }
+    }
+</style>
 <style define:vars={{coverWidth}}>
 </style>

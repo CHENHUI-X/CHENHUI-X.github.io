@@ -10,6 +10,7 @@ import DisplaySettings from "./widget/DisplaySettings.svelte";
 import NavMenuPanel from "./widget/NavMenuPanel.astro";
 
 const className = Astro.props.class;
+const shortTitle = siteConfig.title.split(" · ").at(-1);
 
 const links = navBarConfig.links.map((item): NavBarLink => {
 	const link = typeof item === "number" ? LinkPresets[item] : item;
@@ -21,13 +22,22 @@ const links = navBarConfig.links.map((item): NavBarLink => {
     <div class:list={[
         className,
         "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between gap-2 px-3 lg:px-4"]}>
-        <a href={url('/')} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-2.5 lg:px-3 font-bold whitespace-nowrap min-w-0">
-            <div class="flex flex-row min-w-0 text-[var(--primary)] items-center text-md tracking-tight whitespace-nowrap font-editorial">
-                <Icon name="material-symbols:planet-outline" class="text-[1.65rem] mb-0.5 mr-2 shrink-0" />
-                <span class="truncate">{siteConfig.title}</span>
-            </div>
+        <a href={url('/')} aria-label={siteConfig.title} class="brand btn-plain scale-animation rounded-lg h-[3.25rem] px-1 lg:px-2 whitespace-nowrap">
+            <svg width="38" height="38" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="planet" x2=".8" y2="1">
+                        <stop stop-color="#fff2c6"/><stop offset=".45" stop-color="#76dfff"/>
+                        <stop offset="1" stop-color="#5363ce"/>
+                    </linearGradient>
+                </defs>
+                <circle cx="22" cy="22" r="13" fill="url(#planet)"/>
+                <path d="M10 21C-15 44 51 14 33 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path class="north-star" d="M35 0Q36 6 42 7Q36 8 35 14Q34 8 28 7Q34 6 35 0" />
+            </svg>
+            <span class="brand-full">{siteConfig.title}</span>
+            <span class="brand-short">{shortTitle}</span>
         </a>
-        <div class="hidden lg:flex items-center gap-0.5 shrink-0">
+        <div class="nav-links hidden lg:flex items-center gap-0.5 shrink-0">
             {links.map((l) => {
                 const linkHref = l.external ? l.url : url(l.url);
                 return <a aria-label={l.name} href={linkHref} target={l.target}
@@ -36,7 +46,7 @@ const links = navBarConfig.links.map((item): NavBarLink => {
                 >
                     <div class="flex items-center whitespace-nowrap">
                         {l.name}
-                        {l.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.7rem] transition -translate-y-[1px] ml-1 text-black/25 dark:text-white/25"></Icon>}
+                        {l.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.7rem] transition -translate-y-[1px] ml-1 text-[var(--secondary)]"></Icon>}
                     </div>
                     {!l.external && <span class="nav-active-bar" aria-hidden="true"></span>}
                 </a>;
@@ -45,12 +55,12 @@ const links = navBarConfig.links.map((item): NavBarLink => {
         <div class="flex items-center gap-0.5 shrink-0">
             <Search client:idle></Search>
             {!siteConfig.themeColor.fixed && (
-                    <button aria-label="Display Settings" class="btn-plain scale-animation rounded-[var(--radius-btn)] h-10 w-10" id="display-settings-switch" aria-controls="display-setting" aria-expanded="false">
+                    <button aria-label="主题色" title="主题色" class="btn-plain scale-animation rounded-[var(--radius-btn)] h-10 w-10" id="display-settings-switch" aria-controls="display-setting" aria-expanded="false">
                         <Icon name="material-symbols:palette-outline" class="text-[1.25rem]"></Icon>
                     </button>
             )}
             <LightDarkSwitch client:idle></LightDarkSwitch>
-            <button aria-label="Menu" name="Nav Menu" class="btn-plain scale-animation rounded-[var(--radius-btn)] w-10 h-10 lg:!hidden" id="nav-menu-switch" aria-controls="nav-menu-panel" aria-expanded="false">
+            <button aria-label="导航菜单" name="Nav Menu" class="btn-plain scale-animation rounded-[var(--radius-btn)] w-10 h-10 lg:!hidden" id="nav-menu-switch" aria-controls="nav-menu-panel" aria-expanded="false">
                 <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
             </button>
         </div>
@@ -82,6 +92,36 @@ const links = navBarConfig.links.map((item): NavBarLink => {
 </script>
 
 <style>
+    .brand {
+        gap: .38rem;
+        font: 700 1.08rem/1 var(--font-display);
+        letter-spacing: .035em;
+        color: var(--primary-strong);
+    }
+    .brand-short { display: none; }
+    .north-star { fill: #dc8722; transform-origin: 35px 7px; }
+    :global(.dark) .north-star { fill: #ffe19d; }
+    .brand svg { transition: transform var(--control-return); }
+    .brand:is(:hover, :focus-visible) svg { transform: rotate(-12deg); }
+    .brand:is(:hover, :focus-visible) .north-star { animation: glint .65s ease-out; }
+    @keyframes glint {
+        45% { transform: rotate(90deg) scale(1.34); }
+        100% { transform: rotate(180deg); }
+    }
+    @media (max-width: 419px), (min-width: 1024px) and (max-width: 1119px) {
+        .brand-full { display: none; }
+        .brand-short { display: inline; font-size: 1.22rem; letter-spacing: .1em; }
+    }
+    @media (min-width: 1024px) and (max-width: 1199px) {
+        .nav-item-link { padding-inline: .45rem; }
+    }
+    .nav-links { color: var(--text-90); }
+    .nav-item-link {
+        font-size: .91rem;
+        color: inherit;
+    }
+    .nav-item-link[target] { color: var(--secondary); }
+    .nav-item-link[target]:hover { color: var(--primary); }
     .nav-active-bar {
         position: absolute;
         bottom: 4px;
@@ -153,6 +193,8 @@ function updateActiveNavLink(targetUrl?: string) {
                 ? currentPath === '/' || isPaginationHome
                 : currentPath === linkPath;
         el.classList.toggle('is-active', matched);
+        if (matched) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
     });
 }
 
@@ -191,17 +233,12 @@ window.__ensurePagefind = function ensurePagefind() {
                 excerptLength: 20
             });
             window.pagefind = pagefind;
-            document.dispatchEvent(new CustomEvent('pagefindready'));
             return pagefind;
         })
         .catch((error) => {
             console.error('Failed to load Pagefind:', error);
-            window.pagefind = {
-                search: () => Promise.resolve({ results: [] }),
-                options: () => Promise.resolve(),
-            };
-            document.dispatchEvent(new CustomEvent('pagefindloaderror'));
-            return window.pagefind;
+            pagefindPromise = null;
+            return null;
         });
     return pagefindPromise;
 };

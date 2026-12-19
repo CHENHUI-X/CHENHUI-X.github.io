@@ -4,6 +4,7 @@ export type LearningPathKind = "mainline" | "branch" | "foundation";
 export type LearningPathEntry = {
 	slug: string;
 	title: string;
+	shortTitle?: string;
 	kind: LearningPathKind;
 	prerequisites: readonly string[];
 	/** Mainline article to return to after an optional entry. */
@@ -16,12 +17,14 @@ export const learningPathEntries: readonly LearningPathEntry[] = [
 	{
 		slug: "2026-05-16-llm-tokenization-guide",
 		title: "大语言模型如何分词？词表训练与文本编码",
+		shortTitle: "分词",
 		kind: "mainline",
 		prerequisites: [],
 	},
 	{
 		slug: "2024-04-10-perplexity",
 		title: "如何用困惑度（Perplexity）评估语言模型？",
+		shortTitle: "困惑度",
 		kind: "mainline",
 		prerequisites: ["2026-05-16-llm-tokenization-guide"],
 	},
@@ -35,6 +38,7 @@ export const learningPathEntries: readonly LearningPathEntry[] = [
 	{
 		slug: "2024-04-13-text-generator-with-transformer-decoder",
 		title: "用 PyTorch 实现基于 Transformer Decoder 的字符级文本生成器",
+		shortTitle: "解码器",
 		kind: "mainline",
 		prerequisites: [
 			"2026-05-16-llm-tokenization-guide",
@@ -44,24 +48,28 @@ export const learningPathEntries: readonly LearningPathEntry[] = [
 	{
 		slug: "2026-05-16-llm-rope-rotary-position-embedding",
 		title: "RoPE 如何将相对位置信息引入注意力计算？",
+		shortTitle: "RoPE",
 		kind: "mainline",
 		prerequisites: ["2024-04-13-text-generator-with-transformer-decoder"],
 	},
 	{
 		slug: "2026-05-16-llm-decoding-strategies",
 		title: "大模型如何选择下一个 token？贪心解码、采样与束搜索",
+		shortTitle: "采样",
 		kind: "mainline",
 		prerequisites: ["2024-04-13-text-generator-with-transformer-decoder"],
 	},
 	{
 		slug: "2026-06-12-llm-mem-opt-1-fundamentals",
 		title: "大模型显存（一）：如何估算推理与训练的显存占用",
+		shortTitle: "显存",
 		kind: "mainline",
 		prerequisites: ["2024-04-13-text-generator-with-transformer-decoder"],
 	},
 	{
 		slug: "2026-05-16-llm-quantization-guide",
 		title: "大模型权重量化：INT4 编码、GPTQ 误差补偿与 AWQ 通道缩放",
+		shortTitle: "量化",
 		kind: "mainline",
 		prerequisites: ["2026-06-12-llm-mem-opt-1-fundamentals"],
 	},
@@ -85,6 +93,7 @@ export const learningPathEntries: readonly LearningPathEntry[] = [
 	{
 		slug: "2026-06-16-llm-mem-opt-5-sft",
 		title: "大模型显存（三）：监督微调中的显存开销与优化方法",
+		shortTitle: "微调",
 		kind: "mainline",
 		prerequisites: [
 			"2024-04-13-text-generator-with-transformer-decoder",
@@ -95,6 +104,7 @@ export const learningPathEntries: readonly LearningPathEntry[] = [
 	{
 		slug: "2026-06-13-llm-mem-opt-2-inference",
 		title: "大模型显存（四）：如何估算推理显存并排查显存不足",
+		shortTitle: "推理",
 		kind: "mainline",
 		prerequisites: [
 			"2026-06-16-llm-mem-opt-5-sft",

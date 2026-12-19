@@ -339,7 +339,8 @@ a.pagination-page:focus-visible { outline-offset: -2px }
 
 /* ========== 编辑部档案：滚动后导航收为悬浮胶囊 ========== */
 #navbar-wrapper #navbar > .card-base {
-  transition: border-radius 240ms var(--ease-editorial),
+  transition: transform 240ms var(--ease-editorial),
+              border-radius 240ms var(--ease-editorial),
               background-color 200ms ease,
               box-shadow 240ms ease,
               border-color 200ms ease;
@@ -390,7 +391,7 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   font-weight: 700;
 }
 
-/* 让 text-90/75/50 跟随暖墨色板，而不是中性黑白 */
+/* 正文与辅助文字统一使用主题墨色。 */
 .text-90 { color: var(--text-90); }
 .text-75 { color: var(--text-75); }
 .text-50 { color: var(--text-50); }
@@ -401,11 +402,28 @@ a.pagination-page:focus-visible { outline-offset: -2px }
 /* 行式文章卡：编号从左侧竖排探出，悬停时箭头与下划线就位 */
 .post-index {
   font-family: var(--font-mono-ui);
-  font-size: 0.6875rem;
+  font-size: .78rem;
+  line-height: 1.5rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   color: var(--primary-strong);
-  opacity: 1;
+}
+.post-index::after {
+  content: "";
+  display: block;
+  margin: .35rem auto 0;
+  width: 1px;
+  height: 2rem;
+  background: linear-gradient(var(--primary), transparent);
+  opacity: .45;
+  transform-origin: top;
+  transition: transform var(--control-return), opacity .2s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card-hover:is(:hover, :focus-within) .post-index::after {
+    opacity: 1;
+    transform: scaleY(1.65);
+  }
 }
 .post-meta-mono {
   font-family: var(--font-mono-ui);

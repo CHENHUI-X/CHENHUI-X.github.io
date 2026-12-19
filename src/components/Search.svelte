@@ -7,13 +7,9 @@ import { runVerifiedSearch, type SearchHit } from "@/scripts/search-core";
 
 type SearchStatus = "idle" | "searching" | "ready" | "empty" | "error";
 
-let keywordDesktop = "";
-let keywordMobile = "";
+let searchText = "";
 let result: SearchHit[] = [];
 let isSearching = false;
-let pagefindLoaded = false;
-let pagefindFailed = false;
-let initialized = false;
 let status: SearchStatus = "idle";
 let statusText = "";
 let activeIndex = -1;
@@ -33,41 +29,14 @@ $: statusText = isSearching
 
 let desktopInputEl: HTMLInputElement | null = null;
 let mobileInputEl: HTMLInputElement | null = null;
-let pagefindPromise: Promise<void> | null = null;
 let searchSeq = 0;
 
-const syncPagefindFlags = () => {
-	initialized = true;
-	pagefindLoaded =
-		typeof window !== "undefined" &&
-		!!window.pagefind &&
-		typeof window.pagefind.search === "function" &&
-		!pagefindFailed;
-};
-
-const ensurePagefindLoaded = async (): Promise<void> => {
-	if (import.meta.env.DEV) {
-		initialized = true;
-		return;
-	}
-	if (window.pagefind?.search) {
-		syncPagefindFlags();
-		return;
-	}
-	if (!pagefindPromise) {
-		const loader = (window as { __ensurePagefind?: () => Promise<unknown> })
-			.__ensurePagefind;
-		pagefindPromise = Promise.resolve(loader ? loader() : undefined).then(
-			() => {
-				syncPagefindFlags();
-			},
-			() => {
-				pagefindFailed = true;
-				syncPagefindFlags();
-			},
-		);
-	}
-	await pagefindPromise;
+// Navbar owns the shared import promise. Only the latest input can publish hits.
+const ensurePagefindLoaded = async () => {
+	if (import.meta.env.DEV || window.pagefind?.search) return;
+	const loader = (window as { __ensurePagefind?: () => Promise<unknown> })
+		.__ensurePagefind;
+	await loader?.();
 };
 
 const fakeResult: SearchHit[] = [
@@ -91,6 +60,7 @@ const togglePanel = () => {
 		.getElementById("search-switch")
 		?.setAttribute("aria-expanded", String(opening));
 	if (opening) {
+		activeIndex = -1;
 		requestAnimationFrame(() => mobileInputEl?.focus());
 	}
 };
@@ -102,37 +72,21 @@ const closePanel = () => {
 		?.setAttribute("aria-expanded", "false");
 };
 
-const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
-	if (!isDesktop) return;
-	const panel = document.getElementById("search-panel");
-	if (!panel) return;
-	if (show) {
-		panel.classList.remove("float-panel-closed");
-	} else {
-		closePanel();
+const focusDesktop = () => {
+	activeIndex = -1;
+	void ensurePagefindLoaded();
+	if (searchText.trim()) {
+		document
+			.getElementById("search-panel")
+			?.classList.remove("float-panel-closed");
 	}
 };
 
-const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
+const search = async (keyword: string): Promise<void> => {
 	const seq = ++searchSeq;
 	const query = keyword.trim();
-	if (!query) {
-		setPanelVisibility(false, isDesktop);
-		result = [];
-		status = "idle";
-		isSearching = false;
-		return;
-	}
-
-	// 一旦开始搜索就保持面板打开；0 命中时展示空状态而不是把面板收起来
-	setPanelVisibility(true, isDesktop);
-	status = "searching";
-	isSearching = true;
-
-	if (!initialized || (import.meta.env.PROD && !pagefindLoaded)) {
-		await ensurePagefindLoaded();
-		if (seq !== searchSeq) return;
-	}
+	await ensurePagefindLoaded();
+	if (seq !== searchSeq) return;
 
 	if (import.meta.env.DEV) {
 		result = fakeResult;
@@ -141,11 +95,10 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 		return;
 	}
 
-	if (!initialized || pagefindFailed || !pagefindLoaded || !window.pagefind) {
+	if (!window.pagefind?.search) {
 		result = [];
 		status = "error";
 		isSearching = false;
-		setPanelVisibility(true, isDesktop);
 		return;
 	}
 
@@ -162,59 +115,32 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 	} finally {
 		if (seq === searchSeq) isSearching = false;
 	}
-	if (seq === searchSeq) {
-		setPanelVisibility(true, isDesktop);
-	}
 };
 
-let desktopSearchTimer: ReturnType<typeof setTimeout> | undefined;
-let mobileSearchTimer: ReturnType<typeof setTimeout> | undefined;
-const SEARCH_DEBOUNCE_MS = 180;
-
-const clearSearchTimer = (isDesktop: boolean) => {
-	const timer = isDesktop ? desktopSearchTimer : mobileSearchTimer;
-	if (timer) clearTimeout(timer);
-	if (isDesktop) desktopSearchTimer = undefined;
-	else mobileSearchTimer = undefined;
-};
-
-// 输入时防抖，避免每个字符都触发一次 Pagefind 查询与候选校验
+// Opening belongs to user input, never to a late response after Escape or blur.
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 const scheduleSearch = (keyword: string, isDesktop: boolean): void => {
-	clearSearchTimer(isDesktop);
+	clearTimeout(searchTimer);
+	searchSeq++;
+	activeIndex = -1;
+	result = [];
 	if (!keyword.trim()) {
-		void search(keyword, isDesktop);
+		if (isDesktop) closePanel();
+		status = "idle";
+		isSearching = false;
 		return;
 	}
-	const timer = setTimeout(() => {
-		if (isDesktop) desktopSearchTimer = undefined;
-		else mobileSearchTimer = undefined;
-		void search(keyword, isDesktop);
-	}, SEARCH_DEBOUNCE_MS);
-	if (isDesktop) desktopSearchTimer = timer;
-	else mobileSearchTimer = timer;
-};
-
-// change / focus 等提交时机立即查询，并取消排队的防抖查询
-const flushSearch = (keyword: string, isDesktop: boolean): void => {
-	clearSearchTimer(isDesktop);
-	void search(keyword, isDesktop);
+	if (isDesktop) {
+		document
+			.getElementById("search-panel")
+			?.classList.remove("float-panel-closed");
+	}
+	status = "searching";
+	isSearching = true;
+	searchTimer = setTimeout(() => void search(keyword), 180);
 };
 
 onMount(() => {
-	const initializeSearch = () => {
-		syncPagefindFlags();
-		if (keywordDesktop) search(keywordDesktop, true);
-		if (keywordMobile) search(keywordMobile, false);
-	};
-	const onPagefindReady = () => {
-		pagefindFailed = false;
-		initializeSearch();
-	};
-	const onPagefindLoadError = () => {
-		pagefindFailed = true;
-		initializeSearch();
-	};
-
 	const onKeydown = (e: KeyboardEvent) => {
 		if (e.isComposing) return;
 		const target = e.target as HTMLElement | null;
@@ -245,7 +171,13 @@ onMount(() => {
 		const panel = document.getElementById("search-panel");
 		const panelOpen =
 			!!panel && !panel.classList.contains("float-panel-closed");
-		if (panelOpen && result.length > 0 && (inInput || panel.contains(target))) {
+		if (
+			panelOpen &&
+			result.length > 0 &&
+			(target === desktopInputEl ||
+				target === mobileInputEl ||
+				panel.contains(target))
+		) {
 			if (e.key === "ArrowDown") {
 				e.preventDefault();
 				activeIndex = activeIndex < result.length - 1 ? activeIndex + 1 : 0;
@@ -278,7 +210,12 @@ onMount(() => {
 					[activeIndex]?.scrollIntoView({ block: "nearest" });
 				return;
 			}
-			if (e.key === "Enter" && activeIndex >= 0 && result[activeIndex]) {
+			if (
+				e.key === "Enter" &&
+				inInput &&
+				activeIndex >= 0 &&
+				result[activeIndex]
+			) {
 				e.preventDefault();
 				panel
 					.querySelectorAll<HTMLAnchorElement>(".search-result")
@@ -303,19 +240,10 @@ onMount(() => {
 	};
 	window.addEventListener("keydown", onKeydown);
 
-	if (import.meta.env.DEV || window.pagefind?.search) {
-		initializeSearch();
-	} else {
-		document.addEventListener("pagefindready", onPagefindReady);
-		document.addEventListener("pagefindloaderror", onPagefindLoadError);
-	}
-
 	return () => {
-		clearSearchTimer(true);
-		clearSearchTimer(false);
+		clearTimeout(searchTimer);
+		searchSeq++;
 		window.removeEventListener("keydown", onKeydown);
-		document.removeEventListener("pagefindready", onPagefindReady);
-		document.removeEventListener("pagefindloaderror", onPagefindLoadError);
 	};
 });
 </script>
@@ -326,12 +254,12 @@ onMount(() => {
       dark:bg-white/[0.045] dark:hover:bg-white/[0.08] dark:focus-within:bg-white/[0.07]
 ">
     <svg viewBox="0 0 24 24" class="absolute w-[1.15rem] h-[1.15rem] pointer-events-none ml-3 transition-colors my-auto text-black/55 dark:text-white/55" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-    <input bind:this={desktopInputEl} type="search" aria-label="搜索文章" aria-activedescendant={activeIndex >= 0 ? `search-hit-${activeIndex}` : undefined} enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, true)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, true)} on:focus={() => void ensurePagefindLoaded()}
+    <input bind:this={desktopInputEl} type="search" aria-label="搜索文章" aria-controls="search-panel" aria-activedescendant={activeIndex >= 0 ? `search-hit-${activeIndex}` : undefined} enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={searchText} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, true)} on:focus={focusDesktop}
            class="transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] pl-9 pr-8 text-sm bg-transparent outline-0 placeholder:text-black/55 dark:placeholder:text-white/55
          h-full w-32 active:w-44 focus:w-44 xl:w-40 xl:active:w-52 xl:focus:w-52 text-black/80 dark:text-white/85"
     >
-    {#if keywordDesktop}
-        <button type="button" aria-label="清空搜索" on:click={() => { keywordDesktop = ""; flushSearch("", true); desktopInputEl?.focus(); }}
+    {#if searchText}
+        <button type="button" aria-label="清空搜索" on:click={() => { searchText = ""; scheduleSearch("", true); desktopInputEl?.focus(); }}
                 class="absolute right-2 flex items-center justify-center w-6 h-6 rounded-md text-black/50 hover:text-black/85 dark:text-white/50 dark:hover:text-white/90">
             <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" aria-hidden="true"><path fill="currentColor" d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"/></svg>
         </button>
@@ -357,11 +285,11 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
         <svg viewBox="0 0 24 24" class="absolute w-[1.25rem] h-[1.25rem] pointer-events-none ml-3 transition-colors my-auto text-black/55 dark:text-white/55" aria-hidden="true"><path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/></svg>
-        <input bind:this={mobileInputEl} type="search" aria-label="搜索文章" aria-activedescendant={activeIndex >= 0 ? `search-hit-${activeIndex}` : undefined} enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={keywordMobile} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, false)} on:change={(e) => flushSearch((e.currentTarget as HTMLInputElement).value, false)} on:focus={() => void ensurePagefindLoaded()}
+        <input bind:this={mobileInputEl} type="search" aria-label="搜索文章" aria-controls="search-panel" aria-activedescendant={activeIndex >= 0 ? `search-hit-${activeIndex}` : undefined} enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="{i18n(I18nKey.search)}" bind:value={searchText} on:input={(e) => scheduleSearch((e.currentTarget as HTMLInputElement).value, false)} on:focus={() => void ensurePagefindLoaded()}
                class="pl-10 pr-9 w-full h-full text-sm bg-transparent outline-0 placeholder:text-black/55 dark:placeholder:text-white/55 text-black/80 dark:text-white/85"
         >
-        {#if keywordMobile}
-            <button type="button" aria-label="清空搜索" on:click={() => { keywordMobile = ""; flushSearch("", false); mobileInputEl?.focus(); }}
+        {#if searchText}
+            <button type="button" aria-label="清空搜索" on:click={() => { searchText = ""; scheduleSearch("", false); mobileInputEl?.focus(); }}
                     class="absolute right-2 flex items-center justify-center w-8 h-8 rounded-md text-black/50 hover:text-black/85 dark:text-white/50 dark:hover:text-white/90">
                 <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path fill="currentColor" d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"/></svg>
             </button>
@@ -390,7 +318,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
                     <a id={`search-hit-${idx}`} href={item.url}
                        on:click={closePanel}
                        class:is-active={idx === activeIndex}
-                       aria-selected={idx === activeIndex}
+                       aria-current={idx === activeIndex ? "true" : undefined}
                        class="button-row search-result group block rounded-xl px-3 py-2.5 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]"
                        class:bg-[var(--btn-plain-bg-hover)]={idx === activeIndex}>
                         <span class="search-result-title">
@@ -417,6 +345,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
   }
   .search-panel {
     max-height: calc(100vh - 100px);
+    max-height: calc(100dvh - 100px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -426,7 +355,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
     gap: 0.45rem;
     padding: 0.6rem 0.75rem 0.25rem;
     font-family: var(--font-mono-ui);
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     line-height: 1.5;
     letter-spacing: 0.01em;
     color: var(--secondary);
@@ -466,6 +395,15 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
     gap: 0.22rem;
     text-decoration: none;
   }
+  .search-result.is-active {
+    box-shadow: inset 3px 0 var(--primary);
+    background: var(--btn-regular-bg);
+  }
+  .search-result-excerpt :global(mark) {
+    background: var(--selection-bg);
+    color: var(--primary-strong);
+    border-radius: .2em;
+  }
   .search-result-title {
     display: flex;
     align-items: center;
@@ -487,10 +425,10 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
     color: var(--primary-strong, var(--primary));
     transition: transform 200ms ease;
   }
-  .search-result:hover .search-result-title {
+  .search-result:is(:hover, :focus-visible, .is-active) .search-result-title {
     color: var(--primary-strong, var(--primary));
   }
-  .search-result:hover .search-result-title svg {
+  .search-result:is(:hover, :focus-visible, .is-active) .search-result-title svg {
     transform: translateX(3px);
   }
   .search-result-excerpt {
@@ -511,7 +449,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
     .search-result-title svg {
       transition: none;
     }
-    .search-result:hover .search-result-title svg {
+    .search-result:is(:hover, :focus-visible, .is-active) .search-result-title svg {
       transform: none;
     }
   }

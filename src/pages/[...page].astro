@@ -40,8 +40,9 @@ const quickEntries = [
 const stars = learningMainline.map((entry, i) => ({
 	...entry,
 	x: ((i + 0.5) * 100) / learningMainline.length,
-	y: [64, 41, 55, 35, 61, 44, 65, 47, 32][i] ?? 50,
+	y: [47, 29, 41, 24, 44, 31, 48, 34, 22][i] ?? 50,
 }));
+const track = stars.map(({ x, y }) => `${x},${y}`).join(" ");
 ---
 
 <MainGridLayout>
@@ -52,19 +53,24 @@ const stars = learningMainline.map((entry, i) => ({
                 <img src="/images/dome.webp" alt="" width="1560" height="520" decoding="async" fetchpriority="high"/>
             </picture>
             <AtlasOrrery class="hero-orrery" />
+            <div class="meteor" aria-hidden="true"></div>
             <a class="route-cover" href={getPostUrlBySlug(KNOWLEDGE_MAP_SLUG)}>
-                <h1>大模型学习路线</h1>
+                <h1>大模型学习路线<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+                    <path fill="#ffdd93" d="M11 5Q12 15 22 16Q12 17 11 27Q10 17 0 16Q10 15 11 5"/>
+                    <path fill="#b6edff" d="M23 0Q23 5 28 5Q23 5 23 10Q23 5 18 5Q23 5 23 0"/>
+                </svg></h1>
                 <p>从分词到推理优化，<span>{stars.length} 步读懂 LLM。</span></p>
                 <span>查看路线 <Icon name="material-symbols:arrow-forward-rounded" /></span>
             </a>
             <nav class="constellation" aria-label="按顺序阅读学习路线">
                 <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <polyline points={stars.map(({x,y}) => `${x},${y}`).join(" ")}
+                    <polyline points={track}
                         fill="none" stroke="#94d9ff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+                    <polyline class="trace" points={track} fill="none" stroke="#ffe6a8" stroke-width="2" vector-effect="non-scaling-stroke"/>
                 </svg>
-                {stars.map(({x,y,slug,title},i) => (
-                    <a href={getPostUrlBySlug(slug)} style={`left:${x}%;top:${y}%`} aria-label={`第${i+1}步 ${title}`}>
-                        <span>{i+1}</span><b>{title}</b>
+                {stars.map(({x,y,slug,title,shortTitle},i) => (
+                    <a href={getPostUrlBySlug(slug)} style={`left:${x}%;top:${y}%;width:${100/stars.length}%`} aria-label={`第${i+1}步 ${title}`}>
+                        <span>{i+1}</span><small>{shortTitle}</small><b>{title}</b>
                     </a>
                 ))}
             </nav>
@@ -81,22 +87,44 @@ const stars = learningMainline.map((entry, i) => ({
 </MainGridLayout>
 
 <style>
-    .observatory { margin-bottom: 1rem; border-radius: var(--radius-large); overflow: hidden; background: #071838; color: white; }
-    .night { position: relative; isolation: isolate; padding: 2rem 2.25rem .75rem; }
+    .observatory { margin-bottom: 1rem; border-radius: var(--radius-large); overflow: hidden; background: #071838; color: white; box-shadow: 0 10px 26px -16px #03174080; }
+    .night { position: relative; isolation: isolate; padding: 2rem 2.25rem .45rem; overflow: hidden; }
     picture, picture img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
     picture img { object-fit: cover; object-position: right center; }
-    .route-cover { display: inline-block; }
-    h1 { font: 700 clamp(1.8rem, 3.1vw, 2.25rem)/1.3 var(--font-display); letter-spacing: .025em; }
-    p { margin: .55rem 0 1.1rem; color: #d0e4ff; font-size: .92rem; }
+    .night::after {
+        content: ""; position: absolute; inset: 0; z-index: -1;
+        background: linear-gradient(0deg, #041332f5, transparent 36%), radial-gradient(ellipse at 29% 88%, #07193fac, transparent 48%);
+    }
+    .meteor {
+        position: absolute; top: 0; left: 53%; width: 7.5rem; height: 2px;
+        pointer-events: none; opacity: 0; rotate: -31deg;
+        background: linear-gradient(90deg, #fff5d2, #aeeaff88 24%, transparent);
+    }
+    .meteor::before {
+        content: ""; position: absolute; top: -1px; width: 4px; height: 4px;
+        border-radius: 50%; background: #fff5d2; box-shadow: 0 0 8px 2px #9beaff;
+    }
+    .route-cover { display: inline-block; position: relative; }
+    h1 svg { display: inline-block; vertical-align: top; margin-left: .28em; }
+    h1 { font: 700 clamp(1.8rem, 3.2vw, 2.5rem)/1.3 var(--font-display); letter-spacing: .025em; }
+    p { margin: .55rem 0 1.1rem; color: #d5e9ff; font-size: 1rem; letter-spacing: .03em; }
     .route-cover p span { white-space: nowrap; }
-    .route-cover > span { display: inline-flex; align-items: center; gap: .75rem; background: #c3edff; color: #0b264b; border-radius: 2rem; font-size: .9rem; font-weight: 600; padding: .65rem 1.15rem; }
-    .constellation { width: min(65%, 29rem); height: 5.75rem; position: relative; margin: .25rem 0 0 -.75rem; }
-    .constellation svg { width: 100%; height: 100%; opacity: .6; }
-    .constellation a { position: absolute; display: grid; place-items: center; width: 11.11%; height: 44px; transform: translate(-50%,-50%); }
-    .constellation a span { display: grid; place-items: center; width: 1.52rem; height: 1.52rem; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--sky-line) 90%, white); color: #e7f7ff; background: var(--sky-800); box-shadow: 0 0 10px var(--sky-glow); font: 700 .75rem var(--font-mono-ui); }
+    .route-cover > span { display: inline-flex; align-items: center; gap: .75rem; background: linear-gradient(#e7faff, #99e6ff); color: #0b264b; border-radius: 2rem; font: 700 1rem/1.4 var(--font-display); padding: .68rem 1.3rem; }
+    .constellation { width: min(77%, 34rem); height: 6.4rem; position: relative; margin: .85rem 0 0 -1rem; }
+    .constellation svg { width: 100%; height: 100%; opacity: .8; }
+    .constellation a { position: absolute; display: grid; place-items: center; height: 48px; transform: translate(-50%,-50%); }
+    .constellation small {
+        position: absolute; top: calc(50% + 1.1rem); font-size: .78rem; font-weight: 500;
+        color: #cee9ff; white-space: nowrap; text-shadow: 0 1px 4px #020f30;
+    }
+    .constellation .trace { clip-path: inset(0 100% 0 0); }
+    .constellation a span { display: grid; place-items: center; width: 1.52rem; height: 1.52rem; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--sky-line) 90%, white); color: #e7f7ff; background: linear-gradient(#194275, #0c2146); box-shadow: 0 0 10px var(--sky-glow), inset 0 0 6px #b6f2ff25; font: 700 .75rem var(--font-mono-ui); }
     .constellation a:first-of-type span, .constellation a:focus-visible span { background: #d3f4ff; color:#092443; }
+    .constellation a:last-child span { border-color: #ffdda4; color: #ffe6b1; box-shadow: 0 0 12px #f7bf5d59; }
+    .constellation a:last-child:focus-visible span { color: #092443; background: #ffe6b1; }
     .constellation b { position: absolute; bottom: 100%; left: 0; width: max-content; max-width: min(20rem,70vw); padding: .5rem .8rem; border: 1px solid #97dbff6b; border-radius: .65rem; background: #10294d; font-size: .85rem; font-weight: 500; visibility: hidden; pointer-events: none; }
     .constellation a:focus-visible { z-index: 1; }
+    .constellation a:focus-visible small { color: white; }
     .constellation a:focus-visible b { visibility: visible; }
     @media (min-width: 681px) {
         .constellation a:nth-of-type(n+6) b { left: auto; right: -6rem; }
@@ -105,59 +133,79 @@ const stars = learningMainline.map((entry, i) => ({
         .constellation a:nth-of-type(n+4) b { left: auto; right: 0; max-width: 44vw; }
         .constellation a:nth-of-type(4) b { max-width: 39vw; }
     }
-    .topic-links { display: flex; border-top: 1px solid #ffffff20; }
+    .topic-links { display: flex; background: linear-gradient(110deg, #0b254a, #0c203f); border-top: 1px solid #ffffff20; }
     .topic-links a { flex: 1; display: flex; gap: .65rem; justify-content: center; align-items: center; padding: 1rem 0; font-size: .92rem; color: #e0efff; }
     .topic-links a + a { border-left: 1px solid #ffffff20; }
     .topic-links svg:first-child { color: #94dfff; font-size: 1.32rem; }
+    .topic-links a:nth-child(2) svg:first-child { color: #ffd7a2; }
+    .topic-links a:nth-child(3) svg:first-child { color: #b9b9ff; }
     .topic-links svg:last-child { opacity: .6; }
     .observatory a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; border-radius: .5rem; }
     .topic-links a:focus-visible { background: #19416a; }
     .route-cover:focus-visible > span { background: white; }
-    .route-cover > span { box-shadow: inset 0 1px 0 #fff9, 0 3px 12px #03102f45; }
+    .route-cover > span { box-shadow: inset 0 1px 0 #fff9, 0 4px 18px #5fd6ff40, inset 0 -2px 0 #367eaf33; }
     .route-cover:is(:active,[data-press]) > span { background: #9ddfff; box-shadow: inset 0 2px 4px #06396838; }
     .topic-links a { transition: background-color .2s; }
     .topic-links a:is(:active,[data-press]) { background: #24517a; }
     @media (hover: hover) and (pointer: fine) {
         .constellation a:hover span { background: #d3f4ff; color:#092443; }
+        .constellation a:last-child:hover span { background: #ffe6b1; color: #092443; }
         .constellation a:hover { z-index: 1; }
         .constellation a:hover b { visibility: visible; }
         .topic-links a:hover { background: #19416a; }
         .route-cover:hover > span { background: white; }
     }
+    @keyframes meteor {
+        0% { opacity: 0; transform: translateX(0); }
+        3% { opacity: 1; }
+        14%, 100% { opacity: 0; transform: translateX(-16rem); }
+    }
+    @keyframes follow-route {
+        10% { clip-path: inset(0 88% 0 0); }
+        90% { clip-path: inset(0 0 0 88%); }
+        100% { clip-path: inset(0 0 0 100%); }
+    }
     @media (prefers-reduced-motion: no-preference) {
-        a svg, a > span { transition: transform var(--control-return), background-color .2s, box-shadow .2s; }
-        a:focus-visible svg:last-child { transform: translateX(3px); }
+        :global(html:not(.low-power)) .meteor { animation: meteor 9s 1.1s linear infinite; }
+        :global(html) :global(.hero-orrery.is-offscreen) ~ .meteor { animation-play-state: paused; }
+        .route-cover:is(:hover,:focus-visible) + .constellation .trace { animation: follow-route 1.1s ease-in-out forwards; }
+        .night:has(.route-cover:is(:hover,:focus-visible)) :global(.hero-orrery) { transform: scale(1.06); }
+        a > svg, a > span, .route-cover > span svg { transition: transform var(--control-return), background-color .2s, box-shadow .2s; }
+        a:focus-visible > svg:last-child, .route-cover:focus-visible > span svg { transform: translateX(3px); }
         .constellation a:focus-visible span { transform: scale(1.22); }
         .route-cover:is(:active,[data-press]) > span,
         .topic-links a:is(:active,[data-press]) svg { transform: translateY(1px) scale(.96); transition-duration: 95ms; }
         .constellation a:is(:active,[data-press]) span { transform: scale(.91); transition-duration: 95ms; }
     }
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-        a:hover svg:last-child { transform: translateX(3px); }
+        a:hover > svg:last-child, .route-cover:hover > span svg { transform: translateX(3px); }
         .constellation a:hover span { transform: scale(1.22); }
     }
     :global(.hero-orrery) {
         left: auto;
         top: 1.25rem;
-        right: 23%;
+        right: 26%;
         translate: none;
-        width: clamp(96px, 11vw, 152px);
+        width: clamp(96px, 10.5vw, 142px);
         z-index: 1;
         pointer-events: none;
     }
     @media (max-width: 680px) {
-        .observatory { border-radius: 0; }
+        .observatory { border-radius: var(--radius-large); }
+        .meteor { left: 66%; width: 5rem; }
+        h1 svg { width: 1em; }
         .night { padding: 1.65rem 1.25rem 0; }
-        picture { background: #020f30; }
+        picture { background: #020f30; z-index: -2; }
         picture img { object-fit: cover; height: 80%; mask-image: linear-gradient(#000 72%,transparent); }
-        .night::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#030f32eb,transparent 85%); }
-        .route-cover { width: 65%; }
-        :global(.hero-orrery) { top: .55rem; right: .7rem; width: 80px; }
-        h1 { font-size: 1.6rem; }
-        p { max-width: 10em; line-height: 1.6; }
-        .constellation { width: calc(100% + 1rem); margin: .5rem 0 0 -.5rem; height: 5.3rem; }
-        .constellation a span { width: 1.8rem; height: 1.8rem; font-size: .85rem; }
-        .topic-links a { gap: .35rem; }
+        .night::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#030f32ab, transparent 66%); }
+        .route-cover { width: auto; }
+        :global(.hero-orrery) { top: .55rem; right: .7rem; width: clamp(60px, 18vw, 84px); }
+        h1 { font-size: clamp(1.26rem, 6.55vw, 1.85rem); }
+        p { max-width: 10em; line-height: 1.6; font-size: .92rem; }
+        .constellation { width: calc(100% + 1.7rem); margin: 1rem 0 0 -.85rem; height: 6.1rem; }
+        .constellation a span { width: min(1.8rem, 7.5vw); height: min(1.8rem, 7.5vw); font-size: .8rem; }
+        .constellation small { font-size: clamp(.625rem, 2.94vw, .78rem); }
+        .topic-links a { gap: .3rem; font-size: clamp(.81rem, 3.8vw, .92rem); }
         .topic-links svg:last-child { display: none; }
     }
 </style>
