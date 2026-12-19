@@ -69,7 +69,24 @@ const links = navBarConfig.links.map((item): NavBarLink => {
     </div>
 </div>
 
-<script is:inline>
+<script is:inline data-swup-ignore-script>
+    // Make search shortcuts work before the idle island downloads as well.
+    document.addEventListener("keydown", (event) => {
+        if (event.defaultPrevented || event.isComposing) return;
+        const editable = event.target?.matches?.("input,textarea,select") || event.target?.isContentEditable;
+        const shortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
+        const slash = event.key === "/" && !editable && !event.metaKey && !event.ctrlKey && !event.altKey;
+        if (!shortcut && !slash) return;
+        event.preventDefault();
+        const mobile = !window.matchMedia("(min-width: 1024px)").matches;
+        if (mobile && document.getElementById("search-panel")?.classList.contains("float-panel-closed")) {
+            document.getElementById("search-switch")?.click();
+            return;
+        }
+        const input = document.querySelector(mobile ? "#search-bar-inside input" : "#search-bar input");
+        input?.focus();
+        input?.select();
+    });
     document.getElementById("navbar").onclick = (event) => {
         const button = event.target.closest?.("button");
         if (!button) return;

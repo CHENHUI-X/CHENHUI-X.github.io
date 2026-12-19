@@ -208,8 +208,17 @@ const canonicalUrl = Astro.site
 
 		<!-- Set the theme before the page is rendered to avoid a flash -->
 		<script is:inline data-swup-ignore-script define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
-			// Load the theme from local storage
-			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
+			let theme = DEFAULT_THEME;
+			let hue = configHue;
+			try {
+				const value = localStorage.getItem('theme');
+				if ([LIGHT_MODE, DARK_MODE, AUTO_MODE].includes(value)) theme = value;
+				const stored = localStorage.getItem('hue');
+				const parsed = Number(stored);
+				if (stored?.trim() && Number.isInteger(parsed) && parsed >= 0 && parsed <= 360) hue = parsed;
+			} catch {
+				// Storage may be unavailable even before the first paint.
+			}
 			switch (theme) {
 				case LIGHT_MODE:
 					document.documentElement.classList.remove('dark');
@@ -225,8 +234,6 @@ const canonicalUrl = Astro.site
 					}
 			}
 
-			// Load the hue from local storage
-			const hue = localStorage.getItem('hue') || configHue;
 			document.documentElement.style.setProperty('--hue', hue);
 
 			// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
@@ -367,7 +374,7 @@ const canonicalUrl = Astro.site
 	<script>
 	import "../scripts/control-press";
 	import { initMarkdownAnimations, resetMarkdownAnimations } from "../scripts/md-anim";
-	import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
+	import {applyThemeToDocument, getStoredTheme} from "../utils/setting-utils";
 	import {pathsEqual, url} from "../utils/url-utils";
 	import {
 		BANNER_HEIGHT,
@@ -380,14 +387,24 @@ const canonicalUrl = Astro.site
 	const bannerEnabled = !!document.getElementById('banner-wrapper')
 
 	/* ── 锚点校正：content-visibility 的 contain-intrinsic-size 估算会让落点偏移，用实测 rect 二次校正 ── */
-	let hashCorrectionTimers: ReturnType<typeof setTimeout>[] = [];
+	const hashCorrectionTimers: ReturnType<typeof setTimeout>[] = [];
+	let hashFrame = 0;
+	let initialHash = location.hash;
 	const cancelHashCorrection = () => {
-		if (!hashCorrectionTimers.length) return;
-		hashCorrectionTimers.forEach((timer) => clearTimeout(timer));
-		hashCorrectionTimers = [];
+		initialHash = '';
+		if (hashFrame) cancelAnimationFrame(hashFrame);
+		hashFrame = 0;
+		for (const timer of hashCorrectionTimers) clearTimeout(timer);
+		hashCorrectionTimers.length = 0;
 	};
 	window.addEventListener('wheel', cancelHashCorrection, { passive: true });
 	window.addEventListener('touchstart', cancelHashCorrection, { passive: true });
+	window.addEventListener('pointerdown', cancelHashCorrection, { passive: true });
+	window.addEventListener('keydown', (event) => {
+		if (['PageDown', 'PageUp', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) {
+			cancelHashCorrection();
+		}
+	});
 
 	function scrollToHash(hash: string) {
 		if (!hash) return;
@@ -410,21 +427,25 @@ const canonicalUrl = Astro.site
 			}
 		}
 		const correct = () => {
+			if (!el.isConnected) return;
 			const top = el.getBoundingClientRect().top;
 			if (Math.abs(top - margin) > 1) window.scrollBy(0, top - margin);
 		};
 		cancelHashCorrection();
-		requestAnimationFrame(() => requestAnimationFrame(correct));
+		hashFrame = requestAnimationFrame(() => {
+			hashFrame = requestAnimationFrame(correct);
+		});
 		hashCorrectionTimers.push(setTimeout(correct, 150));
 		hashCorrectionTimers.push(setTimeout(correct, 500));
 	}
 	(window as any).__scrollToHash = scrollToHash;
 
 	function correctCurrentHash() {
-		if (location.hash) scrollToHash(location.hash);
+		if (initialHash && initialHash === location.hash) scrollToHash(initialHash);
 	}
 
 	function correctHashAfterLoad() {
+		if (!initialHash) return;
 		if (document.fonts && document.fonts.ready) {
 			document.fonts.ready.then(() => requestAnimationFrame(correctCurrentHash));
 		} else {
@@ -443,11 +464,15 @@ const canonicalUrl = Astro.site
 		if (!cache || typeof cache.size !== 'number' || typeof cache.prune !== 'function') return;
 		const limit = (window as any).__lowPower || document.getElementById('post-container') ? 2 : 5;
 		if (cache.size <= limit) return;
-		const keys = cache.all instanceof Map ? (Array.from(cache.all.keys()) as string[]) : [];
-		if (!keys.length) return;
-		const keep = new Set(keys.slice(-limit));
-		keep.add(location.pathname + location.search);
-		keep.add(location.href.split('#')[0]);
+		const pages = cache.all;
+		if (!(pages instanceof Map)) return;
+		const current = location.pathname + location.search;
+		const keep = new Set<string>();
+		if (pages.has(current)) keep.add(current);
+		for (const key of Array.from(pages.keys()).reverse()) {
+			if (keep.size >= limit) break;
+			keep.add(key);
+		}
 		cache.prune((url: string) => !keep.has(url));
 	}
 
@@ -474,6 +499,8 @@ const canonicalUrl = Astro.site
 		document.getElementById(floatPanelTriggers[panelId])?.setAttribute("aria-expanded", "false");
 		if (panelId === "light-dark-panel") {
 			panel.dispatchEvent(new CustomEvent("light-dark-panel-closed"));
+		} else if (panelId === "search-panel") {
+			panel.dispatchEvent(new CustomEvent("search-panel-closed"));
 		}
 	}
 
@@ -508,15 +535,6 @@ const canonicalUrl = Astro.site
 	});
 
 
-	function loadTheme() {
-		const theme = getStoredTheme()
-		setTheme(theme)
-	}
-
-	function loadHue() {
-		setHue(getHue())
-	}
-
 	function showBanner() {
 		if (!siteConfig.banner.enable) return;
 
@@ -529,14 +547,8 @@ const canonicalUrl = Astro.site
 		banner.classList.remove('opacity-0', 'scale-105');
 	}
 
-	function init() {
-		loadTheme();
-		loadHue();
-		showBanner();
-	}
-
-	/* Load settings when entering the site */
-	init();
+	applyThemeToDocument(getStoredTheme());
+	showBanner();
 
 	const setup = () => {
 		// Swup may re-run inline/module scripts on navigation; attach the hook set once.
@@ -742,9 +754,13 @@ const canonicalUrl = Astro.site
 		cachedViewportW = window.innerWidth;
 		cachedScrollTotal = Math.max(0, document.documentElement.scrollHeight - cachedViewportH);
 	}
-	window.addEventListener('resize', syncScrollBounds, { passive: true });
+	function refreshScrollBounds() {
+		syncScrollBounds();
+		if (!readingProgressBar?.classList.contains('is-navigating')) scrollFunction();
+	}
+	window.addEventListener('resize', refreshScrollBounds, { passive: true });
 	if ('ResizeObserver' in window) {
-		const docResizeObserver = new ResizeObserver(syncScrollBounds);
+		const docResizeObserver = new ResizeObserver(refreshScrollBounds);
 		docResizeObserver.observe(document.documentElement);
 	}
 
@@ -842,22 +858,27 @@ const canonicalUrl = Astro.site
 	let pswpIdle: number | undefined
 	let pswpObserver: IntersectionObserver | undefined
 	let pending: Promise<void> | undefined
+	let openIntent = 0
 	const gallery = ".custom-md img, #post-cover img"
 
 	function ensurePswpCss() {
 		const loadLink = (id: string, href: string) =>
-			new Promise<void>((resolve) => {
+			new Promise<void>((resolve, reject) => {
 				const existing = document.getElementById(id) as HTMLLinkElement | null
-				if (existing) {
+				if (existing?.sheet) {
 					resolve()
 					return
 				}
-				const link = document.createElement("link")
+				const link = existing ?? document.createElement("link")
+				link.addEventListener("load", () => resolve(), { once: true })
+				link.addEventListener("error", () => {
+					link.remove()
+					reject(new Error(`Unable to load ${id}`))
+				}, { once: true })
+				if (existing) return
 				link.id = id
 				link.rel = "stylesheet"
 				link.href = href
-				link.onload = () => resolve()
-				link.onerror = () => resolve()
 				document.head.appendChild(link)
 			})
 		return Promise.all([
@@ -954,17 +975,24 @@ const canonicalUrl = Astro.site
 		// 与 PhotoSwipe 已加载时相同，组合键点击仍交给浏览器处理。
 		if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
 		const img = event.target
+		const intent = ++openIntent
 		const point = event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : null
 		event.preventDefault()
 		const instance = await ensurePhotoSwipe(img)
 		// 每张图都是独立画廊。保留首次点击的坐标，避免重派 click 给其他监听器。
-		if (img.isConnected) instance?.loadAndOpen(0, { gallery: img }, point)
+		if (intent === openIntent && img.isConnected) instance?.loadAndOpen(0, { gallery: img }, point)
 	}
 
 	const setup = () => {
 		if ((window as any).__pswpSwupSetup) return
 		(window as any).__pswpSwupSetup = true
 		document.addEventListener("click", onLazyImageClick, true)
+		// Escape can arrive during either the stylesheet or the main module import.
+		document.addEventListener("keydown", (event) => {
+			if (event.key !== "Escape" || event.isComposing) return
+			openIntent++
+			if (lightbox) lightbox.shouldOpen = false
+		})
 		schedulePhotoSwipe()
 		window.swup.hooks.on("page:view", schedulePhotoSwipe)
 		window.swup.hooks.on("content:replace", () => {

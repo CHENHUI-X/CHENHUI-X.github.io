@@ -61,11 +61,19 @@ const togglePanel = () => {
 		?.setAttribute("aria-expanded", String(opening));
 	if (opening) {
 		activeIndex = -1;
-		requestAnimationFrame(() => mobileInputEl?.focus());
+		requestAnimationFrame(() => {
+			if (!panel?.classList.contains("float-panel-closed"))
+				mobileInputEl?.focus();
+		});
 	}
 };
 
+const resetSelection = () => {
+	activeIndex = -1;
+};
+
 const closePanel = () => {
+	resetSelection();
 	document.getElementById("search-panel")?.classList.add("float-panel-closed");
 	document
 		.getElementById("search-switch")
@@ -145,53 +153,52 @@ const scheduleSearch = (keyword: string, isDesktop: boolean): void => {
 };
 
 onMount(() => {
+	const panel = document.getElementById("search-panel");
+	panel?.addEventListener("search-panel-closed", resetSelection);
+
+	// The SSR input is editable while client:idle is waiting for its bundle.
+	if (desktopInputEl?.value) {
+		searchText = desktopInputEl.value;
+		scheduleSearch(searchText, document.activeElement === desktopInputEl);
+	}
+
+	const desktop = window.matchMedia("(min-width: 1024px)");
+	const syncPanel = () => {
+		if (!panel || panel.classList.contains("float-panel-closed")) return;
+		if (desktop.matches && !searchText.trim()) closePanel();
+		else
+			document
+				.getElementById("search-switch")
+				?.setAttribute("aria-expanded", String(!desktop.matches));
+	};
+	desktop.addEventListener("change", syncPanel);
+
 	const onKeydown = (e: KeyboardEvent) => {
 		if (e.isComposing) return;
 		const target = e.target as HTMLElement | null;
-		const inInput =
-			!!target &&
-			(target.tagName === "INPUT" ||
-				target.tagName === "TEXTAREA" ||
-				target.isContentEditable);
-
-		if (
-			((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) ||
-			(e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !inInput)
-		) {
-			if (desktopInputEl && window.innerWidth >= 1024) {
-				e.preventDefault();
-				void ensurePagefindLoaded();
-				desktopInputEl.focus();
-				desktopInputEl.select();
-			} else if (window.innerWidth < 1024) {
-				e.preventDefault();
-				void ensurePagefindLoaded();
-				const panel = document.getElementById("search-panel");
-				if (panel?.classList.contains("float-panel-closed")) togglePanel();
-			}
-			return;
-		}
-
-		const panel = document.getElementById("search-panel");
+		const inInput = target === desktopInputEl || target === mobileInputEl;
 		const panelOpen =
 			!!panel && !panel.classList.contains("float-panel-closed");
 		if (
 			panelOpen &&
 			result.length > 0 &&
-			(target === desktopInputEl ||
-				target === mobileInputEl ||
-				panel.contains(target))
+			!e.metaKey &&
+			!e.ctrlKey &&
+			!e.altKey &&
+			!e.shiftKey &&
+			(inInput || (target?.matches(".search-result") && panel.contains(target)))
 		) {
 			if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
 				e.preventDefault();
+				if (!inInput && target) activeIndex = Number(target.dataset.hitIndex);
 				if (e.key === "ArrowDown")
 					activeIndex = (activeIndex + 1) % result.length;
 				else if (e.key === "ArrowUp")
 					activeIndex = activeIndex > 0 ? activeIndex - 1 : result.length - 1;
 				else activeIndex = e.key === "Home" ? 0 : result.length - 1;
-				document
-					.getElementById(`search-hit-${activeIndex}`)
-					?.scrollIntoView({ block: "nearest" });
+				const hit = document.getElementById(`search-hit-${activeIndex}`);
+				if (!inInput) hit?.focus({ preventScroll: true });
+				hit?.scrollIntoView({ block: "nearest" });
 				return;
 			}
 			if (
@@ -225,6 +232,8 @@ onMount(() => {
 	return () => {
 		clearTimeout(searchTimer);
 		searchSeq++;
+		desktop.removeEventListener("change", syncPanel);
+		panel?.removeEventListener("search-panel-closed", resetSelection);
 		window.removeEventListener("keydown", onKeydown);
 	};
 });
@@ -297,7 +306,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2" aria-busy={isS
         <ul class="search-results" aria-label="搜索结果">
             {#each result as item, idx (item.url)}
                 <li>
-                    <a id={`search-hit-${idx}`} href={item.url}
+                    <a id={`search-hit-${idx}`} data-hit-index={idx} href={item.url}
                        on:click={closePanel}
                        class:is-active={idx === activeIndex}
                        aria-current={idx === activeIndex ? "true" : undefined}

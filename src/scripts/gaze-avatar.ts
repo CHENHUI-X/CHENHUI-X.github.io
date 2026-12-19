@@ -137,7 +137,7 @@ interface RigInstance {
 	lastTime: number;
 	tiltDegX: number;
 	tiltDegY: number;
-	destroy: () => void;
+	destroy: (releaseContext?: boolean) => void;
 	refresh: () => void;
 }
 
@@ -231,10 +231,12 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 
 	const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
 	const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-	if (!vs || !fs) return;
-
-	const program = gl.createProgram();
-	if (!program) return;
+	const program = vs && fs ? gl.createProgram() : null;
+	if (!program || !vs || !fs) {
+		gl.deleteShader(vs);
+		gl.deleteShader(fs);
+		return;
+	}
 	gl.attachShader(program, vs);
 	gl.attachShader(program, fs);
 	gl.linkProgram(program);
@@ -581,9 +583,24 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 	hoverTarget.addEventListener("mouseenter", onHoverEnter, { passive: true });
 	hoverTarget.addEventListener("mouseleave", onHoverLeave, { passive: true });
 
-	inst.destroy = () => {
+	const onContextLost = (event: Event) => {
+		event.preventDefault();
+		inst.destroy(false);
+		canvas.addEventListener(
+			"webglcontextrestored",
+			() => {
+				if (canvas.isConnected) mountGazeCanvas(canvas);
+			},
+			{ once: true },
+		);
+	};
+	canvas.addEventListener("webglcontextlost", onContextLost);
+
+	inst.destroy = (releaseContext = true) => {
 		if (instances.get(canvas) !== inst) return;
 		inst.ready = false;
+		delete canvas.dataset.gazeReady;
+		canvas.removeEventListener("webglcontextlost", onContextLost);
 		if (inst.rafId !== 0) window.cancelAnimationFrame(inst.rafId);
 		if (inst.idleTimer) window.clearTimeout(inst.idleTimer);
 		if (inst.blinkTimer) window.clearTimeout(inst.blinkTimer);
@@ -600,8 +617,9 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 		if (texMask) gl.deleteTexture(texMask);
 		gl.deleteBuffer(buf);
 		gl.deleteProgram(program);
-		// Swup 导航会频繁重建侧栏，主动释放上下文，避免 WebGL context 累积
-		gl.getExtension("WEBGL_lose_context")?.loseContext();
+		// Only discard the context when retiring the canvas. A failed image load
+		// can be retried on the same profile card on the next Swup visit.
+		if (releaseContext) gl.getExtension("WEBGL_lose_context")?.loseContext();
 		instances.delete(canvas);
 	};
 
@@ -617,7 +635,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 			texBase = uploadTexture(gl, 0, baseImg);
 			texMask = uploadTexture(gl, 1, maskImg);
 			if (!texBase || !texMask) {
-				inst.destroy();
+				inst.destroy(false);
 				return;
 			}
 			inst.ready = true;
@@ -629,7 +647,7 @@ function mountGazeCanvas(canvas: HTMLCanvasElement): void {
 			}
 		})
 		.catch(() => {
-			inst.destroy();
+			inst.destroy(false);
 		});
 }
 

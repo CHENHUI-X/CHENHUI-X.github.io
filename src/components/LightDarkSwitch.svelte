@@ -46,13 +46,7 @@ function switchScheme(newMode: LIGHT_DARK_MODE) {
 }
 
 function toggleScheme() {
-	let i = 0;
-	for (; i < seq.length; i++) {
-		if (seq[i] === mode) {
-			break;
-		}
-	}
-	switchScheme(seq[(i + 1) % seq.length]);
+	switchScheme(seq[(seq.indexOf(mode) + 1) % seq.length]);
 }
 
 function showPanel() {
@@ -125,3 +119,12 @@ function onFocusOut(event: FocusEvent) {
         </div>
     </div>
 </div>
+
+<style>
+    /* Bridge the 4px pointer gap without moving the panel or its animation. */
+    #light-dark-panel::before {
+        content: "";
+        position: absolute;
+        inset: -5px 0 100%;
+    }
+</style>

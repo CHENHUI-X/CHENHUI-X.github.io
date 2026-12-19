@@ -43,7 +43,7 @@ type CachedPage = {
 	lower: string;
 };
 
-const PAGE_CACHE = new Map<string, CachedPage>();
+const PAGE_CACHE = new Map<string, Promise<CachedPage>>();
 const PAGE_CACHE_LIMIT = 96;
 const BIGRAM_RATIO = 0.5;
 const EXCERPT_RADIUS = 30;
@@ -220,9 +220,9 @@ function scoreText(lowerText: string, tokens: string[]): Score | null {
 		const required =
 			grams.length <= 2 ? grams.length : Math.ceil(grams.length * BIGRAM_RATIO);
 		if (matched < required) return null;
-		if (!CJK_CHAR.test(token) && !hasAsciiToken(lowerText, token)) return null;
 		coverageSum += matched / grams.length;
-		if (hasTextToken(lowerText, token)) exactSum++;
+		// ASCII 和单个二元组已在 hasGram 中做过完整匹配。
+		if (grams.length === 1 || lowerText.includes(token)) exactSum++;
 	}
 
 	return {
@@ -240,19 +240,33 @@ function hasTextToken(lowerText: string, token: string): boolean {
 
 // Pagefind 每次 data() 都会重算内置摘要和小节。站内使用自己的摘要，
 // 只按 fragment ID 复用与查询无关的内容，排名与高亮仍逐次计算。
-async function getCachedPage(item: PagefindItem): Promise<CachedPage> {
-	const cached = item.id && PAGE_CACHE.get(item.id);
-	if (cached) return cached;
+async function readPage(item: PagefindItem): Promise<CachedPage> {
 	const data = await item.data();
 	const text = cleanPageText(data.content || "");
-	const page = {
+	return {
 		url: data.url,
 		title: data.meta?.title || data.url,
 		text,
 		lower: text.toLowerCase(),
 	};
-	if (PAGE_CACHE.size >= PAGE_CACHE_LIMIT) PAGE_CACHE.clear();
-	if (item.id) PAGE_CACHE.set(item.id, page);
+}
+
+function getCachedPage(item: PagefindItem): Promise<CachedPage> {
+	const id = item.id;
+	if (!id) return readPage(item);
+	const cached = PAGE_CACHE.get(id);
+	if (cached) return cached;
+
+	// 连续查询共享尚在加载的片段，失败时只清理自身，允许下次重试。
+	const page = readPage(item).catch((error) => {
+		if (PAGE_CACHE.get(id) === page) PAGE_CACHE.delete(id);
+		throw error;
+	});
+	if (PAGE_CACHE.size >= PAGE_CACHE_LIMIT) {
+		const oldest = PAGE_CACHE.keys().next().value;
+		if (oldest !== undefined) PAGE_CACHE.delete(oldest);
+	}
+	PAGE_CACHE.set(id, page);
 	return page;
 }
 
@@ -321,12 +335,17 @@ function buildHighlightPattern(
 	const terms = new Set<string>();
 	for (const token of tokens) {
 		if (token.length < 2) continue;
-		terms.add(token);
+		if (lowerSnippet.includes(token)) terms.add(token);
 		if (CJK_CHAR.test(token)) {
-			for (let len = token.length; len >= 2; len--) {
-				for (let start = 0; start + len <= token.length; start++) {
-					const part = token.slice(start, start + len);
-					if (part !== token && lowerSnippet.includes(part)) terms.add(part);
+			// 只枚举较短一侧的子串，粘贴长文本时也最多枚举一个摘要。
+			const [short, long] =
+				token.length <= lowerSnippet.length
+					? [token, lowerSnippet]
+					: [lowerSnippet, token];
+			for (let len = short.length; len >= 2; len--) {
+				for (let start = 0; start + len <= short.length; start++) {
+					const part = short.slice(start, start + len);
+					if (part !== token && long.includes(part)) terms.add(part);
 				}
 			}
 		}

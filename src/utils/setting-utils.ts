@@ -15,23 +15,23 @@ export function getDefaultHue(): number {
 }
 
 export function getHue(): number {
-	if (typeof localStorage === "undefined") return getDefaultHue();
-	let stored: string | null = null;
 	try {
-		stored = localStorage.getItem("hue");
+		const stored = localStorage.getItem("hue");
+		const hue = Number(stored);
+		if (stored?.trim() && Number.isInteger(hue) && hue >= 0 && hue <= 360) {
+			return hue;
+		}
 	} catch {
-		stored = null;
+		// Some browsers block access to the storage object itself.
 	}
-	if (!stored) return getDefaultHue();
-	const parsed = Number.parseInt(stored, 10);
-	return Number.isFinite(parsed) ? parsed : getDefaultHue();
+	return getDefaultHue();
 }
 
 let hueSaveTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function setHue(hue: number): void {
-	const r = document.querySelector(":root") as HTMLElement | null;
-	if (!r) return;
+	const r = document.documentElement;
+	if (r.style.getPropertyValue("--hue") === String(hue)) return;
 	r.style.setProperty("--hue", String(hue));
 	// 拖动滑杆时每步都同步写 localStorage 会拖慢输入，合并到一次写入
 	if (hueSaveTimer) clearTimeout(hueSaveTimer);
@@ -70,11 +70,23 @@ export function applyThemeToDocument(theme: LIGHT_DARK_MODE): void {
 }
 
 export function setTheme(theme: LIGHT_DARK_MODE): void {
-	localStorage.setItem("theme", theme);
 	applyThemeToDocument(theme);
+	try {
+		localStorage.setItem("theme", theme);
+	} catch {
+		// The switch still works for the current page without persistence.
+	}
 	document.dispatchEvent(new CustomEvent("theme-change"));
 }
 
 export function getStoredTheme(): LIGHT_DARK_MODE {
-	return (localStorage.getItem("theme") as LIGHT_DARK_MODE) || DEFAULT_THEME;
+	try {
+		const theme = localStorage.getItem("theme");
+		if (theme === LIGHT_MODE || theme === DARK_MODE || theme === AUTO_MODE) {
+			return theme;
+		}
+	} catch {
+		// Fall back to the same preference used before first paint.
+	}
+	return DEFAULT_THEME;
 }

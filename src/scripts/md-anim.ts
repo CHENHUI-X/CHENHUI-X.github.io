@@ -20,6 +20,7 @@ interface AnimState {
 }
 
 let observer: IntersectionObserver | null = null;
+let mediaListeners: AbortController | null = null;
 const states = new Map<HTMLElement, AnimState>();
 let bound = false;
 let reduceMotion = false;
@@ -65,6 +66,7 @@ function playState(state: AnimState): void {
 		const promise = video.play();
 		if (promise && typeof promise.then === "function") {
 			promise.catch(() => {
+				if (states.get(state.el) !== state) return;
 				// 自动播放被拦截或解码失败：保持封面态；若媒体本身出错则禁用按钮
 				if (video.error) fail(state);
 				else syncUI(state);
@@ -169,8 +171,13 @@ function bindGlobal(): void {
 function teardown(): void {
 	observer?.disconnect();
 	observer = null;
+	mediaListeners?.abort();
+	mediaListeners = null;
 	for (const state of states.values()) {
-		if (!state.video.paused) state.video.pause();
+		if (!state.video.paused) {
+			state.video.pause();
+			syncUI(state);
+		}
 	}
 	states.clear();
 }
@@ -187,6 +194,8 @@ export function initMarkdownAnimations(): void {
 	if (!figures.length) return;
 	bindGlobal();
 	ensureObserver();
+	mediaListeners = new AbortController();
+	const { signal } = mediaListeners;
 
 	for (const el of figures) {
 		const video = el.querySelector<HTMLVideoElement>("video.md-anim-media");
@@ -206,9 +215,21 @@ export function initMarkdownAnimations(): void {
 		video.muted = true;
 		video.loop = true;
 		video.playsInline = true;
-		video.addEventListener("play", () => syncUI(state));
-		video.addEventListener("pause", () => syncUI(state));
-		video.addEventListener("error", () => fail(state));
+		video.addEventListener("play", () => syncUI(state), { signal });
+		video.addEventListener("pause", () => syncUI(state), { signal });
+		// <source> 加载失败时 error 不冒泡，候选源耗尽后才判定播放失败。
+		video.addEventListener(
+			"error",
+			(event) => {
+				if (
+					event.target === video ||
+					video.networkState === video.NETWORK_NO_SOURCE
+				) {
+					fail(state);
+				}
+			},
+			{ capture: true, signal },
+		);
 		syncUI(state);
 		if (observer) {
 			observer.observe(el);

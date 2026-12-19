@@ -79,10 +79,10 @@ const shareLinks = [
 	aria-modal="true"
 	aria-hidden="true"
 	aria-label="微信扫码分享"
-	style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);align-items:center;justify-content:center;overscroll-behavior:contain"
+	style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);align-items:center;justify-content:center;overscroll-behavior:contain;overflow-y:auto"
 >
 	<div
-		class="rounded-2xl p-6 shadow-2xl flex flex-col items-center min-w-[260px]"
+		class="rounded-2xl p-6 shadow-2xl flex flex-col items-center min-w-[260px] my-auto"
 		style="background:var(--surface-elevated);border:1px solid var(--border-subtle);color:var(--text-90)"
 	>
 		<div class="text-sm font-semibold mb-3">
@@ -113,12 +113,12 @@ const shareLinks = [
 </div>
 
 <script>
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
+let previousOverflow = "";
 let wechatTrigger: HTMLElement | null = null;
 
 function openWechatOverlay(trigger?: HTMLElement | null) {
 	const overlay = document.getElementById("wechat-overlay");
-	if (!overlay) return;
+	if (!overlay || overlay.style.display !== "none") return;
 	wechatTrigger = trigger ?? (document.activeElement as HTMLElement | null);
 	const img = overlay.querySelector<HTMLImageElement>("img[data-qr-src]");
 	if (img && !img.getAttribute("src")) {
@@ -127,6 +127,7 @@ function openWechatOverlay(trigger?: HTMLElement | null) {
 	overlay.style.display = "flex";
 	overlay.setAttribute("aria-hidden", "false");
 	wechatTrigger?.setAttribute("aria-expanded", "true");
+	previousOverflow = document.documentElement.style.overflow;
 	document.documentElement.style.overflow = "hidden";
 	requestAnimationFrame(() => {
 		overlay.querySelector<HTMLElement>("[data-wechat-close]")?.focus({ preventScroll: true });
@@ -138,7 +139,7 @@ function closeWechatOverlay() {
 	if (!overlay || overlay.style.display === "none") return;
 	overlay.style.display = "none";
 	overlay.setAttribute("aria-hidden", "true");
-	document.documentElement.style.overflow = "";
+	document.documentElement.style.overflow = previousOverflow;
 	const trigger = wechatTrigger;
 	wechatTrigger = null;
 	trigger?.setAttribute("aria-expanded", "false");
@@ -147,16 +148,8 @@ function closeWechatOverlay() {
 
 function bindShareControls() {
 	const overlay = document.getElementById("wechat-overlay");
-	// Remove stale overlay from previous Swup navigation
-	const stale = document.body.querySelectorAll("#wechat-overlay");
-	stale.forEach((el) => {
-		if (el !== overlay) el.remove();
-	});
 	if (overlay && overlay.parentElement !== document.body) {
 		document.body.appendChild(overlay);
-	}
-	if (overlay && overlay.style.display === "none") {
-		document.documentElement.style.overflow = "";
 	}
 
 	const wechatBtn = document.getElementById("wechat-share-btn");
@@ -179,17 +172,22 @@ function bindShareControls() {
 	const copyBtn = document.getElementById("copy-link-btn");
 	if (copyBtn && !copyBtn.dataset.bound) {
 		copyBtn.dataset.bound = "1";
+		let copyTimer: ReturnType<typeof setTimeout> | undefined;
+		let latestCopy = 0;
 		copyBtn.addEventListener("click", async () => {
+			const request = ++latestCopy;
+			const url = window.location.href;
 			let copied = false;
 			try {
-				await navigator.clipboard.writeText(window.location.href);
+				await navigator.clipboard.writeText(url);
 				copied = true;
 			} catch {
+				if (!copyBtn.isConnected || request !== latestCopy) return;
 				// fallback for restricted contexts
 				let ta: HTMLTextAreaElement | null = null;
 				try {
 					ta = document.createElement("textarea");
-					ta.value = window.location.href;
+					ta.value = url;
 					ta.style.position = "fixed";
 					ta.style.opacity = "0";
 					document.body.appendChild(ta);
@@ -201,6 +199,7 @@ function bindShareControls() {
 					ta?.remove();
 				}
 			}
+			if (!copyBtn.isConnected || request !== latestCopy) return;
 			const label = copyBtn.querySelector<HTMLElement>("[data-copy-label]");
 			const iconLink = copyBtn.querySelector<HTMLElement>(".copy-link-icon");
 			const iconOk = copyBtn.querySelector<HTMLElement>(".copy-link-ok");
@@ -213,6 +212,7 @@ function bindShareControls() {
 			};
 			clearTimeout(copyTimer);
 			if (!copied) {
+				restore();
 				if (label) label.textContent = "复制失败";
 				copyBtn.setAttribute("aria-label", "复制失败");
 				copyTimer = setTimeout(restore, 1800);
@@ -265,6 +265,11 @@ const setup = () => {
 	// Swup 每次导航会重新执行本内联脚本，用 window 标志保证钩子只注册一次
 	if (!(window as any).__shareSwupBound) {
 		(window as any).__shareSwupBound = true;
+		// The overlay is portalled to body, outside the containers replaced by Swup.
+		window.swup.hooks.on("content:replace", () => {
+			closeWechatOverlay();
+			document.getElementById("wechat-overlay")?.remove();
+		}, { before: true });
 		window.swup.hooks.on("page:view", bindShareControls);
 	}
 };

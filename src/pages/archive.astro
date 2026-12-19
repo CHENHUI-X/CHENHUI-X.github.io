@@ -9,13 +9,12 @@ import { getSortedPostsList } from "../utils/content-utils";
 const rawPosts = await getSortedPostsList();
 // 归档按发表时间严格倒序，不受首页置顶排序影响
 const sortedPosts = [...rawPosts].sort(
-	(a, b) =>
-		new Date(b.data.published).getTime() - new Date(a.data.published).getTime(),
+	(a, b) => b.data.published.getTime() - a.data.published.getTime(),
 );
 
 const yearMap = new Map<number, typeof sortedPosts>();
 for (const post of sortedPosts) {
-	const year = new Date(post.data.published).getFullYear();
+	const year = post.data.published.getUTCFullYear();
 	const bucket = yearMap.get(year);
 	if (bucket) bucket.push(post);
 	else yearMap.set(year, [post]);
@@ -24,7 +23,6 @@ const groups = Array.from(yearMap.entries())
 	.map(([year, posts]) => ({ year, posts }))
 	.sort((a, b) => b.year - a.year);
 
-const pad2 = (value: number) => value.toString().padStart(2, "0");
 const archiveUrl = url("/archive/");
 ---
 
@@ -68,7 +66,7 @@ const archiveUrl = url("/archive/");
 
                     <div class="archive-rows">
                         {group.posts.map((post) => {
-                            const published = new Date(post.data.published);
+                            const published = post.data.published.toISOString();
                             const tags = (post.data.tags || []).map((tag) => tag.trim()).filter(Boolean);
                             return (
                                 <a
@@ -81,9 +79,9 @@ const archiveUrl = url("/archive/");
                                 >
                                     <time
                                         class="archive-date post-meta-mono tabular-nums"
-                                        datetime={published.toISOString()}
+                                        datetime={published}
                                     >
-                                        {pad2(published.getMonth() + 1)}-{pad2(published.getDate())}
+                                        {published.slice(5, 10)}
                                     </time>
                                     <span class="archive-node" aria-hidden="true">
                                         <span class="archive-node-dot"></span>
@@ -102,18 +100,20 @@ const archiveUrl = url("/archive/");
             ))}
         </div>
     </div>
-</MainGridLayout>
-
+<!-- Keep the initializer inside main so Swup can load it on the first archive visit. -->
 <script>
 (function () {
 	function applyArchiveFilter() {
 		const list = document.getElementById("archive-list");
 		if (!list) return;
 
+		const query = window.location.search;
+		if ((list.dataset.filterQuery ?? "") === query) return;
+		list.dataset.filterQuery = query;
 		const bar = document.getElementById("archive-filter-bar");
 		const summary = document.getElementById("archive-filter-summary");
 		const empty = document.getElementById("archive-empty");
-		const params = new URLSearchParams(window.location.search);
+		const params = new URLSearchParams(query);
 		const tags = params.getAll("tag").filter(Boolean);
 		const categories = params.getAll("category").filter(Boolean);
 		const uncategorized = params.get("uncategorized") === "true";
@@ -123,15 +123,12 @@ const archiveUrl = url("/archive/");
 		let visibleCount = 0;
 
 		for (const row of rows) {
-			let rowTags: string[] = [];
-			try {
-				rowTags = JSON.parse(row.dataset.tags || "[]");
-			} catch {
-				rowTags = [];
-			}
-			const category = row.dataset.category || "";
+			const category = row.dataset.category?.trim() || "";
 			let matched = true;
-			if (tags.length > 0) matched = matched && rowTags.some((tag) => tags.includes(tag));
+			if (tags.length > 0) {
+				const rowTags: string[] = JSON.parse(row.dataset.tags || "[]");
+				matched = rowTags.some((tag) => tags.includes(tag));
+			}
 			if (categories.length > 0) matched = matched && categories.includes(category);
 			if (uncategorized) matched = matched && !category;
 			row.hidden = !matched;
@@ -163,8 +160,6 @@ const archiveUrl = url("/archive/");
 		}
 	}
 
-	(window as any).__initArchiveFilter = applyArchiveFilter;
-
 	if (!(window as any).__archiveFilterSwupBound) {
 		(window as any).__archiveFilterSwupBound = true;
 		const bindSwup = () => {
@@ -179,6 +174,7 @@ const archiveUrl = url("/archive/");
 	applyArchiveFilter();
 })();
 </script>
+</MainGridLayout>
 
 <style>
 .atlas-archive {
