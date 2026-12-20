@@ -44,7 +44,7 @@ const coverWidth = "28%";
 
 const { remarkPluginFrontmatter } = await entry.render();
 ---
-<div class:list={["card-base card-hover group/card flex flex-col-reverse md:flex-col w-full rounded-[var(--radius-large)] overflow-hidden relative", className]} style={style}>
+<div class:list={["journal-row card-hover group/card flex flex-col-reverse md:flex-col w-full overflow-hidden relative", className]} style={style}>
     <div class:list={["pl-5 md:pl-16 pr-5 md:pr-12 pt-5 md:pt-6 pb-5 relative", {"w-full": !hasCover, "w-full md:w-[calc(100%_-_var(--coverWidth)_-_12px)]": hasCover}]}>
         {typeof index === "number" && (
             <span class="post-index hidden md:block absolute left-6 top-[1.68rem] select-none tabular-nums" aria-hidden="true">
@@ -105,6 +105,11 @@ const { remarkPluginFrontmatter } = await entry.render();
 </div>
 
 <style>
+    .journal-row { border: 1px solid transparent; }
+    @media (hover: hover) {
+        .journal-row:hover { z-index: 1; background: var(--surface-elevated); }
+        .journal-row:hover::before { opacity: 0; }
+    }
     .pin {
         display: inline-flex;
         align-items: center;

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 60">
+  <defs>
+    <radialGradient id="aura" cx="52%" cy="48%" r="50%">
+      <stop stop-color="#8fe2ff" stop-opacity=".42"/>
+      <stop offset=".6" stop-color="#5cc0ff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#5cc0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fold" x2="0.8" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#b9d6ff"/></linearGradient>
+  </defs>
+  <circle cx="36" cy="30" r="30" fill="url(#aura)"/>
+  <path fill="#99c2f1" d="m23 35 4 19L66 6Z"/>
+  <path fill="#638bca" d="m27 54 4-16 13 4Z"/>
+  <path fill="url(#fold)" d="M2 26 68 5 23 35Zm29 12L68 5 52 55Z"/>
+  <path fill="#fff6de" d="M2 26 68 5 23 32Z"/>
+</svg>

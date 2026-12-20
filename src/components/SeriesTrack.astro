@@ -1,0 +1,168 @@
+---
+import type { ArticleTopic } from "@constants/article-topics";
+import { getPostUrlBySlug } from "@utils/url-utils";
+
+interface Props {
+	topic: ArticleTopic;
+	slug: string;
+}
+
+const { topic, slug } = Astro.props;
+const labels = topic.series?.labels ?? [];
+---
+<nav aria-label={`${topic.title}阅读顺序`}>
+    <series-track>
+        {topic.articles.map((entry, index) => (
+            <a href={slug === entry.slug ? "#series-start" : getPostUrlBySlug(entry.slug)}
+               aria-current={slug === entry.slug ? "page" : undefined}
+               title={entry.title} aria-label={entry.title} data-slug={entry.slug}>
+                <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                {labels[index] ?? `第 ${index + 1} 篇`}
+            </a>
+        ))}
+    </series-track>
+</nav>
+
+<style>
+    series-track {
+        display: flex;
+        margin-block: .875rem 1rem;
+        container-type: inline-size;
+    }
+    a {
+        position: relative;
+        display: grid;
+        flex: 1 1 0;
+        justify-items: center;
+        gap: .375rem;
+        color: var(--secondary);
+        font: 500 clamp(.75rem, 4cqi, .875rem)/1.4 var(--font-editorial);
+        border-radius: .375rem;
+    }
+    a:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        inset: .95rem auto auto calc(50% + 1.2rem);
+        width: calc(100% - 2.4rem);
+        height: 1px;
+        background: var(--meta-divider);
+    }
+    span {
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        border-radius: 50%;
+        width: 1.9rem;
+        height: 1.9rem;
+        border: 1px solid var(--meta-divider);
+        color: var(--primary-strong);
+        font: 600 .8125rem/1 var(--font-mono-ui);
+        transition: transform var(--control-return), background-color var(--control-return);
+    }
+    [data-state] span {
+        font: 600 .6875rem/1 var(--font-editorial);
+        background: var(--toc-badge-bg);
+    }
+    a:is([aria-current], :hover, :focus-visible) {
+        color: var(--primary-strong);
+        font-weight: 700;
+    }
+    a:is([aria-current], :hover, :focus-visible) span {
+        background: var(--primary-strong);
+        color: var(--on-primary);
+        box-shadow: 0 0 0 3px var(--toc-badge-bg);
+        border-color: transparent;
+    }
+    a:is(:hover, :focus-visible) span {
+        transform: translateY(-2px);
+    }
+</style>
+
+<script>
+    class SeriesTrack extends HTMLElement {
+        private readonly scrollEvent = "onscrollend" in window ? "scrollend" : "scroll";
+        private timer?: ReturnType<typeof setTimeout>;
+        private frame = 0;
+        private headings: HTMLElement[] = [];
+        private article?: HTMLElement;
+        private current?: HTMLAnchorElement;
+        private furthest = -1;
+
+        connectedCallback() {
+            // Swup inserts the article body and track together. Wait for both.
+            this.frame = requestAnimationFrame(() => {
+                const body = this.closest("#post-container")?.querySelector<HTMLElement>(".markdown-content");
+                if (!body) return;
+                this.article = body;
+                this.headings = Array.from(body.querySelectorAll<HTMLElement>("h2[id]"));
+                for (const link of this.querySelectorAll<HTMLAnchorElement>("a[data-slug]")) {
+                    let saved: string | null;
+                    try {
+                        saved = localStorage.getItem(`gewu:series:${link.dataset.slug}`);
+                    } catch {
+                        // Disabled storage leaves ordinary navigation available.
+                        return;
+                    }
+                    if (link.hasAttribute("aria-current") && saved !== "done") {
+                        this.current = link;
+                        this.furthest = this.headings.findIndex(h => `#${h.id}` === saved);
+                        if (this.furthest < 0) continue;
+                    }
+                    if (saved === "done" || saved?.startsWith("#")) this.mark(link, saved);
+                }
+                if (this.current) window.addEventListener(this.scrollEvent, this.schedule, { passive: true });
+            });
+        }
+
+        disconnectedCallback() {
+            cancelAnimationFrame(this.frame);
+            clearTimeout(this.timer);
+            window.removeEventListener(this.scrollEvent, this.schedule);
+            this.current = undefined;
+        }
+
+        private mark(link: HTMLAnchorElement, value: string) {
+            const state = value === "done" ? "已读" : "续读";
+            if (value !== "done") link.hash = value;
+            link.dataset.state = state;
+            link.setAttribute("aria-label", `${state} · ${link.title}`);
+            const number = link.querySelector("span");
+            if (number) number.textContent = state;
+        }
+
+        private schedule = () => {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => {
+                if (!this.article || !this.current) return;
+                const finished = this.article.getBoundingClientRect().bottom <= innerHeight;
+                // Scrolling back to the navigation should not erase a later bookmark.
+                let index = this.furthest;
+                while (index + 1 < this.headings.length) {
+                    const heading = this.headings[index + 1];
+                    // Reading the section box preserves content-visibility on unseen math chapters.
+                    const section = heading.closest("section") ?? heading;
+                    if (section.getBoundingClientRect().top > innerHeight * .4) break;
+                    index++;
+                }
+                if (!finished && index === this.furthest) return;
+                this.furthest = index;
+                let value = finished ? "done" : `#${this.headings[index].id}`;
+                try {
+                    const key = `gewu:series:${this.current.dataset.slug}`;
+                    // Another tab may have completed this article.
+                    if (localStorage.getItem(key) === "done") value = "done";
+                    else localStorage.setItem(key, value);
+                } catch {
+                    window.removeEventListener(this.scrollEvent, this.schedule);
+                    return;
+                }
+                if (value === "done") {
+                    this.current.hash = "series-start";
+                    window.removeEventListener(this.scrollEvent, this.schedule);
+                }
+                this.mark(this.current, value);
+            }, this.scrollEvent === "scroll" ? 300 : 0);
+        };
+    }
+    if (!customElements.get("series-track")) customElements.define("series-track", SeriesTrack);
+</script>

@@ -9,7 +9,6 @@ tags:
   - learning-path
   - navigation
 draft: false
-pin: true
 ---
 
 <span id="0-这张图怎么用"></span>

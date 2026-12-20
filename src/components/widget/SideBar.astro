@@ -15,8 +15,8 @@ const className = Astro.props.class;
     <div class="flex flex-col w-full gap-4 mb-4">
         <Profile></Profile>
     </div>
-    <div id="sidebar-sticky" class="flex flex-col w-full gap-4">
+    <div id="sidebar-sticky" class="card-base flex flex-col w-full">
         <Categories class="onload-animation" style="animation-delay: 150ms"></Categories>
-        <Tag class="onload-animation" style="animation-delay: 200ms"></Tag>
+        <Tag class="onload-animation border-t border-[var(--border-subtle)]" style="animation-delay: 200ms"></Tag>
     </div>
 </div>

@@ -44,10 +44,6 @@ export const navBarConfig: NavBarConfig = {
 		LinkPreset.Home,
 		{ name: "主题目录", url: "/topics/" },
 		LinkPreset.Archive,
-		{
-			name: "LLM 知识地图",
-			url: "/posts/2026-06-03-llm-knowledge-map/",
-		},
 		LinkPreset.About,
 		{ name: "门厅", url: "https://xuchenhui.cc/", external: true },
 		{ name: "随想", url: "https://life.xuchenhui.cc/", external: true },

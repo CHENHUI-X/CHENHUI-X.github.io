@@ -1,65 +1,52 @@
 ---
 import { Icon } from "astro-icon/components";
-import I18nKey from "../../i18n/i18nKey";
-import { i18n } from "../../i18n/translation";
 
 interface Props {
 	id: string;
 	name?: string;
-	isCollapsed?: boolean;
-	collapsedHeight?: string;
+	count: number;
+	limit: number;
 	class?: string;
 	style?: string;
 }
-const { id, name, isCollapsed, collapsedHeight, style } = Astro.props;
-const className = Astro.props.class;
+const { id, name, count, limit, style } = Astro.props;
 ---
-<widget-layout data-id={id} data-is-collapsed={String(isCollapsed)} class={"pb-4 card-base " + className} style={style}>
-    <div class="atlas-widget-title transition ml-8 mt-4 mb-2.5">{name}</div>
-    <div id={id} class:list={["collapse-wrapper px-4 overflow-hidden", {"collapsed": isCollapsed}]} inert={isCollapsed ? true : undefined}>
-        <slot></slot>
+<widget-layout class:list={["block pb-4", Astro.props.class]} style={style}>
+    <div class="flex items-center justify-between mt-3 mb-2 mr-4">
+        <div class="atlas-widget-title transition ml-8">{name}</div>
+        {count > limit && <button type="button" hidden
+            class="btn-plain rounded-lg px-2 h-8 text-xs font-medium gap-1"
+            aria-expanded="true" aria-controls={id} data-limit={limit}>
+            <span>全部 {count}</span><span>收起</span>
+            <Icon name="material-symbols:expand-more-rounded" class="text-[1.1rem]" />
+        </button>}
     </div>
-    {isCollapsed && <div class="expand-btn px-4 pt-2 -mb-1">
-        <button type="button" class="btn-tonal w-full h-8 text-xs font-medium gap-1.5" aria-expanded="false" aria-controls={id}>
-            <Icon name="material-symbols:more-horiz" class="text-[1.25rem]"></Icon> {i18n(I18nKey.more)}
-        </button>
-    </div>}
+    <div id={id} class="px-4"><slot /></div>
 </widget-layout>
 
-<style define:vars={{ collapsedHeight }}>
-    .collapsed {
-        height: var(--collapsedHeight);
-        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
-        mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
-    }
+<style>
+    button[hidden], button[aria-expanded="true"] span:first-child,
+    button[aria-expanded="false"] span:nth-child(2) { display: none; }
+    button { color: var(--primary-strong); }
+    button svg { transition: transform var(--control-return); }
+    button[aria-expanded="true"] svg { transform: rotate(180deg); }
+    widget-layout :global(a[hidden]) { display: none; }
 </style>
 
 <script>
     class WidgetLayout extends HTMLElement {
-        constructor() {
-            super();
-
-            if (this.dataset.isCollapsed !== "true")
-                return;
-
-            const id = this.dataset.id;
-            const btn = this.querySelector('.expand-btn');
-            const wrapper = this.querySelector(`#${id}`);
-            const toggle = btn?.querySelector<HTMLButtonElement>('button');
-            if (!btn || !wrapper) return;
-            if (wrapper instanceof HTMLElement) wrapper.inert = true;
-            toggle?.addEventListener('click', () => {
-                wrapper.classList.remove('collapsed');
-                if (wrapper instanceof HTMLElement) wrapper.inert = false;
-                toggle.setAttribute('aria-expanded', 'true');
-                const first = wrapper.querySelector<HTMLElement>('a[href], button, input, [tabindex]:not([tabindex="-1"])');
-                first?.focus({ preventScroll: true });
-                btn.classList.add('hidden');
-            })
+        connectedCallback() {
+            const toggle = this.querySelector("button");
+            if (!toggle || !toggle.hidden) return;
+            const extra = Array.from(this.querySelectorAll("a")).slice(Number(toggle.dataset.limit));
+            const expand = (expanded: boolean) => {
+                for (const link of extra) link.hidden = !expanded;
+                toggle.setAttribute("aria-expanded", String(expanded));
+            };
+            toggle.hidden = false;
+            expand(false);
+            toggle.onclick = () => expand(toggle.getAttribute("aria-expanded") !== "true");
         }
     }
-
-    if (!customElements.get("widget-layout")) {
-        customElements.define("widget-layout", WidgetLayout);
-    }
+    if (!customElements.get("widget-layout")) customElements.define("widget-layout", WidgetLayout);
 </script>

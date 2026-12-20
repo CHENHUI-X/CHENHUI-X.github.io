@@ -9,7 +9,6 @@ tags:
 - api
 - recommendations
 draft: false
-pin: true
 ---
 
 给电脑或手机选择代理线路，主要看节点、流量和同时在线的设备数。给编程工具接入大模型 API，我更关心它支持哪些模型、每次请求如何计费，以及代码和文件会经过哪些服务。这篇文章分别介绍我推荐的 XMRth 机场和 PackyAPI 中转服务。

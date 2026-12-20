@@ -520,9 +520,6 @@ html.is-page-hidden .orrery-core {
   .atlas-page-head .atlas-band-inner {
     max-width: calc(100% - 13rem);
   }
-  .atlas-page-head .atlas-roadmap {
-    max-width: none;
-  }
 }
 
 /* ---------- 文章页页眉 ---------- */
@@ -566,51 +563,6 @@ html.is-page-hidden .orrery-core {
 }
 
 /* ---------- 主题目录 ---------- */
-.atlas-roadmap {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  margin-top: 1.35rem;
-  padding: 0.85rem 1rem;
-  border-radius: 1rem;
-  border: 1px solid rgba(245, 192, 134, 0.18);
-  background: linear-gradient(rgba(254, 222, 181, 0.06), rgba(254, 222, 181, 0.06)),
-    rgba(33, 26, 37, 0.42);
-}
-.atlas-roadmap-note {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-.atlas-roadmap-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: none;
-  border-radius: 0.65rem;
-  border: 1px solid rgba(245, 192, 134, 0.28);
-  background: rgba(245, 192, 134, 0.1);
-  color: var(--sky-ice);
-  font-size: 1.1rem;
-}
-.atlas-roadmap-note p {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.65;
-  color: var(--sky-copy);
-}
-.atlas-roadmap-note strong {
-  color: var(--sky-text);
-  font-weight: 600;
-}
-
 .atlas-index-pill {
   display: inline-flex;
   align-items: center;
@@ -850,6 +802,17 @@ html.is-page-hidden .orrery-core {
 [data-swup-persist="profile-card"] > a {
   outline: 4px solid var(--card-bg);
   outline-offset: 0;
+}
+[data-swup-persist="profile-card"] > a > div {
+  filter: saturate(.78) sepia(.09);
+}
+[data-swup-persist="profile-card"] > a > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/images/paper-grain.png");
+  opacity: .15;
+  pointer-events: none;
 }
 [data-swup-persist="profile-card"] > a:focus-visible { outline-color: var(--primary); }
 .atlas-profile-name {

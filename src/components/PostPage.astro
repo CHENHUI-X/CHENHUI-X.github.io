@@ -1,15 +1,51 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { getArticleTopic } from "@constants/article-topics";
 import { getPostUrlBySlug } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
 import { PAGE_SIZE } from "../constants/constants";
 import PostCard from "./PostCard.astro";
 
 const { page } = Astro.props;
+const rows = (page.data as CollectionEntry<"posts">[]).map((entry, i) => ({
+	entry,
+	topic: getArticleTopic(entry.slug),
+	index: (page.currentPage - 1) * PAGE_SIZE + i + 1,
+}));
 ---
-<div class="transition flex flex-col gap-3 md:gap-4 mb-4">
-    {page.data.map((entry: CollectionEntry<"posts">, i: number) => (
-        <PostCard
-                index={(page.currentPage - 1) * PAGE_SIZE + i + 1}
+<section class="card-base mb-4">
+    <header>
+        <h2>
+            <svg width="27" height="27" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <circle cx="15" cy="17" r="10.5" />
+                <ellipse cx="15" cy="17" rx="16" ry="4" transform="rotate(-36 15 17)" />
+                <path d="M23 1q.3 5 5 5-4.7.4-5 5-.4-4.6-5-5 4.6 0 5-5" fill="currentColor" stroke="none"/>
+            </svg>
+            文章选读
+        </h2>
+        <span class="rule" aria-hidden="true"></span>
+        <span class="folio" aria-label={`第 ${page.currentPage} 页，共 ${page.lastPage} 页`}>{String(page.currentPage).padStart(2, "0")} / {String(page.lastPage).padStart(2, "0")}</span>
+    </header>
+    {rows.map(({entry,topic,index}) => topic?.series ? (
+            <details class="journal-row card-hover group/card relative">
+                <summary>
+                    <span class="post-index hidden md:block absolute left-6 top-[1.68rem]" aria-hidden="true">{String(index).padStart(2, "0")}</span>
+                    <span class="post-card-title-underline font-display text-xl md:text-[1.42rem] text-90">{topic.series.title}</span>
+                    <span class="count">系列 · {topic.articles.length} 篇</span>
+                    <Icon name="material-symbols:expand-more-rounded"/>
+                    <span class="subjects">{topic.series.labels.join("  /  ")}</span>
+                </summary>
+                <series-bookmark>
+                    {topic.articles.map(({slug, title}, i) => (
+                        <a href={getPostUrlBySlug(slug)} data-slug={slug}>
+                            <span>{String(i+1).padStart(2,"0")}</span>
+                            {title.replace(/^.+?（[一二三四五六七八九十]+）：/, "")}
+                        </a>
+                    ))}
+                </series-bookmark>
+            </details>
+        ) : (<PostCard
+                index={index}
                 entry={entry}
                 title={entry.data.title}
                 tags={entry.data.tags}
@@ -21,5 +57,66 @@ const { page } = Astro.props;
                 description={entry.data.description}
                 draft={entry.data.draft}
         ></PostCard>
-    ))}
-</div>
+        ))}
+</section>
+
+<style>
+    header, h2 { display: flex; align-items: center; gap: .65rem; }
+    header { padding: 1.15rem 1.5rem .15rem; gap: 1rem; color: var(--primary-strong); }
+    h2 { font: 700 1.14rem/1.4 var(--font-display); letter-spacing: .085em; }
+    .rule { height: 1px; background: var(--meta-divider); flex: 1; }
+    .folio { font: 500 .76rem var(--font-mono-ui); letter-spacing: .1em; color: var(--secondary); }
+    section > :global(.journal-row + .journal-row)::before {
+        content: ""; position: absolute; inset: 0 1.45rem auto;
+        height: 1px; background: var(--border-subtle);
+    }
+    details { border: 1px solid transparent; }
+    summary { padding: 1.45rem 1.5rem 1.45rem 4rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem; cursor: pointer; }
+    summary::-webkit-details-marker { display: none; }
+    summary svg { margin-left: auto; color: var(--primary); font-size: 1.45rem; transition: transform var(--control-return); }
+    details[open] summary svg { transform: rotate(180deg); }
+    .count { font-size: .76rem; color: var(--primary-strong); border: 1px solid var(--meta-divider); padding: .18rem .55rem; border-radius: 1rem; }
+    .subjects { width: 100%; color: var(--secondary); font-size: .9rem; white-space: pre-wrap; }
+    series-bookmark { display: block; margin: 0 1.5rem 1.2rem 4rem; }
+    a { display: flex; align-items: baseline; padding: .75rem 0; font-size: .95rem; border-top: 1px dashed var(--meta-divider); color: var(--text-90); }
+    a span { flex: 0 0 3rem; color: var(--primary-strong); font: 600 .8rem var(--font-mono-ui); }
+    a:is(:hover,:focus-visible), summary:hover .post-card-title-underline { color: var(--primary); }
+    @media (max-width: 767px) {
+        summary { padding: 1.25rem; gap: .6rem; }
+        series-bookmark { margin-inline: 1.25rem; }
+        .subjects { font-size: .8rem; white-space: normal; }
+        header { padding: 1rem 1.2rem 0; gap: .6rem; }
+        h2 { font-size: 1rem; gap: .4rem; }
+    }
+</style>
+
+<script>
+    class SeriesBookmark extends HTMLElement {
+        connectedCallback() {
+            this.refresh();
+            window.addEventListener("pageshow", this.refresh);
+            window.addEventListener("storage", this.refresh);
+        }
+        disconnectedCallback() {
+            window.removeEventListener("pageshow", this.refresh);
+            window.removeEventListener("storage", this.refresh);
+        }
+        private refresh = () => {
+            let index = 0;
+            for (const link of this.querySelectorAll<HTMLAnchorElement>("a[data-slug]")) {
+                let state;
+                try {
+                    state = localStorage.getItem(`gewu:series:${link.dataset.slug}`);
+                } catch {
+                    return;
+                }
+                const resume = state?.startsWith("#");
+                link.hash = resume && state ? state : "";
+                const label = link.querySelector("span");
+                index++;
+                if (label) label.textContent = resume ? "续读" : state === "done" ? "已读" : String(index).padStart(2, "0");
+            }
+        };
+    }
+    if (!customElements.get("series-bookmark")) customElements.define("series-bookmark", SeriesBookmark);
+</script>

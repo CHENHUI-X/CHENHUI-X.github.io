@@ -10,7 +10,7 @@ const totalArticles = articleTopics.reduce(
 	0,
 );
 ---
-<MainGridLayout title="主题目录" description="按问题组织全部文章：LLM 入门、深入专题、应用部署、数学基础与因果推断。">
+<MainGridLayout title="主题目录" description="按主题浏览格物的技术笔记。">
     <article class="card-base mb-4 text-black/75 dark:text-white/75" data-topic-directory>
         <!-- Header -->
         <header class="atlas-band atlas-band--flush atlas-page-head">
@@ -25,22 +25,6 @@ const totalArticles = articleTopics.reduce(
                     这里按技术问题整理了全部文章。若想按时间顺序查看近期更新，可前往
                     <a href="/archive/">时间归档 →</a>
                 </p>
-            </div>
-
-            <!-- Featured Roadmap Banner -->
-            <div class="atlas-roadmap">
-                <div class="atlas-roadmap-note">
-                    <span class="atlas-roadmap-icon" aria-hidden="true">
-                        <Icon name="material-symbols:route-outline" />
-                    </span>
-                    <p>
-                        <strong>第一次系统学习 LLM？</strong>推荐先走通 9 步主线，进阶专题遇到实际问题再按需查阅。
-                    </p>
-                </div>
-                <a class="atlas-cta" href="/posts/2026-06-03-llm-knowledge-map/">
-                    9 步入门路线
-                    <Icon name="material-symbols:arrow-forward-rounded" class="text-sm" />
-                </a>
             </div>
         </header>
 

@@ -5,6 +5,7 @@ export type ArticleTopic = {
 	title: string;
 	description: string;
 	articles: readonly TopicArticle[];
+	series?: { title: string; labels: readonly string[] };
 };
 export const articleTopics: readonly ArticleTopic[] = [
 	{
@@ -49,6 +50,10 @@ export const articleTopics: readonly ArticleTopic[] = [
 	},
 	{
 		id: "llm-memory",
+		series: {
+			title: "大模型显存",
+			labels: ["显存估算", "ZeRO", "监督微调", "推理显存", "分块计算"],
+		},
 		title: "大模型 · 显存子系列",
 		description:
 			"从权重、梯度和缓存算起，看看训练和推理各需要多少显存。只做单卡微调，读完第一篇就可以跳到第三篇。",
@@ -181,6 +186,7 @@ export const articleTopics: readonly ArticleTopic[] = [
 	},
 	{
 		id: "causal",
+		series: { title: "因果推断", labels: ["辛普森悖论", "处理效应"] },
 		title: "因果推断",
 		description:
 			"介绍潜在结果与处理效应，以及从观测数据推断因果关系所需的假设。",

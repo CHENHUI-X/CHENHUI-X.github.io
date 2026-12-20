@@ -1,15 +1,15 @@
 ---
+import SeriesTrack from "@components/SeriesTrack.astro";
 import { getArticleTopic } from "@constants/article-topics";
-import { getMemorySeriesNavigation } from "@constants/memory-series";
 import { Icon } from "astro-icon/components";
 
 interface Props {
 	slug: string;
 }
 const { slug } = Astro.props;
-const series = getMemorySeriesNavigation(slug);
 const topic = getArticleTopic(slug);
 const article = topic?.articles.find((item) => item.slug === slug);
+const series = topic?.series;
 ---
 {topic && article && (
     <aside
@@ -28,15 +28,16 @@ const article = topic?.articles.find((item) => item.slug === slug);
                 <a class="inline-flex items-center gap-2 md:ml-auto text-[var(--primary-strong)] tabular-nums text-[0.8125rem] hover:underline underline-offset-4"
                    data-series-position href={`/topics/#${topic.id}`}>
                     <span class="series-orbit" aria-hidden="true">
-                        {Array.from({ length: series.total }, (_, i) =>
-                            <span class:list={{ current: i + 1 === series.position }} />
+                        {topic.articles.map((item) =>
+                            <span class:list={{ current: item === article }} />
                         )}
                     </span>
-                    第 {series.position} / {series.total} 篇 · 查看顺序
+                    第 {topic.articles.indexOf(article) + 1} / {topic.articles.length} 篇 · 系列目录
                 </a>
             )}
         </div>
-        <p class="text-75 leading-relaxed text-[0.9375rem]">{article.purpose}</p>
+        {series && <SeriesTrack topic={topic} slug={slug} />}
+        <p id={series ? "series-start" : undefined} class="text-75 leading-relaxed text-[0.9375rem]">{article.purpose}</p>
     </aside>
 )}
 
@@ -46,6 +47,7 @@ const article = topic?.articles.find((item) => item.slug === slug);
         display: inline-flex;
         align-items: center;
     }
+    #series-start { scroll-margin-top: 5.5rem; }
     .series-orbit {
         display: inline-flex;
         align-items: center;
