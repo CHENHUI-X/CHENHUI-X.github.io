@@ -599,15 +599,28 @@ const canonicalUrl = Astro.site
 		const incomingBodies = new WeakMap<Document, Element>();
 		type IncomingVisit = { to: { document?: Document } };
 		window.swup.hooks.on('content:replace', (visit: IncomingVisit) => {
-			// Swup 自行保留 data-swup-persist 卡片；仅在目标页没有头像时释放 WebGL。
-			if (!visit.to.document?.querySelector('[data-swup-persist="profile-card"]')) {
-				(window as any).__destroyGazeAvatars?.();
+			const page = visit.to.document;
+			const profile = '[data-swup-persist="profile-card"]';
+			if (page && !page.querySelector(profile)) {
+				// Article pages replace the sidebar with a TOC. Let Swup move the
+				// existing card to a hidden slot, keeping its single WebGL context.
+				// A direct article visit has no portrait and needs no slot.
+				const sidebar = page.getElementById('toc-left-wrapper');
+				if (sidebar && document.querySelector(`${profile} canvas[data-gaze-ready]`)) {
+					const slot = page.createElement('div');
+					slot.hidden = true;
+					const target = page.createElement('div');
+					target.dataset.swupPersist = 'profile-card';
+					slot.append(target);
+					sidebar.append(slot);
+				} else {
+					(window as any).__destroyGazeAvatars?.();
+				}
 			}
 			countUpObserver?.disconnect();
 			countUpObserver = null;
 			orreryObserver?.disconnect();
 			orreryObserver = null;
-			const page = visit.to.document;
 			const body = page?.querySelector('#post-container .custom-md');
 			if (!page || !body?.querySelector('.katex')) return;
 			incomingBodies.set(page, body);

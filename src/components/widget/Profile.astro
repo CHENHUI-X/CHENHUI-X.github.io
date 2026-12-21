@@ -64,7 +64,7 @@ const config = profileConfig;
     const bootGaze = async () => {
         if ((window as any).__lowPower || !sidebarVisible.matches
             || matchMedia("(prefers-reduced-motion: reduce)").matches
-            || !document.querySelector("canvas[data-gaze-portrait]")) return;
+            || !document.querySelector("#sidebar canvas[data-gaze-portrait]")) return;
         const { initGazeAvatars, destroyGazeAvatars } = await import("../../scripts/gaze-avatar");
         (window as any).__destroyGazeAvatars = destroyGazeAvatars;
         if (sidebarVisible.matches) initGazeAvatars();
