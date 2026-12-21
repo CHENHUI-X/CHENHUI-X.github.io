@@ -631,7 +631,22 @@ const canonicalUrl = Astro.site
 			document.querySelector('#post-container .custom-md')?.replaceWith(body);
 			incomingBodies.delete(page);
 		}, { priority: -100 });
-		window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
+		let pageFontHint: HTMLLinkElement | undefined;
+		window.swup.hooks.on('visit:start', (visit: {to: {url: string}; trigger: {el?: Element}}) => {
+			// Only numbered lists need this hint. Begin shaping the destination
+			// with its own font, without changing the outgoing page's family.
+			pageFontHint?.remove();
+			const font = visit.trigger.el?.getAttribute('data-page-font');
+			const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+			if (font && !connection?.saveData) {
+				pageFontHint = document.createElement('link');
+				pageFontHint.rel = 'preload';
+				pageFontHint.as = 'font';
+				pageFontHint.crossOrigin = 'anonymous';
+				pageFontHint.fetchPriority = 'low';
+				pageFontHint.href = font;
+				document.head.appendChild(pageFontHint);
+			}
 			resetMarkdownAnimations();
 			cancelHashCorrection();
 			document.documentElement.classList.add('swup-navigated');
@@ -667,7 +682,9 @@ const canonicalUrl = Astro.site
 				readingProgressBar.classList.remove('is-navigating');
 			}
 			lastScrollRatio = -1;
-			syncScrollBounds();
+			// ResizeObserver refreshes bounds after layout. Reading scrollHeight
+			// during the swap forces a layout with provisional route styles.
+			if (!('ResizeObserver' in window)) syncScrollBounds();
 			if (location.hash) scrollToHash(location.hash);
 			trimSwupCache();
 			initCountUps();
@@ -675,6 +692,8 @@ const canonicalUrl = Astro.site
 			initMarkdownAnimations();
 		});
 		window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
+			pageFontHint?.remove();
+			pageFontHint = undefined;
 			backToTopBtn = document.getElementById('back-to-top-btn');
 			goToBottomBtn = document.getElementById('go-to-bottom-btn');
 			navbar = document.getElementById('navbar-wrapper');

@@ -303,12 +303,10 @@ class TableOfContents extends HTMLElement {
         }
         this.active = new Array(this.tocEntries.length).fill(false);
 
+        // The first observer delivery selects the initial heading after layout.
         this.sections.forEach((section) =>
             this.observer.observe(section)
         );
-
-        this.fallback();
-        this.update();
     };
 
     stopObserving() {
