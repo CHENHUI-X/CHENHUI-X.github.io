@@ -697,6 +697,7 @@ const canonicalUrl = Astro.site
 			lastScrollRatio = -1;
 			// ResizeObserver refreshes bounds after layout. Reading scrollHeight
 			// during the swap forces a layout with provisional route styles.
+			cancelBoundsRefresh();
 			if (!('ResizeObserver' in window)) syncScrollBounds();
 			if (location.hash) scrollToHash(location.hash);
 			trimSwupCache();
@@ -713,6 +714,7 @@ const canonicalUrl = Astro.site
 			readingProgressBar = document.getElementById('reading-progress-bar');
 			fabProgressRing = document.getElementById('fab-progress-ring') as SVGCircleElement | null;
 			readingProgressBar?.classList.remove('is-navigating');
+			cancelBoundsRefresh();
 			syncScrollBounds();
 			updateReadingProgress();
 		});
@@ -732,6 +734,8 @@ const canonicalUrl = Astro.site
 
 	let lastFloatingHidden = true;
 	let lastNavbarHidden = false;
+	let lastNavbarScrolled = false;
+	let lastNavbarScrolledEl: HTMLElement | null = null;
 	let lastScrollRatio = -1;
 	let countUpObserver: IntersectionObserver | null = null;
 	let orreryObserver: IntersectionObserver | null = null;
@@ -802,19 +806,33 @@ const canonicalUrl = Astro.site
 	let cachedViewportH = window.innerHeight;
 	let cachedViewportW = window.innerWidth;
 	let cachedScrollTotal = Math.max(0, document.documentElement.scrollHeight - cachedViewportH);
+	let boundsRefreshFrame = 0;
 
 	function syncScrollBounds() {
 		cachedViewportH = window.innerHeight;
 		cachedViewportW = window.innerWidth;
 		cachedScrollTotal = Math.max(0, document.documentElement.scrollHeight - cachedViewportH);
 	}
+	function cancelBoundsRefresh() {
+		if (!boundsRefreshFrame) return;
+		cancelAnimationFrame(boundsRefreshFrame);
+		boundsRefreshFrame = 0;
+	}
 	function refreshScrollBounds() {
+		cancelBoundsRefresh();
 		syncScrollBounds();
 		if (!readingProgressBar?.classList.contains('is-navigating')) scrollFunction();
 	}
+	function scheduleScrollBoundsRefresh() {
+		if (boundsRefreshFrame) return;
+		boundsRefreshFrame = requestAnimationFrame(() => {
+			boundsRefreshFrame = 0;
+			refreshScrollBounds();
+		});
+	}
 	window.addEventListener('resize', refreshScrollBounds, { passive: true });
 	if ('ResizeObserver' in window) {
-		const docResizeObserver = new ResizeObserver(refreshScrollBounds);
+		const docResizeObserver = new ResizeObserver(scheduleScrollBoundsRefresh);
 		docResizeObserver.observe(document.documentElement);
 	}
 
@@ -854,7 +872,12 @@ const canonicalUrl = Astro.site
 		updateReadingProgress(scrollTop, scrollTotal);
 
 		if (navbar) {
-			navbar.classList.toggle('is-scrolled', scrollTop > 48);
+			const shouldBeScrolled = scrollTop > 48;
+			if (navbar !== lastNavbarScrolledEl || shouldBeScrolled !== lastNavbarScrolled) {
+				lastNavbarScrolledEl = navbar;
+				lastNavbarScrolled = shouldBeScrolled;
+				navbar.classList.toggle('is-scrolled', shouldBeScrolled);
+			}
 		}
 
 		if (!bannerEnabled) return;
