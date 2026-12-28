@@ -105,8 +105,25 @@ class TableOfContents extends HTMLElement {
     desktop = matchMedia("(min-width: 1024px)");
     updateFrame = 0;
     manualScrollUntil = 0;
+    // Last applied active range (-2 = never applied, -1 = no active heading).
+    appliedStart = -2;
+    appliedEnd = -2;
+    lastScrollTop = 0;
+    scrollPending = false;
+    layoutObserver?: ResizeObserver;
     onUserTocScroll = () => {
         this.manualScrollUntil = performance.now() + 1500;
+        // Re-align the TOC once the manual scroll window expires.
+        this.scrollPending = true;
+    };
+    onViewportResize = () => {
+        this.invalidateApplied();
+        this.update();
+    };
+    onTocLayoutChange = () => {
+        if (this.appliedStart === -2) return;
+        this.invalidateApplied();
+        this.update();
     };
 
     constructor() {
@@ -124,8 +141,11 @@ class TableOfContents extends HTMLElement {
             if (idx != undefined)
                 this.active[idx] = entry.isIntersecting;
 
-            if (entry.isIntersecting && this.anchorNavTarget == entry.target.firstChild)
+            if (entry.isIntersecting && this.anchorNavTarget == entry.target.firstChild) {
                 this.anchorNavTarget = null;
+                // Anchor navigation settled; re-issue the TOC auto-scroll.
+                this.scrollPending = true;
+            }
         });
 
         if (!this.active.includes(true))
@@ -133,16 +153,43 @@ class TableOfContents extends HTMLElement {
         this.update();
     };
 
+    invalidateApplied = () => {
+        this.appliedStart = -2;
+        this.appliedEnd = -2;
+    };
+
+    scrollTocTo(top: number) {
+        if (!this.tocEl) return;
+        const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        this.tocEl.scrollTo({ top, left: 0, behavior });
+    }
+
     updateActiveHeading = () => {
         const end = this.active.lastIndexOf(true);
         let start = end;
         while (start > 0 && this.active[start - 1]) start--;
+
+        const suppressed =
+            this.anchorNavTarget !== null || performance.now() < this.manualScrollUntil;
+
+        // Range unchanged since the last applied state: skip layout reads, DOM
+        // writes and scrollTo unless a deferred auto-scroll is now due.
+        if (start === this.appliedStart && end === this.appliedEnd) {
+            if (end >= 0 && this.scrollPending && !suppressed && this.tocEl) {
+                this.scrollPending = false;
+                this.scrollTocTo(this.lastScrollTop);
+            }
+            return;
+        }
+
         if (end < 0) {
             this.tocEntries.forEach((entry) => {
                 entry.classList.remove(this.visibleClass);
             });
             this.indicatorResize?.cancel();
             if (this.activeIndicator) this.activeIndicator.style.opacity = "0";
+            this.appliedStart = -1;
+            this.appliedEnd = -1;
             return;
         }
 
@@ -180,9 +227,16 @@ class TableOfContents extends HTMLElement {
             }
         }
 
-        if (this.anchorNavTarget || !this.tocEl || performance.now() < this.manualScrollUntil) return;
-        const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-        this.tocEl.scrollTo({ top: scrollTop, left: 0, behavior });
+        this.appliedStart = start;
+        this.appliedEnd = end;
+        this.lastScrollTop = scrollTop;
+
+        if (suppressed || !this.tocEl) {
+            this.scrollPending = true;
+            return;
+        }
+        this.scrollPending = false;
+        this.scrollTocTo(scrollTop);
     };
 
     update = () => {
@@ -237,6 +291,7 @@ class TableOfContents extends HTMLElement {
             if (idx !== undefined && !this.active[idx]) {
                 this.anchorNavTarget = this.headings[idx];
             } else {
+                if (this.anchorNavTarget) this.scrollPending = true;
                 this.anchorNavTarget = null;
             }
         }
@@ -280,6 +335,7 @@ class TableOfContents extends HTMLElement {
         });
         this.tocEl.addEventListener("wheel", this.onUserTocScroll, { passive: true });
         this.tocEl.addEventListener("touchstart", this.onUserTocScroll, { passive: true });
+        window.addEventListener("resize", this.onViewportResize, { passive: true });
 
         this.activeIndicator = document.getElementById("active-indicator");
 
@@ -302,6 +358,17 @@ class TableOfContents extends HTMLElement {
             }
         }
         this.active = new Array(this.tocEntries.length).fill(false);
+        this.anchorNavTarget = null;
+        this.manualScrollUntil = 0;
+        this.lastScrollTop = 0;
+        this.scrollPending = false;
+        this.invalidateApplied();
+
+        if ("ResizeObserver" in window) {
+            this.layoutObserver = new ResizeObserver(this.onTocLayoutChange);
+            this.layoutObserver.observe(this);
+            this.layoutObserver.observe(this.tocEl);
+        }
 
         // The first observer delivery selects the initial heading after layout.
         this.sections.forEach((section) =>
@@ -313,12 +380,23 @@ class TableOfContents extends HTMLElement {
         cancelAnimationFrame(this.updateFrame);
         this.updateFrame = 0;
         this.observer.disconnect();
+        this.layoutObserver?.disconnect();
+        this.layoutObserver = undefined;
         this.tocEl?.removeEventListener("click", this.handleAnchorClick, true);
         this.tocEl?.removeEventListener("wheel", this.onUserTocScroll);
         this.tocEl?.removeEventListener("touchstart", this.onUserTocScroll);
+        window.removeEventListener("resize", this.onViewportResize);
         this.tocEl = null;
         this.anchorNavTarget = null;
         this.headingIdxMap.clear();
+        this.tocEntries = [];
+        this.headings = [];
+        this.sections = [];
+        this.active = [];
+        this.activeIndicator = null;
+        this.indicatorResize = undefined;
+        this.scrollPending = false;
+        this.invalidateApplied();
     }
 
     disconnectedCallback() {
