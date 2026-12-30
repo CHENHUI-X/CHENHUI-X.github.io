@@ -84,6 +84,47 @@ interface RigInstance {
 
 const instances = new WeakMap<HTMLCanvasElement, RigInstance>();
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
+let warmUpPromise: Promise<void> | null = null;
+
+/**
+ * The first WebGL context in a fresh browser can block the main thread for
+ * ~70-100ms while the GPU process initializes ANGLE. Creating a throwaway
+ * OffscreenCanvas context in a worker moves that startup off the main thread,
+ * so the real context below is ready in a few milliseconds.
+ */
+export function warmUpGazeWebGL(): Promise<void> {
+	if (warmUpPromise) return warmUpPromise;
+	if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") {
+		warmUpPromise = Promise.resolve();
+		return warmUpPromise;
+	}
+	warmUpPromise = new Promise<void>((resolve) => {
+		let worker: Worker | undefined;
+		let timer = 0;
+		let settled = false;
+		const done = () => {
+			if (settled) return;
+			settled = true;
+			window.clearTimeout(timer);
+			worker?.terminate();
+			resolve();
+		};
+		try {
+			const source =
+				'onmessage=function(){try{var c=new OffscreenCanvas(1,1);var g=c.getContext("webgl",{alpha:false,antialias:false,depth:false,stencil:false});self.postMessage(!!g)}catch(e){self.postMessage(false)}};';
+			worker = new Worker(
+				URL.createObjectURL(new Blob([source], { type: "text/javascript" })),
+			);
+			worker.onmessage = done;
+			worker.onerror = done;
+			worker.postMessage(1);
+			timer = window.setTimeout(done, 600);
+		} catch {
+			done();
+		}
+	});
+	return warmUpPromise;
+}
 
 function loadImage(src: string): Promise<HTMLImageElement> {
 	const cached = imageCache.get(src);

@@ -65,8 +65,9 @@ const config = profileConfig;
         if ((window as any).__lowPower || !sidebarVisible.matches
             || matchMedia("(prefers-reduced-motion: reduce)").matches
             || !document.querySelector("#sidebar canvas[data-gaze-portrait]")) return;
-        const { initGazeAvatars, destroyGazeAvatars } = await import("../../scripts/gaze-avatar");
+        const { initGazeAvatars, destroyGazeAvatars, warmUpGazeWebGL } = await import("../../scripts/gaze-avatar");
         (window as any).__destroyGazeAvatars = destroyGazeAvatars;
+        await warmUpGazeWebGL();
         if (sidebarVisible.matches) initGazeAvatars();
     };
     (window as any).__bootGazeAvatars = bootGaze;

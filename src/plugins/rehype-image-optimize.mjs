@@ -177,8 +177,7 @@ function buildAnimationFigure({ alt, dims, poster, sources, wide }) {
  * - inject intrinsic dimensions + lazy/async hints
  */
 export function rehypeImageOptimize() {
-	return async (tree, file) => {
-		const hasCover = Boolean(file?.data?.astro?.frontmatter?.image);
+	return async (tree) => {
 		const imgTasks = [];
 		visit(tree, "element", (node, index, parent) => {
 			if (
@@ -191,7 +190,6 @@ export function rehypeImageOptimize() {
 			}
 		});
 
-		let eagerAssigned = hasCover;
 		for (const { node, index, parent } of imgTasks) {
 			const props = node.properties;
 			const rawSrc = String(props.src);
@@ -296,14 +294,10 @@ export function rehypeImageOptimize() {
 				}
 			}
 
+			// Article images sit below the fold; loading them lazily keeps the
+			// first paint from competing with CSS, fonts and the hero content.
 			if (props.loading === undefined) {
-				if (!eagerAssigned) {
-					eagerAssigned = true;
-					props.loading = "eager";
-					props.fetchpriority = "high";
-				} else {
-					props.loading = "lazy";
-				}
+				props.loading = "lazy";
 			}
 			if (props.decoding === undefined) {
 				props.decoding = "async";

@@ -492,6 +492,23 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   & > p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
 }
 
+/* Long H3 chapters can contain H4 subsections with thousands of nodes (for
+   example OOM triage tables and checklists). Give each H4 subsection its own
+   render window as well, keeping the heading/list margins unchanged. */
+.custom-md > section > section > section:has(> h4:first-child):has(> p:last-child) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 720px;
+  margin-block: 1.5em 1.25em;
+
+  & > h4:first-child { margin-top: 0; }
+  & > p:last-child { margin-bottom: 0; }
+  & > p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
+  /* A table before the trailing anchors has a 1.5em bottom margin; match it so
+     containment does not add 4px after the section. */
+  & > table ~ p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.5em; }
+  & > table ~ p:not(:has(> span[id]:only-child:empty)) ~ p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
+}
+
 
 /* 关于页：B 站入口按钮（品牌玫红加深到 AA 对比度，保持圆润胶囊质感） */
 .about-bili-btn,
