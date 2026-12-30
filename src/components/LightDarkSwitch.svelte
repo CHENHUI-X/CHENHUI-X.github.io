@@ -10,7 +10,6 @@ import {
 import { onMount } from "svelte";
 import type { LIGHT_DARK_MODE } from "@/types/config.ts";
 
-const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
 // Accept arbitrary forwarded island attributes cleanly in Astro strict check
 let _islandProps: Record<string, unknown> = $props();
 let mode: LIGHT_DARK_MODE = $state(AUTO_MODE);
@@ -46,6 +45,14 @@ function switchScheme(newMode: LIGHT_DARK_MODE) {
 }
 
 function toggleScheme() {
+	// Order places the opposite of the current system theme first, so clicking
+	// from "auto" always produces a visible change instead of staying on the
+	// system theme when auto happens to match it.
+	const seq: LIGHT_DARK_MODE[] = window.matchMedia(
+		"(prefers-color-scheme: dark)",
+	).matches
+		? [AUTO_MODE, LIGHT_MODE, DARK_MODE]
+		: [AUTO_MODE, DARK_MODE, LIGHT_MODE];
 	switchScheme(seq[(seq.indexOf(mode) + 1) % seq.length]);
 }
 
