@@ -19,7 +19,7 @@
     <rect x="104" y="271" width="67" height="44" rx="6" fill="#d6f0e7" stroke="none" stroke-width="2"/>
     <text x="137.5" y="301" font-size="24" fill="#09685f" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1</text>
     <text x="200" y="279" font-size="34" fill="#192f43" font-weight="500" text-anchor="middle">×</text>
-    <text x="297" y="202" font-size="25" fill="#a3431d" font-weight="650" text-anchor="middle">键的转置 Kᵀ</text>
+    <text x="292.606" y="202" font-size="25" fill="#a3431d" font-weight="650" text-anchor="middle">键的转置 K</text><g fill="#a3431d"><rect x="353.455" y="182.7251" width="8.8013" height="1.6724"/><rect x="356.4457" y="184.3975" width="2.8198" height="6.4331"/></g>
     <rect x="228" y="222" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>
     <text x="261.5" y="252" font-size="24" fill="#a3431d" font-weight="600" text-anchor="middle" font-family="Menlo, Consolas, monospace">1</text>
     <rect x="300" y="222" width="67" height="44" rx="6" fill="#ffe4cf" stroke="none" stroke-width="2"/>

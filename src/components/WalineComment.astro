@@ -40,6 +40,7 @@ const slug = postEntry.slug;
 
 <script>
 import walineThemeCssUrl from "../styles/waline-theme.css?url";
+import walineBaseCssUrl from "@waline/client/waline.css?url";
 
 (function () {
 	var walineObserver: IntersectionObserver | null = null;
@@ -47,6 +48,10 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 	var activeWalineInst: { destroy?: () => void } | null = null;
 	var checkLoadedObserver: MutationObserver | null = null;
 	var fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+	var mountTimer: ReturnType<typeof setTimeout> | undefined;
+	var cssScheduleIdle = 0;
+	var cssScheduleTimer: ReturnType<typeof setTimeout> | undefined;
+	var walineCssPromise: Promise<void> | null = null;
 
 	function cleanupWaline() {
 		if (walineObserver) {
@@ -64,6 +69,18 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 		if (fallbackTimer) {
 			clearTimeout(fallbackTimer);
 			fallbackTimer = undefined;
+		}
+		if (mountTimer) {
+			clearTimeout(mountTimer);
+			mountTimer = undefined;
+		}
+		if (cssScheduleIdle) {
+			window.cancelIdleCallback?.(cssScheduleIdle);
+			cssScheduleIdle = 0;
+		}
+		if (cssScheduleTimer) {
+			clearTimeout(cssScheduleTimer);
+			cssScheduleTimer = undefined;
 		}
 		if (activeWalineInst) {
 			try {
@@ -85,22 +102,51 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 		}
 	}
 
+	function loadStylesheet(id: string, href: string) {
+		return new Promise<void>(function (resolve) {
+			var link = document.getElementById(id) as HTMLLinkElement | null;
+			if (!link) {
+				link = document.createElement("link");
+				link.id = id;
+				link.rel = "stylesheet";
+				link.href = href;
+				document.head.appendChild(link);
+			}
+			if (link.dataset.loaded === "1" || link.sheet) {
+				link.dataset.loaded = "1";
+				resolve();
+				return;
+			}
+			var settled = false;
+			var finish = function () {
+				if (settled) return;
+				settled = true;
+				link!.dataset.loaded = "1";
+				resolve();
+			};
+			link.addEventListener("load", finish, { once: true });
+			link.addEventListener("error", finish, { once: true });
+			setTimeout(finish, 1200);
+		});
+	}
+
+	function hasWalineCssLinks() {
+		return !!(
+			document.getElementById("waline-css-link") &&
+			document.getElementById("waline-theme-css")
+		);
+	}
+
 	function ensureWalineCss() {
 		ensureWalinePreconnect();
-		if (!document.getElementById("waline-css-link")) {
-			var link = document.createElement("link");
-			link.id = "waline-css-link";
-			link.rel = "stylesheet";
-			link.href = "https://cdn.jsdelivr.net/npm/@waline/client@3/dist/waline.css";
-			document.head.appendChild(link);
+		// Swup 的 head 插件会替换 head 并移除动态样式，缺少 link 时需要重新注入
+		if (!walineCssPromise || !hasWalineCssLinks()) {
+			walineCssPromise = Promise.all([
+				loadStylesheet("waline-css-link", walineBaseCssUrl),
+				loadStylesheet("waline-theme-css", walineThemeCssUrl),
+			]).then(function () {});
 		}
-		if (!document.getElementById("waline-theme-css")) {
-			var themeLink = document.createElement("link");
-			themeLink.id = "waline-theme-css";
-			themeLink.rel = "stylesheet";
-			themeLink.href = walineThemeCssUrl;
-			document.head.appendChild(themeLink);
-		}
+		return walineCssPromise;
 	}
 
 	function hideLoading(container: HTMLElement) {
@@ -113,6 +159,18 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 		}
 	}
 
+	function showMountError(container: HTMLElement) {
+		if (!container.isConnected) return;
+		delete container.dataset.walineMounted;
+		// A failed import may be cached by the browser until the page reloads.
+		const retry = document.createElement("button");
+		retry.type = "button";
+		retry.className = "btn-tonal px-4 py-2 text-sm";
+		retry.textContent = "评论加载失败，刷新页面重试";
+		retry.addEventListener("click", () => window.location.reload());
+		container.replaceChildren(retry);
+	}
+
 	function mountWalineNow(container: HTMLElement) {
 		if (!container.isConnected || container.dataset.walineMounted === "1") return;
 		if (container.querySelector(".wl-panel")) {
@@ -120,63 +178,69 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 			return;
 		}
 		container.dataset.walineMounted = "1";
-		ensureWalineCss();
 
 		var slug = container.getAttribute("data-slug") || "";
 
-		import("@waline/client")
+		ensureWalineCss()
+			.then(function () {
+				if (!document.body.contains(container)) return null;
+				// 模块求值（约 20ms）与 Vue 挂载（约 35ms）拆到两个任务，避免合并触发 50ms 长任务
+				return import("@waline/client");
+			})
 			.then(function (mod) {
-				// 若用户在异步加载完成前已切走页面，直接放弃挂载
-				if (!document.body.contains(container)) return;
-				activeWalineInst = mod.init({
-					el: container,
-					serverURL: "https://waline-comment-smoky.vercel.app",
-					path: "/" + slug,
-					lang: "zh-CN",
-					reaction: true,
-					pageview: false,
-					dark: "html.dark",
-					requiredMeta: ["nick", "mail"],
-				}) as { destroy?: () => void } | undefined ?? null;
-				// 检测 Waline 渲染完毕就隐藏骨架（MutationObserver 取代 120ms 轮询）
-				if (checkLoadedObserver) {
-					checkLoadedObserver.disconnect();
-					checkLoadedObserver = null;
-				}
-				if (fallbackTimer) clearTimeout(fallbackTimer);
-				if (container.querySelector(".wl-panel")) {
-					hideLoading(container);
-					return;
-				}
-				checkLoadedObserver = new MutationObserver(function () {
-					if (!document.body.contains(container) || container.querySelector(".wl-panel")) {
+				// 若用户在模块加载完成前已切走页面，直接放弃挂载
+				if (!mod || !document.body.contains(container)) return;
+				mountTimer = setTimeout(function () {
+					mountTimer = undefined;
+					if (!container.isConnected) return;
+					try {
+						activeWalineInst =
+							(mod.init({
+								el: container,
+								serverURL: "https://waline-comment-smoky.vercel.app",
+								path: "/" + slug,
+								lang: "zh-CN",
+								reaction: true,
+								pageview: false,
+								dark: "html.dark",
+								requiredMeta: ["nick", "mail"],
+							}) as { destroy?: () => void } | undefined) ?? null;
+					} catch (_) {
+						showMountError(container);
+						return;
+					}
+					// 检测 Waline 渲染完毕就隐藏骨架（MutationObserver 取代 120ms 轮询）
+					if (checkLoadedObserver) {
+						checkLoadedObserver.disconnect();
+						checkLoadedObserver = null;
+					}
+					if (fallbackTimer) clearTimeout(fallbackTimer);
+					if (container.querySelector(".wl-panel")) {
+						hideLoading(container);
+						return;
+					}
+					checkLoadedObserver = new MutationObserver(function () {
+						if (!document.body.contains(container) || container.querySelector(".wl-panel")) {
+							checkLoadedObserver?.disconnect();
+							checkLoadedObserver = null;
+							if (fallbackTimer) {
+								clearTimeout(fallbackTimer);
+								fallbackTimer = undefined;
+							}
+							hideLoading(container);
+						}
+					});
+					checkLoadedObserver.observe(container, { childList: true, subtree: true });
+					fallbackTimer = setTimeout(function () {
 						checkLoadedObserver?.disconnect();
 						checkLoadedObserver = null;
-						if (fallbackTimer) {
-							clearTimeout(fallbackTimer);
-							fallbackTimer = undefined;
-						}
+						fallbackTimer = undefined;
 						hideLoading(container);
-					}
-				});
-				checkLoadedObserver.observe(container, { childList: true, subtree: true });
-				fallbackTimer = setTimeout(function () {
-					checkLoadedObserver?.disconnect();
-					checkLoadedObserver = null;
-					fallbackTimer = undefined;
-					hideLoading(container);
-				}, 10000);
+					}, 10000);
+				}, 0);
 			})
 			.catch(function () {
-				if (!container.isConnected) return;
-				delete container.dataset.walineMounted;
-				// A failed import may be cached by the browser until the page reloads.
-				const retry = document.createElement("button");
-				retry.type = "button";
-				retry.className = "btn-tonal px-4 py-2 text-sm";
-				retry.textContent = "评论加载失败，刷新页面重试";
-				retry.addEventListener("click", () => window.location.reload());
-				container.replaceChildren(retry);
+				showMountError(container);
 			});
 	}
 
@@ -197,11 +261,39 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 		skeletonObserver.observe(el);
 	}
 
-	// 视口接近懒加载：打开长文章首帧不抢占主线程与网络，滚动到距离评论区 1000px 内自动提前挂载
+	// 首帧绘制完成后再应用 Waline 样式：首次加载时 content-visibility 仍锁住
+	// 大部分正文，只重算可见节点；避免随首屏样式一起计算或滚到底部动态插 link
+	// 时触发整页样式重算长任务。
+	function scheduleWalineCss() {
+		if (cssScheduleIdle || cssScheduleTimer) return;
+		if (walineCssPromise && hasWalineCssLinks()) return;
+		var start = function () {
+			if ("requestIdleCallback" in window) {
+				cssScheduleIdle = window.requestIdleCallback(
+					function () {
+						cssScheduleIdle = 0;
+						ensureWalineCss();
+					},
+					{ timeout: 600 },
+				);
+			} else {
+				cssScheduleTimer = setTimeout(function () {
+					cssScheduleTimer = undefined;
+					ensureWalineCss();
+				}, 300);
+			}
+		};
+		if (document.readyState === "complete") start();
+		else window.addEventListener("load", start, { once: true });
+	}
+
+	// 视口接近懒加载：打开长文章首帧不抢占主线程与网络，滚动到距离评论区 3000px 内自动提前挂载
 	function observeWaline() {
 		cleanupWaline();
 		var container = document.getElementById("waline-container");
 		if (!container) return;
+		scheduleWalineCss();
+		ensureWalinePreconnect();
 		watchSkeleton(container);
 		if (container.querySelector(".wl-panel")) {
 			hideLoading(container);
@@ -220,7 +312,7 @@ import walineThemeCssUrl from "../styles/waline-theme.css?url";
 						}
 					}
 				},
-				{ rootMargin: "1000px 0px" },
+				{ rootMargin: "3000px 0px" },
 			);
 			walineObserver.observe(container);
 		} else {

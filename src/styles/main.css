@@ -479,8 +479,10 @@ a.pagination-page:focus-visible { outline-offset: -2px }
 
 /* A math chapter can contain thousands of KaTeX nodes. Let each subsection
    enter the render window separately. Containment stops margin collapse,
-   so move the prose heading and paragraph margins to the section itself. */
-.custom-md > section > section:has(> h3:first-child):has(> p:last-child):has(.katex) {
+   so move the prose heading and paragraph margins to the section itself.
+   Structural classes are emitted by rehypeContentBlocks at build time so
+   style recalc does not evaluate `:has()` over every paragraph. */
+.custom-md > section > section.md-katex-subsection {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 960px;
   margin-block: 2em 1.25em;
@@ -489,24 +491,74 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   & > p:last-child { margin-bottom: 0; }
 
   /* Empty legacy anchor paragraphs also collapse with the previous block. */
-  & > p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
+  & > p:last-child.md-span-anchor { margin-bottom: -1.25em; }
 }
 
 /* Long H3 chapters can contain H4 subsections with thousands of nodes (for
-   example OOM triage tables and checklists). Give each H4 subsection its own
-   render window as well, keeping the heading/list margins unchanged. */
-.custom-md > section > section > section:has(> h4:first-child):has(> p:last-child) {
+   example OOM triage tables and checklists). Keep each H4 subsection in its
+   own render window and preserve the original heading/list margins. */
+.custom-md > section > section > section.md-h4-subsection {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 720px;
   margin-block: 1.5em 1.25em;
 
   & > h4:first-child { margin-top: 0; }
   & > p:last-child { margin-bottom: 0; }
-  & > p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
+  & > p:last-child.md-span-anchor { margin-bottom: -1.25em; }
   /* A table before the trailing anchors has a 1.5em bottom margin; match it so
      containment does not add 4px after the section. */
-  & > table ~ p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.5em; }
-  & > table ~ p:not(:has(> span[id]:only-child:empty)) ~ p:last-child:has(> span[id]:only-child:empty) { margin-bottom: -1.25em; }
+  & > table ~ p:last-child.md-span-anchor { margin-bottom: -1.5em; }
+  & > table ~ p:not(.md-span-anchor) ~ p:last-child.md-span-anchor { margin-bottom: -1.25em; }
+}
+
+/* Individual paragraphs, display math, code blocks and tables can each hold
+   hundreds of KaTeX / syntax nodes. Isolate them as independent render
+   windows, with deliberately oversized intrinsic estimates so a cluster of
+   nearby blocks unlocks across several frames instead of one long layout task.
+   Spacer/anchor paragraphs and image paragraphs are excluded by
+   rehype-content-blocks so margins and intrinsic media sizes are untouched. */
+.custom-md section > p.md-flow-block {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 850px;
+}
+.custom-md section > span.katex-display {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 700px;
+}
+.custom-md section > div.expressive-code {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 700px;
+}
+.custom-md section > table.md-table-block {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 800px;
+}
+
+/* The opening blocks are in the first viewport. Render them immediately so
+   their intrinsic estimates do not resolve after first paint and shift the
+   first screen on desktop; the rest of the article keeps lazy containment. */
+.custom-md > section:first-of-type > p.md-flow-block:nth-child(-n+8),
+.custom-md > section:first-of-type > span.katex-display:nth-child(-n+8),
+.custom-md > section:first-of-type > div.expressive-code:nth-child(-n+8),
+.custom-md > section:first-of-type > table.md-table-block:nth-child(-n+8) {
+  content-visibility: visible;
+}
+
+/* Desktop deep links can target a heading nested inside a chapter. Let that
+   chapter resolve before the browser performs the initial hash scroll;
+   otherwise the browser lands using placeholder estimates and later renders
+   shift the viewport by several screens. Mobile already lands accurately and
+   keeps the lazy path to avoid extra first-load layout. */
+@media (min-width: 1024px) {
+  .custom-md > section:has(> section :target),
+  .custom-md > section > section:has(:target),
+  .custom-md > section > section > section:has(:target),
+  .custom-md > section:has(> section :target) p.md-flow-block,
+  .custom-md > section:has(> section :target) span.katex-display,
+  .custom-md > section:has(> section :target) div.expressive-code,
+  .custom-md > section:has(> section :target) table.md-table-block {
+    content-visibility: visible;
+  }
 }
 
 

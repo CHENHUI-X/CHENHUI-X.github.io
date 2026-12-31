@@ -30,7 +30,7 @@
     <rect x="611" y="125" width="77" height="50" rx="9" fill="#e0ecfb"/>
     <text x="649.5" y="159" text-anchor="middle" font-size="25" font-weight="650" fill="#255999" font-family="Menlo, Consolas, monospace">48</text>
     <text x="649.5" y="205" text-anchor="middle" font-size="20" font-weight="500" fill="#466074" font-family="Menlo, Consolas, monospace">2780</text>
-    <text x="30" y="246" text-anchor="start" font-size="21" font-weight="500" fill="#466074">每个色块是一个 token，下方是它的 ID。␣ 表示空格。</text>
+    <text x="30" y="246" text-anchor="start" font-size="21" font-weight="500" fill="#466074">每个色块是一个 token，下方是它的 ID。</text><g fill="#466074"><rect x="408.5516" y="244.0609" width="0.8338" height="3.0831"/><rect x="421.4852" y="244.0609" width="0.8337" height="3.0831"/><rect x="408.5516" y="247.144" width="13.7673" height="0.7951"/></g><text x="482.46" y="246" text-anchor="middle" font-size="21" font-weight="500" fill="#466074">表示空格。</text>
     <text x="30" y="282" text-anchor="start" font-size="21" font-weight="600" fill="#192f43">单词前的空格和首字母的大小写都会影响分词结果。</text>
     <text x="30" y="316" text-anchor="start" font-size="26" font-weight="650" fill="#192f43" font-family="Menlo, Consolas, monospace">Egg</text>
     <rect x="30" y="336" width="92" height="49" rx="9" fill="#d6f0e7"/>

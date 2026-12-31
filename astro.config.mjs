@@ -18,6 +18,7 @@ import remarkSectionize from "remark-sectionize";
 import { expressiveCodeConfig } from "./src/config.ts";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
+import { rehypeContentBlocks } from "./src/plugins/rehype-content-blocks.mjs";
 import { rehypeImageOptimize } from "./src/plugins/rehype-image-optimize.mjs";
 import { rehypeMathFonts } from "./src/plugins/rehype-math-fonts.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
@@ -161,6 +162,7 @@ export default defineConfig({
 					},
 				},
 			],
+			rehypeContentBlocks,
 		],
 	},
 	vite: {
