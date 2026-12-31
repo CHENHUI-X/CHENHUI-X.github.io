@@ -104,7 +104,7 @@ $$
 
 下面这张图用学校是否提供平板电脑来说明比较对象的区别。图中横轴表示学费，纵轴表示考试表现，处理变量 $T$ 对应本文的 $W$。
 
-<img src="/images/llm-series/sourced/facure-anatomy2.png" alt="左图纵向比较同一所学校的两种潜在成绩。右图比较两组学校都不提供平板电脑时的成绩，展示选择偏差。" width="820" style="background: white;" />
+<img src="/images/_webp/llm-series/sourced/facure-anatomy2.webp" alt="左图纵向比较同一所学校的两种潜在成绩。右图比较两组学校都不提供平板电脑时的成绩，展示选择偏差。" width="820" height="236" loading="lazy" decoding="async" style="background: white;" />
 
 左图中，同一横坐标上的深色点和浅色点代表同一所学校的观测成绩与反事实成绩。两点的高度差对应这所学校的处理效应。右图则假设所有学校都不提供平板电脑，比较原先提供和未提供平板电脑的两组学校。如果两组的平均成绩仍有差异，直接比较实际成绩时就会引入**选择偏差**。
 

@@ -544,20 +544,32 @@ a.pagination-page:focus-visible { outline-offset: -2px }
   content-visibility: visible;
 }
 
-/* Desktop deep links can target a heading nested inside a chapter. Let that
-   chapter resolve before the browser performs the initial hash scroll;
-   otherwise the browser lands using placeholder estimates and later renders
-   shift the viewport by several screens. Mobile already lands accurately and
-   keeps the lazy path to avoid extra first-load layout. */
+/* Desktop hash loads resolve the chapters above, at, and just below the
+   target before the browser performs the initial scroll. Otherwise the
+   initial position is based on content-visibility estimates and the page
+   jumps once real heights arrive. Mobile keeps the lazy path because it
+   already lands accurately without the extra first-load layout. */
 @media (min-width: 1024px) {
-  .custom-md > section:has(> section :target),
-  .custom-md > section > section:has(:target),
-  .custom-md > section > section > section:has(:target),
-  .custom-md > section:has(> section :target) p.md-flow-block,
-  .custom-md > section:has(> section :target) span.katex-display,
-  .custom-md > section:has(> section :target) div.expressive-code,
-  .custom-md > section:has(> section :target) table.md-table-block {
+  .custom-md:has(:target) > section:has(~ section :target),
+  .custom-md:has(:target) > section:has(:target),
+  .custom-md:has(:target) > section:has(:target) + section,
+  .custom-md:has(> p :target) > section:nth-of-type(-n+4) {
     content-visibility: visible;
+  }
+  :is(
+    .custom-md:has(:target) > section:has(~ section :target),
+    .custom-md:has(:target) > section:has(:target),
+    .custom-md:has(:target) > section:has(:target) + section,
+    .custom-md:has(> p :target) > section:nth-of-type(-n+4)
+  ) :is(section, p.md-flow-block, span.katex-display, div.expressive-code, table.md-table-block) {
+    content-visibility: visible;
+  }
+
+  /* Same-page anchor clicks update history instead of :target, so the click
+     handler marks the relevant chapters with this class before scrolling. */
+  .custom-md > section.md-hash-reveal,
+  .custom-md > section.md-hash-reveal :is(section, p.md-flow-block, span.katex-display, div.expressive-code, table.md-table-block) {
+    content-visibility: visible !important;
   }
 }
 

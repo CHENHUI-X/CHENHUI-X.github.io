@@ -330,7 +330,7 @@ $$
 
 下图将数据的存储位置和一次更新中的执行顺序画在了一起。
 
-<img src="/images/llm-series/sourced/mt-zero-offload-overview-original.png" alt="GPU 保存计算所需的参数，CPU 保存梯度分片和优化器状态。下方的时间线展示了计算和传输可以重叠的部分。" style="background: #fff;" />
+<img src="/images/_webp/llm-series/sourced/mt-zero-offload-overview-original.webp" alt="GPU 保存计算所需的参数，CPU 保存梯度分片和优化器状态。下方的时间线展示了计算和传输可以重叠的部分。" width="1212" height="646" loading="lazy" decoding="async" style="background: #fff;" />
 
 - **数据分布（上图）**：蓝色的计算参数保存在 GPU 上，GPU 计算出的梯度则传输至主机。CPU 内存中的橙色和绿色点纹区域分别表示各进程负责的梯度分片和优化器状态。
 - **执行顺序（下图）**：GPU 执行前向和反向计算，CPU 负责更新参数。黄色和橙色的传输区间与部分计算区间重叠，表示数据传输可以和部分计算并行执行。

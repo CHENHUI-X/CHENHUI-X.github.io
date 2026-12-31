@@ -193,7 +193,7 @@ export function rehypeImageOptimize() {
 		for (const { node, index, parent } of imgTasks) {
 			const props = node.properties;
 			const rawSrc = String(props.src);
-			if (!rawSrc.startsWith("/")) return;
+			if (!rawSrc.startsWith("/")) continue;
 
 			let cleanPath = rawSrc.split(/[?#]/)[0];
 			try {
@@ -246,7 +246,7 @@ export function rehypeImageOptimize() {
 						sources,
 						wide,
 					});
-					return;
+					continue;
 				}
 			}
 

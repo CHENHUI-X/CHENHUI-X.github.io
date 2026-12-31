@@ -80,7 +80,7 @@ PackyAPI 当时提供了 27 个以上的令牌分组，涉及 Claude、OpenAI Co
 
 如下图所示，在“模型广场”左侧选择令牌分组时，可以看到分组名称旁标注的倍率。右侧的模型卡片则列出了该组支持的模型，以及每个模型的输入和输出单价。
 
-<img src="/images/llm-series/sourced/packy-model-groups.webp" alt="PackyAPI 官方文档截图，左侧红框是可用令牌分组，右侧是模型卡片与输入输出计费信息" width="980" />
+<img src="/images/llm-series/sourced/packy-model-groups.webp" srcset="/images/_responsive/llm-series/sourced/packy-model-groups-480.webp 480w, /images/_responsive/llm-series/sourced/packy-model-groups-720.webp 720w, /images/_responsive/llm-series/sourced/packy-model-groups-1080.webp 1080w, /images/_responsive/llm-series/sourced/packy-model-groups-1440.webp 1440w" sizes="(max-width: 767px) calc(100vw - 3.75rem), 744px" alt="PackyAPI 官方文档截图，左侧红框是可用令牌分组，右侧是模型卡片与输入输出计费信息" width="980" height="727" loading="lazy" decoding="async" />
 
 以截图中的 `gpt-5-codex-low` 为例，每百万个输入 Token 的标价为 `$0.3750`，每百万个输出 Token 的标价为 `$3.0000`，输出单价是输入单价的 8 倍。按这个模型的标价，输入 8 个 Token 和输出 1 个 Token 的费用相同。
 

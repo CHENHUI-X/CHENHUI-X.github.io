@@ -249,7 +249,7 @@ $$
 
 原论文的算法 2 将两种写法放在同一段伪代码中，紫色和绿色分别对应两种可选的更新方式。
 
-<img src="/images/llm-series/sourced/adamw-algorithm2-original.png" alt="第 6 行把紫色的 L2 正则项计入梯度，第 12 行在更新参数时直接应用绿色的权重衰减项。" width="1000" />
+<img src="/images/_webp/llm-series/sourced/adamw-algorithm2-original.webp" alt="第 6 行把紫色的 L2 正则项计入梯度，第 12 行在更新参数时直接应用绿色的权重衰减项。" width="1000" height="490" loading="lazy" decoding="async" />
 
 - **Adam + L2**（紫色）在第 6 行将正则项梯度加到数据梯度上，因此第 7、8 行计算的一阶矩和二阶矩都会受到影响。
 - **AdamW**（绿色）在第 12 行直接衰减旧参数，衰减项不参与第 7、8 行的矩估计。

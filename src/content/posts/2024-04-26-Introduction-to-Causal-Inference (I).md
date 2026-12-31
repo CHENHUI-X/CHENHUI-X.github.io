@@ -275,7 +275,7 @@ $$
 
 两行使用的轻症、重症死亡率完全相同。调整改变的是两种方案的比较基准。教材用下图区分了这一过程中需要解决的两个问题。
 
-<img src="/images/llm-series/sourced/neal-identification-original.png" alt="先通过因果识别把目标写成可由观测数据计算的统计量，再用样本估计它的值。" width="900" />
+<img src="/images/_webp/llm-series/sourced/neal-identification-original.webp" alt="先通过因果识别把目标写成可由观测数据计算的统计量，再用样本估计它的值。" width="900" height="67" loading="lazy" decoding="async" />
 
 **识别（Identification）** 要解决的是，在给定假设下，能否将想知道的因果效应表示为观测数据中的统计量。在医生根据病情选择方案的例子中，我们推导出的调整公式就给出了这种表示。
 

@@ -73,7 +73,7 @@ draft: false
 
 数据有限时，单独划分校准集会减少分类器可用的训练样本。scikit-learn 的 [CalibratedClassifierCV](https://scikit-learn.org/stable/modules/generated/sklearn.calibration.CalibratedClassifierCV.html) 通过交叉验证解决这个问题。同一个样本可以在不同轮次中分别参与训练和校准，但**用来校准的每个分数，都由训练时未见过该样本的分类器给出**。
 
-<img src="/images/llm-series/sourced/calibration-cv-sklearn-original.png" alt="留出最终测试集后，将其余样本分为五份，轮流用其中一份做验证。" style="background: white; padding: 0.5rem;" />
+<img src="/images/llm-series/sourced/calibration-cv-sklearn-original.png" alt="留出最终测试集后，将其余样本分为五份，轮流用其中一份做验证。" width="885" height="613" loading="lazy" decoding="async" style="background: white; padding: 0.5rem;" />
 
 如图所示，右侧的测试集只用于最终评估。假设左侧还有 1000 个样本，将其平均分成五折。第一轮用第 2 至第 5 折的 800 个样本训练分类器，再预测第 1 折的 200 个样本。第二轮改为预测第 2 折，依此类推。五轮结束后，每个样本都获得了一次这样的预测，称为**折外预测**。
 

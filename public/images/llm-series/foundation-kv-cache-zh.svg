@@ -55,7 +55,8 @@
     <text x="650.5" y="381" text-anchor="middle" font-size="27" font-weight="650" fill="#a7401f">V₇</text>
     <text x="30" y="450" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">②  用 will 的 Query 计算 8 个位置的注意力权重</text>
     <rect x="30" y="480" width="660" height="158" rx="8" fill="#d6f0e7"/>
-    <text x="360" y="529" text-anchor="middle" font-size="32" font-weight="650" fill="#09685f">α = softmax(Q Kᵀ / √dₕ)</text>
+    <text x="360" y="529" text-anchor="middle" font-size="32" font-weight="650" fill="#09685f">α = softmax(Q K<tspan dx="11.265625"> / √dₕ)</tspan></text>
+    <g fill="#09685f"><rect x="429.8066" y="504.3281" width="11.2657" height="2.1407"/><rect x="433.6401" y="506.4688" width="3.6093" height="8.2344"/></g>
     <text x="360" y="577" text-anchor="middle" font-size="24" font-weight="600" fill="#09685f">Q 的形状为 [1, 1, dₕ]，K 和 V 的形状均为 [1, 8, dₕ]。</text>
     <text x="360" y="614" text-anchor="middle" font-size="22" font-weight="550" fill="#09685f">将 8 个权重分别乘以对应的 V 并求和，得到注意力输出 αV。</text>
     <text x="30" y="696" text-anchor="start" font-size="27" font-weight="700" fill="#192f43">③  模型根据当前位置的输出预测下一个 token</text>

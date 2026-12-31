@@ -22,7 +22,7 @@ draft: false
 
 假设判别器收到一张生成图像，认为它只有 10% 的概率来自真实数据集。这说明判别器准确识别出了图像的来源，也说明生成器还需要改进。**两个网络对同一张生成图像有相反的优化目标**，这正是推导 GAN 损失函数的起点。
 
-<img src="/images/llm-series/statistics-gan-annotated.svg" alt="同一个判别器分别估计生成图像和真实图像来自真实数据集的概率，训练目标标签分别为 0 和 1" width="720" />
+<img src="/images/llm-series/statistics-gan-annotated.svg" alt="同一个判别器分别估计生成图像和真实图像来自真实数据集的概率，训练目标标签分别为 0 和 1" width="720" height="620" loading="lazy" decoding="async" />
 
 如图所示，判别器④接收两类图像。无论输入哪一类，判别器输出的都是它估计的“图像来自真实数据集”的概率。
 
@@ -175,7 +175,7 @@ $$
 1. **更新判别器时**，生成图像与真实图像一样，都只是训练数据。可以先将生成图像从生成器的计算图中分离，再输入判别器，计算 $\mathcal L_D$ 并更新 $D$。
 2. **更新生成器时**，重新采样噪声并生成图像。此时需要根据判别器的反馈调整图像，因此要保留从判别器输出到生成器参数的完整计算图。算法 1 使用原始的极小极大损失，改用非饱和损失时，梯度传播路径相同。
 
-<img src="/images/llm-series/sourced/gan-generator-google.svg" alt="训练生成器时，梯度经过判别器反向传播到生成器。" width="900" style="background: white;" />
+<img src="/images/llm-series/sourced/gan-generator-google.svg" alt="训练生成器时，梯度经过判别器反向传播到生成器。" width="900" height="418" loading="lazy" decoding="async" style="background: white;" />
 
 图中的黄色箭头标出了梯度的传播路径。梯度从生成器损失出发，经过判别器传到生成图像，最终到达生成器参数。这个过程对应第 1.2 节中的链式法则。
 
